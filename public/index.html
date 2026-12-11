@@ -262,11 +262,11 @@ code{background:#f3f3f3;padding:0 3px;overflow-wrap:anywhere;font-size:13px}
             <div class="acts" id="acts"></div>
             <div class="addr" style="margin-top:8px">
               <select id="aWhen" aria-label="When"><option value="alert">On alert</option><option value="end">When alert ends</option></select>
-              <select id="aType" aria-label="Action"><option value="banner">Show a banner</option><option value="chime">Play a chime</option><option value="flash">Flash the camera tile</option><option value="log">Write to event log</option><option value="webhook">Call a web address</option></select>
+              <select id="aType" aria-label="Action"><option value="banner">Show a banner</option><option value="chime">Play a chime</option><option value="flash">Flash the camera tile</option><option value="log">Write to event log</option><option value="email">Send an email</option><option value="push">Send a phone push</option><option value="webhook">Call a web address</option></select>
               <button id="aAdd">Add</button>
               <input type="text" id="aParam" placeholder="Web address (https://…)" hidden style="grid-column:1/-1" autocapitalize="off" spellcheck="false">
             </div>
-            <p class="small mute">Banners, chimes and flashes show on any open console page. Email and phone notifications are planned for later.</p></div>
+            <p class="small mute">Banners, chimes and flashes show on any open console page. Email and phone push go to the addresses in <b>Settings</b>.</p></div>
         </div>
         <div class="pane" data-pane="recording" data-legend="Recording mode">
           <div class="rad" role="radiogroup" aria-label="Recording mode">
@@ -308,14 +308,45 @@ code{background:#f3f3f3;padding:0 3px;overflow-wrap:anywhere;font-size:13px}
 
 <div class="ov" id="setOv" hidden><div class="sheet mini" role="dialog" aria-modal="true" aria-labelledby="setT">
   <div class="sh-head"><h2 id="setT">Settings</h2><button class="x" id="setX" aria-label="Close">✕</button></div>
-  <form class="body" id="setForm">
-    <label>Keep recordings for (days)<input type="number" id="sRet" min="1" max="3650"></label>
-    <label>ffmpeg program<input type="text" id="sFf" autocapitalize="off" spellcheck="false"></label>
-    <p class="small mute" style="margin:0">Leave as <code>ffmpeg</code> if it's installed normally. Otherwise give the full path, like <code>C:\ffmpeg\bin\ffmpeg.exe</code>. Restart the console after changing it.</p>
-    <div class="mute small" style="margin-top:6px">Change password (optional)</div>
-    <input type="password" id="sOld" placeholder="Current password" autocomplete="current-password" aria-label="Current password">
-    <input type="password" id="sNew" placeholder="New password" autocomplete="new-password" aria-label="New password">
-    <div class="warnrow" id="setErr" role="alert"></div>
+  <form class="body" id="setForm"><div>
+    <div class="tabs" role="tablist" id="sTabs" style="padding-top:0">
+      <button type="button" role="tab" data-st="general" aria-selected="true">General</button>
+      <button type="button" role="tab" data-st="email">Email</button>
+      <button type="button" role="tab" data-st="push">Phone push</button>
+    </div>
+    <div class="pane" data-spane="general" data-legend="General">
+      <label>Keep recordings for (days)<input type="number" id="sRet" min="1" max="3650"></label>
+      <label>ffmpeg program<input type="text" id="sFf" autocapitalize="off" spellcheck="false"></label>
+      <p class="small mute" style="margin:0">Leave as <code>ffmpeg</code> if it's installed normally. Otherwise give the full path, like <code>C:\ffmpeg\bin\ffmpeg.exe</code>. Restart the console after changing it.</p>
+      <div class="mute small" style="margin-top:6px">Change password (optional)</div>
+      <input type="password" id="sOld" placeholder="Current password" autocomplete="current-password" aria-label="Current password">
+      <input type="password" id="sNew" placeholder="New password" autocomplete="new-password" aria-label="New password">
+    </div>
+    <div class="pane" data-spane="email" data-legend="Email alerts" hidden>
+      <p class="small mute" style="margin:0">Sends alert emails from a mail account you own. For Gmail, use server <code>smtp.gmail.com</code>, port 587, your Gmail address, and an <b>app password</b> (not your normal password).</p>
+      <div class="f"><label for="eHost">Mail server</label><input type="text" id="eHost" placeholder="smtp.gmail.com" autocapitalize="off" spellcheck="false"></div>
+      <div class="f"><label for="ePort">Port</label><div class="pair"><input type="number" id="ePort" min="1" max="65535"><label class="chk"><input type="checkbox" id="eSec">SSL (port 465)</label></div></div>
+      <div class="f"><label for="eUser">User name</label><input type="text" id="eUser" placeholder="you@gmail.com" autocapitalize="off" spellcheck="false" autocomplete="off"></div>
+      <div class="f"><label for="ePass">Password</label><input type="password" id="ePass" autocomplete="new-password"></div>
+      <div class="f" id="ePassClr" hidden><span class="lb"></span><label class="chk small"><input type="checkbox" id="ePassC">Remove the saved password</label></div>
+      <div class="f"><label for="eFrom">From</label><input type="text" id="eFrom" placeholder="Same as user name" autocapitalize="off" spellcheck="false"></div>
+      <div class="f"><label for="eTo">Send to</label><input type="text" id="eTo" placeholder="you@example.com, other@example.com" autocapitalize="off" spellcheck="false"></div>
+      <div class="f"><label for="eMax">Most per hour</label><input type="number" id="eMax" min="1" max="500"></div>
+      <label class="chk"><input type="checkbox" id="eSnap">Attach a snapshot from the camera</label>
+      <div><button type="button" id="eTest">Save and send a test email</button></div>
+    </div>
+    <div class="pane" data-spane="push" data-legend="Phone push" hidden>
+      <p class="small mute" style="margin:0">Uses the free <b>ntfy</b> app. On your iPhone, install ntfy from the App Store, tap <b>+</b>, and enter the topic below. Keep the topic private: anyone who knows it can read your alerts.</p>
+      <div class="f"><label for="pTopic">Topic</label><input type="text" id="pTopic" autocapitalize="off" spellcheck="false" maxlength="64"></div>
+      <div class="f"><label for="pServer">Server</label><input type="text" id="pServer" autocapitalize="off" spellcheck="false"></div>
+      <div class="f"><label for="pTok">Access token</label><input type="password" id="pTok" placeholder="Only for a private server" autocomplete="off"></div>
+      <div class="f" id="pTokClr" hidden><span class="lb"></span><label class="chk small"><input type="checkbox" id="pTokC">Remove the saved token</label></div>
+      <div class="f"><label for="pPri">Priority</label><select id="pPri"><option value="5">Urgent</option><option value="4">High</option><option value="3">Normal</option><option value="2">Low</option><option value="1">Silent</option></select></div>
+      <div class="f"><label for="pMax">Most per hour</label><input type="number" id="pMax" min="1" max="500"></div>
+      <label class="chk"><input type="checkbox" id="pSnap">Include a snapshot from the camera</label>
+      <div><button type="button" id="pTest">Save and send a test push</button></div>
+    </div>
+    </div><div class="warnrow" id="setErr" role="alert"></div>
     <div class="sh-foot" style="padding:8px 0 0;border:0"><button type="button" id="setCancel">Cancel</button><button class="pri" type="submit">Save</button></div>
   </form></div></div>
 
@@ -484,7 +515,7 @@ function zoneInfo(){const n=ed.motion.zones.length;$('#zInfo').textContent=n?`${
 $('#zDel').onclick=()=>{if(zSel>=0){ed.motion.zones.splice(zSel,1);zSel=-1;queueSave();zoneInfo();drawPv()}};
 $('#zClr').onclick=()=>{ed.motion.zones=[];zSel=-1;queueSave();zoneInfo();drawPv()};
 
-const ACTS={banner:'Show a banner',chime:'Play a chime',flash:'Flash the camera tile',log:'Write to event log',webhook:'Call a web address'};
+const ACTS={banner:'Show a banner',chime:'Play a chime',flash:'Flash the camera tile',log:'Write to event log',email:'Send an email',push:'Send a phone push',webhook:'Call a web address'};
 function renderActs(){const A=ed.alerts.actions;
   $('#acts').innerHTML=A.length?A.map((a,i)=>`<div class="act"><span>${a.when==='alert'?'On alert':'When alert ends'}: ${esc(ACTS[a.type]||a.type)}${a.p?' · '+esc(a.p):''}</span><button data-rm="${i}" aria-label="Remove action">Remove</button></div>`).join(''):'<p class="mute small" style="margin:6px">No actions. Alerts still count, but nothing happens.</p>'}
 $('#acts').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(b){ed.alerts.actions.splice(+b.dataset.rm,1);queueSave();renderActs()}});
@@ -505,11 +536,27 @@ $('#addX').onclick=$('#addCancel').onclick=()=>$('#addOv').hidden=true;
 $('#addForm').onsubmit=async e=>{e.preventDefault();
   try{const c=await api('/api/cams',{method:'POST',body:{name:$('#addName').value.trim(),detectUrl:$('#addDet').value.trim(),recordUrl:$('#addRec').value.trim()}});
     cams.push(c);$('#addOv').hidden=true;renderWall();tab='motion';openEd(c.id)}catch(err){toast(err.message)}};
-$('#setBtn').onclick=async()=>{const s=await api('/api/settings');$('#sRet').value=s.retentionDays;$('#sFf').value=s.ffmpeg;$('#sOld').value=$('#sNew').value='';$('#setErr').textContent='';$('#setOv').hidden=false};
+function sTab(t){$$('#sTabs [data-st]').forEach(b=>b.setAttribute('aria-selected',b.dataset.st===t));$$('[data-spane]').forEach(p=>p.hidden=p.dataset.spane!==t)}
+$('#sTabs').addEventListener('click',e=>{const b=e.target.closest('[data-st]');if(b)sTab(b.dataset.st)});
+function fillNotify(n){const E=n.email,P=n.push;
+  $('#eHost').value=E.host;$('#ePort').value=E.port;$('#eSec').checked=E.secure;$('#eUser').value=E.user;$('#ePass').value='';$('#ePass').placeholder=E.passSet?'Saved. Type to replace.':'';
+  $('#ePassClr').hidden=!E.passSet;$('#ePassC').checked=false;$('#eFrom').value=E.from;$('#eTo').value=E.to;$('#eMax').value=E.perHour;$('#eSnap').checked=E.snapshot;
+  $('#pTopic').value=P.topic;$('#pServer').value=P.server;$('#pTok').value='';$('#pTok').placeholder=P.tokenSet?'Saved. Type to replace.':'Only for a private server';
+  $('#pTokClr').hidden=!P.tokenSet;$('#pTokC').checked=false;$('#pPri').value=P.priority;$('#pMax').value=P.perHour;$('#pSnap').checked=P.snapshot}
+$('#setBtn').onclick=async()=>{const s=await api('/api/settings');$('#sRet').value=s.retentionDays;$('#sFf').value=s.ffmpeg;$('#sOld').value=$('#sNew').value='';fillNotify(s.notify);sTab('general');$('#setErr').textContent='';$('#setOv').hidden=false};
 $('#setX').onclick=$('#setCancel').onclick=()=>$('#setOv').hidden=true;
+const notifyBody=()=>({email:{host:$('#eHost').value,port:+$('#ePort').value,secure:$('#eSec').checked,user:$('#eUser').value,pass:$('#ePass').value,clearPass:$('#ePassC').checked,
+  from:$('#eFrom').value,to:$('#eTo').value,perHour:+$('#eMax').value,snapshot:$('#eSnap').checked},
+  push:{topic:$('#pTopic').value,server:$('#pServer').value,token:$('#pTok').value,clearToken:$('#pTokC').checked,priority:+$('#pPri').value,perHour:+$('#pMax').value,snapshot:$('#pSnap').checked}});
+async function saveSettings(){const r=await api('/api/settings',{method:'PUT',body:{retentionDays:+$('#sRet').value,ffmpeg:$('#sFf').value,oldPassword:$('#sOld').value,newPassword:$('#sNew').value,notify:notifyBody()}});
+  $('#sOld').value=$('#sNew').value='';fillNotify(r.notify)}
 $('#setForm').onsubmit=async e=>{e.preventDefault();
-  try{await api('/api/settings',{method:'PUT',body:{retentionDays:+$('#sRet').value,ffmpeg:$('#sFf').value,oldPassword:$('#sOld').value,newPassword:$('#sNew').value}});$('#setOv').hidden=true;toast('Settings saved')}
+  try{await saveSettings();$('#setOv').hidden=true;toast('Settings saved')}
   catch(err){$('#setErr').textContent=err.message}};
+for(const [btn,kind,label] of [['#eTest','email','Test email'],['#pTest','push','Test push']])
+  $(btn).onclick=async()=>{const b=$(btn);b.disabled=true;$('#setErr').textContent='';
+    try{await saveSettings();await api('/api/notify/test',{method:'POST',body:{kind}});toast(label+' sent')}
+    catch(err){$('#setErr').textContent=label+' failed: '+err.message}finally{b.disabled=false}};
 
 // ---- Playback ----
 let pbClip=null;

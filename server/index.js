@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { config, saveConfig, clips, saveClips, recentEvents, cameraDefaults, setPassword, checkPassword, DATA } from './store.js';
 import { Camera } from './camera.js';
 import * as brand from './brand.js';
+import { Notifier, publicNotify, cleanNotify } from './notify.js';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const app = express();
@@ -17,6 +18,7 @@ app.use(express.json({ limit: '200kb' }));
 const listeners = new Set();
 const hub = {
   config,
+  notifier: new Notifier(() => config.notify),
   push(type, data) { const msg = `event: ${type}\ndata: ${JSON.stringify(data)}\n\n`; for (const l of listeners) l.res.write(msg); },
   addClip(c) { clips.unshift(c); saveClips(); hub.push('clip', c); },
 };
@@ -56,7 +58,7 @@ const num = (v, lo, hi, d) => { v = Number(v); return Number.isFinite(v) ? Math.
 function clean(body, prev) {
   const b = body || {}, m = b.motion || {}, a = b.alerts || {}, r = b.rec || {}, pm = prev.motion, pa = prev.alerts, pr = prev.rec;
   const zones = Array.isArray(m.zones) ? m.zones.slice(0, 20).map(z => ({ x: num(z.x, 0, 1, 0), y: num(z.y, 0, 1, 0), w: num(z.w, 0, 1, 0), h: num(z.h, 0, 1, 0) })) : pm.zones;
-  const types = ['banner', 'chime', 'flash', 'log', 'webhook'];
+  const types = ['banner', 'chime', 'flash', 'log', 'email', 'push', 'webhook'];
   const actions = Array.isArray(a.actions) ? a.actions.slice(0, 20).filter(x => types.includes(x.type)).map(x => ({ when: x.when === 'end' ? 'end' : 'alert', type: x.type, ...(x.p ? { p: String(x.p).slice(0, 500) } : {}) })) : pa.actions;
   return {
     id: prev.id, name: String(b.name ?? prev.name).slice(0, 60) || 'Camera', active: b.active ?? prev.active,
@@ -122,7 +124,7 @@ app.delete('/api/clips/:id', (req, res) => {
   const [c] = clips.splice(i, 1); saveClips(); removeClipFiles(c); res.json({ ok: true });
 });
 app.get('/api/events', (req, res) => res.json(recentEvents().slice(0, 200)));
-app.get('/api/settings', (req, res) => res.json({ retentionDays: config.retentionDays, ffmpeg: config.ffmpeg, port: config.port }));
+app.get('/api/settings', (req, res) => res.json({ retentionDays: config.retentionDays, ffmpeg: config.ffmpeg, port: config.port, notify: publicNotify(config.notify) }));
 app.put('/api/settings', (req, res) => {
   config.retentionDays = num(req.body.retentionDays, 1, 3650, config.retentionDays);
   if (req.body.ffmpeg) config.ffmpeg = String(req.body.ffmpeg).trim();
@@ -131,7 +133,17 @@ app.put('/api/settings', (req, res) => {
     if (String(req.body.newPassword).length < 6) return res.status(400).json({ error: 'Use at least 6 characters.' });
     setPassword(String(req.body.newPassword));
   }
-  saveConfig(); res.json({ ok: true });
+  if (req.body.notify) config.notify = cleanNotify(req.body.notify, config.notify);
+  saveConfig(); res.json({ ok: true, notify: publicNotify(config.notify) });
+});
+// Send a test email or push, using the saved settings.
+app.post('/api/notify/test', async (req, res) => {
+  const kind = req.body.kind === 'push' ? 'push' : 'email';
+  const live = [...cams.values()].find(c => c.jpeg);
+  try {
+    await hub.notifier[kind]({ title: `${brand.APP_NAME}: test`, text: 'This is a test. Alerts will arrive like this.' + (live ? ` Snapshot from ${live.cfg.name}.` : ''), when: 'alert', jpeg: live?.jpeg });
+    res.json({ ok: true });
+  } catch (err) { res.status(400).json({ error: err.message }); }
 });
 app.use('/media/clips', express.static(path.join(DATA, 'clips'), { maxAge: '1h' }));
 
