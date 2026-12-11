@@ -44,7 +44,10 @@ Write-Host "Node.js $nodeVer"
 
 # ---- ffmpeg: BtbN's LGPL Windows build of the newest release branch ----
 $ffBase = 'https://github.com/BtbN/FFmpeg-Builds/releases/download/latest'
-$ffLines = (Invoke-WebRequest "$ffBase/checksums.sha256").Content -split "`n" |
+# Saved to a file first: GitHub serves it as binary, so .Content would be bytes, not text.
+$ffSums = Join-Path $Cache 'ffmpeg-checksums.sha256'
+Invoke-WebRequest "$ffBase/checksums.sha256" -OutFile $ffSums
+$ffLines = Get-Content $ffSums |
   Where-Object { $_ -match '^([0-9a-f]{64})\s+(ffmpeg-n([\d.]+)-latest-win64-lgpl-[\d.]+\.zip)\s*$' } |
   ForEach-Object { [pscustomobject]@{ Sha = $Matches[1]; Zip = $Matches[2]; Ver = [version]$Matches[3] } }
 $ff = $ffLines | Sort-Object Ver -Descending | Select-Object -First 1
