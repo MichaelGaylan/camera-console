@@ -12,6 +12,7 @@
 - [ ] CAM-035 · Plugins: drop-in add-ons that run on alerts (e.g. person/vehicle detection, custom scripts) · Infra · L · added 2026-12-11
 - [ ] CAM-036 · Talk: speak through a camera's speaker from the console (only cameras with two-way audio; needs CAM-037 for iPhone) · UI · L · added 2026-12-11
 - [ ] CAM-037 · HTTPS for the console on your home network (iPhone only allows the microphone on secure pages) · Safety · M · added 2026-12-11
+- [ ] CAM-025 · Camera schedules and an Apply Schedule button (turn cameras or alerts on and off by time of day, like iSpy) · UI · L · added 2026-12-11
 - [ ] CAM-021 · Code-sign the setup program so Windows stops showing "Windows protected your PC" (needs a signing certificate, paid) · Infra · M · added 2026-12-11
 
 ## 🟡 Hold
@@ -27,6 +28,11 @@
 - [x] CAM-032 · Colors: motion, alert flash and zone colors · UI · S
 - [x] CAM-033 · Console name (iSpy "Server Name") in the page title and alerts · UI · S
 - [x] CAM-034 · Full screen button for the camera wall · UI · S
+
+### 0.6.0 · build 2026.12.11-7
+- [x] CAM-022 · Recordings panel docks left, right or bottom, or hides; slide-up panel on iPhone; remembered per device · UI · M
+- [x] CAM-023 · Recordings toolbar: pages (1 / N), Find (name, trigger, camera, day, kept), Select with bulk Delete and Keep; Keep skips auto-delete; Newer / Older in the player · UI · M
+- [x] CAM-024 · All On / All Off buttons for every camera · UI · S
 
 ### 0.5.0 · build 2026.12.11-6
 - [x] CAM-020 · Windows setup program (.exe): Node.js and ffmpeg included, Windows service, firewall rule, Start menu, upgrade keeps data, uninstaller · Infra · L

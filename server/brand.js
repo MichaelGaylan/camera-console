@@ -6,6 +6,7 @@ export const VERSION = '0.7.0';
 export const BUILD = '2026.12.11-8';
 export const NEWS = [
   ['0.7.0', 'Settings window with tabs like iSpy\'s: recordings folder, size limit and archive folder; your own wording for alert emails and pushes; alerts when a camera goes offline or comes back; trusted devices that skip the password; event log limits and download; colors; console name; full screen.'],
+  ['0.6.0', 'Recordings panel you can dock left, right or at the bottom, or hide (a slide-up panel on iPhone), with pages, search, select-and-delete, Keep (never auto-deleted), Newer and Older in the player, and All On / All Off for the cameras.'],
   ['0.5.0', 'Windows setup program: one download installs everything (Node.js and ffmpeg included), runs in the background from startup, opens the firewall for your home network, and keeps your settings and recordings when you upgrade.'],
   ['0.4.1', 'Security update for the web server part (Express 4.22.3). Clearer install steps.'],
   ['0.4.0', 'Email alerts and phone push notifications (through the free ntfy app), each with a camera snapshot, a test button and an hourly limit.'],

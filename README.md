@@ -6,7 +6,8 @@ Home camera software for IP cameras, built to replace iSpy. It runs on the camer
 - Motion detection only inside the zones you draw, with a live motion meter for tuning.
 - Alerts with actions: banner, chime, tile flash, event log, email, phone push (through the free ntfy app), and calling a web address. Email and push include a camera snapshot.
 - Recording copies the camera's own video with no re-encoding, so CPU use stays low. Each clip includes a buffer from before the trigger.
-- Copy settings between cameras, automatic deletion of old recordings, and password sign-in.
+- A recordings panel you can dock left, right or at the bottom, or hide (slides up on iPhone), with pages, search, bulk delete and Keep.
+- Copy settings between cameras, All On / All Off, automatic deletion of old recordings (except clips marked Keep), and password sign-in.
 
 ## Install (Windows 11)
 
@@ -24,6 +25,7 @@ GitHub Actions (`.github/workflows/windows-installer.yml`) builds it on every pu
 |---|---|
 | `server/index.js` | Web server, API, sign-in, live status stream |
 | `server/camera.js` | One camera: ffmpeg reader, motion, alerts, reconnect watchdog |
+| `server/clips.js` | Clip search, pages, Keep and bulk delete |
 | `server/recorder.js` | Rolling 5-second pieces and clip assembly, without re-encoding |
 | `server/notify.js` | Email (SMTP) and phone push (ntfy) for alerts, with an hourly limit |
 | `server/motion.js` | Motion detection on 80 x 45 grey frames |
