@@ -1,22 +1,25 @@
 # Camera Console — User guide
 
-Version 0.4.1 · build 2026.12.11-5
+Version 0.5.0 · build 2026.12.11-6
 
 Camera Console replaces iSpy. It runs on your camera computer and you use it from any web browser on your home network, including your iPhone.
 
 ## 1. Install (once, on the camera computer)
 
-1. **Install Node.js.** Open PowerShell and run `winget install OpenJS.NodeJS.LTS`.
-2. **Install ffmpeg.** In PowerShell, run `winget install Gyan.FFmpeg`. Close and reopen PowerShell afterwards.
-3. **Get Camera Console.** On GitHub, open the `camera-console` repository and click **Code → Download ZIP**. It saves `camera-console-main.zip` in your Downloads folder. Then, in PowerShell, run these two lines. The first unzips it onto `C:\` (the ZIP holds a folder called `camera-console-main`), and the second renames that folder:
-   ```
-   Expand-Archive "$env:USERPROFILE\Downloads\camera-console-main.zip" C:\
-   Rename-Item C:\camera-console-main CameraConsole
-   ```
-   To check, run `Test-Path C:\CameraConsole\start-camera-console.bat`. It should say **True**. If you unzipped it somewhere else first, you can ignore or delete that copy.
-4. **Install its parts.** In PowerShell: `cd C:\CameraConsole`, then `npm.cmd install`. (Type `npm.cmd`, not `npm`: PowerShell's default script policy blocks plain `npm` with a red "running scripts is disabled" error.) It should end with **found 0 vulnerabilities**. Don't run `npm audit fix --force`.
-5. **Start it.** Double-click `start-camera-console.bat`. A black window opens and stays open while the console runs.
-6. If Windows Firewall asks, allow access on **Private networks** so your phone can connect.
+You only download one file. It has everything inside, so there is nothing else to install and no PowerShell.
+
+1. **Download.** On the camera computer, sign in to GitHub and open [the latest release](https://github.com/MichaelGaylan/camera-console/releases/latest). Under **Assets**, click **CameraConsole-Setup-0.5.0.exe** (the number changes with each version).
+2. **Run it.** Double-click the downloaded file. If Windows shows **Windows protected your PC**, click **More info**, then **Run anyway**. When Windows asks "Do you want to allow this app to make changes", click **Yes**.
+3. **Click through.** Click **Next**, then **Install**, then **Finish**. The console opens in your browser.
+
+Setup does all of this for you:
+
+- Installs to `C:\CameraConsole`, with Node.js and ffmpeg included.
+- Runs the console in the background as a Windows service. It starts by itself when the computer starts, even before anyone signs in, and restarts by itself if it ever stops. There is no black window to keep open.
+- Lets phones on your home network reach it (Windows Firewall, **Private** networks only).
+- Adds a **Camera Console** folder to the Start menu: **Open**, **Restart**, **Settings and recordings folder**, **User guide** and **Uninstall**, plus a desktop shortcut if you leave that box ticked.
+
+**If you installed it by hand before** (ZIP download, `npm install`, `start-camera-console.bat`): just run setup. It installs into the same `C:\CameraConsole` folder, keeps your `data` folder (settings, cameras, recordings), removes the old program files, and closes the old black window. If you made a Task Scheduler task for the .bat file, delete it: open Task Scheduler, find the task under **Task Scheduler Library**, right-click it and choose **Delete**. Node.js and ffmpeg from winget can stay, or you can remove them in **Settings → Apps**.
 
 ## 2. First sign-in
 
@@ -117,7 +120,7 @@ Click **Settings** at the top. It has three tabs. **Save** keeps the changes on 
 ### General
 
 - **Keep recordings for (days):** older recordings are deleted automatically, once an hour.
-- **ffmpeg program:** leave as `ffmpeg`, or give the full path to `ffmpeg.exe`. Restart the console after changing it.
+- **ffmpeg program:** leave as `ffmpeg` to use the copy that came with setup, or give the full path to another `ffmpeg.exe`. Restart the console after changing it (Start menu → **Camera Console → Restart**).
 - **Change password:** enter the current password and a new one.
 
 ### Email
@@ -158,28 +161,33 @@ Pushes go through **ntfy**, a free app for iPhone and Android, with no account n
 
 ## 7. Frozen feeds
 
-If a camera stops sending pictures for 12 seconds, the console reconnects to it by itself. If it fails again, it waits a little longer each time, up to 30 seconds. The Events panel shows each reconnect. You no longer need a scheduled restart. If the console program itself ever stops, `start-camera-console.bat` starts it again after 5 seconds.
+If a camera stops sending pictures for 12 seconds, the console reconnects to it by itself. If it fails again, it waits a little longer each time, up to 30 seconds. The Events panel shows each reconnect. You no longer need a scheduled restart. If the console program itself ever stops, Windows starts it again after 5 seconds.
 
-## 8. Start automatically
+## 8. Start, stop and restart
 
-Use Task Scheduler with **Create Task…**:
+Nothing to set up: the console starts with Windows by itself.
 
-- **General:** name it Camera Console, and choose **Run only when user is logged on**.
-- **Triggers:** **At log on**.
-- **Actions:** **Start a program**, and pick `C:\CameraConsole\start-camera-console.bat`.
-- **Settings:** set "If the task is already running" to **Do not start a new instance**.
+- **Restart:** Start menu → **Camera Console → Restart**, then click **Yes**. Use this after changing the ffmpeg setting, or if something seems stuck.
+- **Stop for a while:** press Windows+R, type `services.msc`, find **Camera Console**, right-click it and choose **Stop**. It starts again with the next restart of the computer, or choose **Start** there.
 
 ## 9. Where things are kept
 
-Everything is in the `data` folder next to the program:
+Everything is in `C:\CameraConsole\data` (Start menu → **Camera Console → Settings and recordings folder**):
 
 - `config.json`: your settings and camera addresses, including camera passwords, the mail password and the push topic.
 - `clips`: your recordings.
 - `segments`: the short rolling buffer.
 - `events.jsonl`: the event log.
 
-Keep this folder private, and don't upload it to GitHub (it's already excluded). To move to a new computer, copy the whole `data` folder.
+Keep this folder private, and don't upload it to GitHub. To move to a new computer, install there, then copy the whole `data` folder over (restart the console afterwards). Only administrators can change files in `C:\CameraConsole`, so Windows may ask for permission when you delete something there by hand.
+
+What the console prints is in `C:\CameraConsole\logs`, which helps when something goes wrong.
 
 ## 10. Running alongside iSpy
 
 Each camera now gets two connections, one for the substream and one for the main stream. Some cameras allow only a few connections at once. If a camera keeps reconnecting while iSpy is also open, close iSpy.
+
+## 11. Upgrading and uninstalling
+
+- **Upgrade:** download the newest setup file from [the latest release](https://github.com/MichaelGaylan/camera-console/releases/latest) and run it, the same way as the first time. Your settings, cameras and recordings are kept. The console is offline for about a minute while it upgrades.
+- **Uninstall:** Windows **Settings → Apps → Installed apps → Camera Console → Uninstall**, or Start menu → **Camera Console → Uninstall**. At the end it asks whether to delete your settings and recordings too. The answer **No** is the default and keeps them in `C:\CameraConsole\data`.

@@ -1,0 +1,21 @@
+<!-- Windows service settings for WinSW. build.ps1 fills in the {{...}} values from server/brand.js. -->
+<service>
+  <id>{{ID}}</id>
+  <name>{{NAME}}</name>
+  <description>{{NAME}}: watches your cameras, sends alerts and records clips. Open http://localhost:8080 to use it.</description>
+  <executable>%BASE%\..\runtime\node.exe</executable>
+  <arguments>"%BASE%\..\app\server\index.js"</arguments>
+  <workingdirectory>%BASE%\..\app</workingdirectory>
+  <env name="CC_DATA" value="%BASE%\..\data"/>
+  <env name="FFMPEG" value="%BASE%\..\ffmpeg\ffmpeg.exe"/>
+  <startmode>Automatic</startmode>
+  <onfailure action="restart" delay="5 sec"/>
+  <onfailure action="restart" delay="20 sec"/>
+  <resetfailure>1 hour</resetfailure>
+  <stoptimeout>15 sec</stoptimeout>
+  <logpath>%BASE%\..\logs</logpath>
+  <log mode="roll-by-size">
+    <sizeThreshold>2048</sizeThreshold>
+    <keepFiles>5</keepFiles>
+  </log>
+</service>
