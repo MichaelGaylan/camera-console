@@ -4,10 +4,12 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { config, saveConfig, clips, saveClips, recentEvents, cameraDefaults, setPassword, checkPassword, DATA } from './store.js';
+import { config, saveConfig, clips, saveClips, recentEvents, cameraDefaults, setPassword, checkPassword, trimEvents, EVENTS_FILE, DATA } from './store.js';
 import { Camera } from './camera.js';
 import * as brand from './brand.js';
 import { Notifier, publicNotify, cleanNotify } from './notify.js';
+import { cleanGlobal, compose, isTrusted, clientIp, MESSAGE_TAGS } from './settings.js';
+import { DEFAULT_MEDIA, clipPath, removeClipFiles, startStorageJobs } from './storage.js';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const app = express();
@@ -21,7 +23,13 @@ const hub = {
   notifier: new Notifier(() => config.notify),
   push(type, data) { const msg = `event: ${type}\ndata: ${JSON.stringify(data)}\n\n`; for (const l of listeners) l.res.write(msg); },
   addClip(c) { clips.unshift(c); saveClips(); hub.push('clip', c); },
+  // Send an email or push using the wording in Settings → Messaging. Returns null when sent, or why not.
+  notifyOut(kind, vars, when, jpeg) {
+    const m = compose(config.messages, { ...vars, at: Date.now() }, serverName())[kind];
+    return hub.notifier.send(kind, { ...m, when, jpeg, server: serverName() });
+  },
 };
+const serverName = () => config.general.name || brand.APP_NAME;
 const cams = new Map();
 for (const c of config.cams) cams.set(c.id, new Camera(c, hub));
 
@@ -32,12 +40,16 @@ const sessions = new Map(Object.entries((() => { try { return JSON.parse(fs.read
 const saveSessions = () => { for (const [t, e] of sessions) if (e < Date.now()) sessions.delete(t); fs.writeFile(SESS_FILE, JSON.stringify(Object.fromEntries(sessions)), () => {}); };
 const SESSION_MS = 30 * 24 * 3600 * 1000;
 const token = req => (req.headers.cookie || '').split(';').map(s => s.trim()).find(s => s.startsWith('cc_session='))?.slice(11);
-const signedIn = req => { const t = token(req), e = t && sessions.get(t); return !!e && e > Date.now(); };
+// A device on the trusted list (Settings → IP access) counts as signed in.
+const signedIn = req => { const t = token(req), e = t && sessions.get(t); return (!!e && e > Date.now()) || isTrusted(req, config.access.trusted); };
 function startSession(res) {
   const t = crypto.randomBytes(32).toString('hex'); sessions.set(t, Date.now() + SESSION_MS); saveSessions();
   res.setHeader('Set-Cookie', `cc_session=${t}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${SESSION_MS / 1000}`);
 }
-app.get('/api/session', (req, res) => res.json({ signedIn: signedIn(req), needsSetup: !config.password, brand }));
+app.get('/api/session', (req, res) => {
+  const ok = signedIn(req);
+  res.json({ signedIn: ok, needsSetup: !config.password, brand, ...(ok ? { name: config.general.name, colors: config.colors, trusted: isTrusted(req, config.access.trusted) } : {}) });
+});
 app.post('/api/setup', (req, res) => {
   if (config.password) return res.status(403).json({ error: 'A password is already set.' });
   const pw = String(req.body.password || ''); if (pw.length < 6) return res.status(400).json({ error: 'Use at least 6 characters.' });
@@ -124,8 +136,15 @@ app.delete('/api/clips/:id', (req, res) => {
   const [c] = clips.splice(i, 1); saveClips(); removeClipFiles(c); res.json({ ok: true });
 });
 app.get('/api/events', (req, res) => res.json(recentEvents().slice(0, 200)));
-app.get('/api/settings', (req, res) => res.json({ retentionDays: config.retentionDays, ffmpeg: config.ffmpeg, port: config.port, notify: publicNotify(config.notify) }));
+const GLOBAL = ['general', 'storage', 'messages', 'conn', 'access', 'logging', 'colors'];
+const settingsView = () => ({ retentionDays: config.retentionDays, ffmpeg: config.ffmpeg, port: config.port, notify: publicNotify(config.notify),
+  ...Object.fromEntries(GLOBAL.map(k => [k, config[k]])), defaultMediaDir: DEFAULT_MEDIA, tags: MESSAGE_TAGS });
+app.get('/api/settings', (req, res) => res.json({ ...settingsView(), ip: clientIp(req) }));
 app.put('/api/settings', (req, res) => {
+  // Check the console-wide settings first, so a bad folder or address saves nothing.
+  let g;
+  try { g = cleanGlobal(req.body, Object.fromEntries(GLOBAL.map(k => [k, config[k]])), { defaultMediaDir: DEFAULT_MEDIA }); }
+  catch (err) { return res.status(400).json({ error: err.message }); }
   config.retentionDays = num(req.body.retentionDays, 1, 3650, config.retentionDays);
   if (req.body.ffmpeg) config.ffmpeg = String(req.body.ffmpeg).trim();
   if (req.body.newPassword) {
@@ -134,27 +153,45 @@ app.put('/api/settings', (req, res) => {
     setPassword(String(req.body.newPassword));
   }
   if (req.body.notify) config.notify = cleanNotify(req.body.notify, config.notify);
-  saveConfig(); res.json({ ok: true, notify: publicNotify(config.notify) });
+  const logChanged = req.body.logging && (g.logging.keepDays !== config.logging.keepDays || g.logging.maxKB !== config.logging.maxKB);
+  Object.assign(config, g);
+  saveConfig(); if (logChanged) trimEvents();
+  res.json({ ok: true, ...settingsView(), ip: clientIp(req) });
 });
 // Send a test email or push, using the saved settings.
 app.post('/api/notify/test', async (req, res) => {
   const kind = req.body.kind === 'push' ? 'push' : 'email';
   const live = [...cams.values()].find(c => c.jpeg);
   try {
-    await hub.notifier[kind]({ title: `${brand.APP_NAME}: test`, text: 'This is a test. Alerts will arrive like this.' + (live ? ` Snapshot from ${live.cfg.name}.` : ''), when: 'alert', jpeg: live?.jpeg });
+    const m = compose(config.messages, { EVENT: 'Test alert', CAMERA: live?.cfg.name || 'Front Porch', REASON: 'This is a test. Alerts will arrive like this.', at: Date.now() }, serverName())[kind];
+    await hub.notifier[kind]({ ...m, when: 'alert', jpeg: live?.jpeg, server: serverName() });
     res.json({ ok: true });
   } catch (err) { res.status(400).json({ error: err.message }); }
 });
-app.use('/media/clips', express.static(path.join(DATA, 'clips'), { maxAge: '1h' }));
+// The event log as a plain text file (Settings → Logging → Download).
+app.get('/api/events/log.txt', (req, res) => {
+  let lines = [];
+  try { lines = fs.readFileSync(EVENTS_FILE, 'utf8').split('\n').filter(Boolean); } catch {}
+  const p = n => String(n).padStart(2, '0'), fmt = t => { const d = new Date(t); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`; };
+  const text = lines.map(l => { try { const e = JSON.parse(l); return `${fmt(e.t)}  ${e.name}  ${e.text}`; } catch { return null; } }).filter(Boolean).join('\r\n');
+  res.set({ 'Content-Type': 'text/plain; charset=utf-8', 'Content-Disposition': 'attachment; filename="event-log.txt"', 'Cache-Control': 'no-store' }).send(text || 'The event log is empty.');
+});
+// Recordings, from the recordings folder in Settings → Storage (or an earlier one that still holds the file).
+app.get('/media/clips/:cam/:file', (req, res) => {
+  const f = clipPath(req.params.cam + '/' + req.params.file);
+  if (!f) return res.status(404).end();
+  res.sendFile(f, { maxAge: '1h' });
+});
 
 // Delete recordings older than the retention setting, once an hour.
-function removeClipFiles(c) { for (const f of [c.file, c.thumb]) if (f) fs.rm(path.join(DATA, 'clips', f), { force: true }, () => {}); }
 function retention() {
   const cut = Date.now() - config.retentionDays * 86400000; let n = 0;
   for (let i = clips.length - 1; i >= 0; i--) if (clips[i].start < cut) { removeClipFiles(clips[i]); clips.splice(i, 1); n++; }
   if (n) saveClips();
 }
 retention(); setInterval(retention, 3600000);
+startStorageJobs(); // size limit + archive copies, every 10 minutes
+trimEvents(); setInterval(trimEvents, 6 * 3600000);
 
 app.use(express.static(path.join(ROOT, 'public'), { index: 'index.html' }));
 const port = Number(process.env.PORT || config.port);

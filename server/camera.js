@@ -6,12 +6,12 @@ import { SW, SH, buildMask, detect, packDiff } from './motion.js';
 import { Recorder, inputArgs } from './recorder.js';
 import { logEvent, ffmpegPath } from './store.js';
 
-const STALL_MS = 12000; // no frame for this long = frozen feed
 
 export class Camera {
   constructor(cfg, hub) {
     this.cfg = cfg; this.hub = hub; this.closed = false;
     this.proc = null; this.server = null; this.backoff = 2000;
+    this.downSince = Date.now(); this.offlineSent = false; // for camera offline / back online alerts
     this.reset();
     this.rec = new Recorder(this);
     this.timer = setInterval(() => this.watchdog(), 2000);
@@ -77,14 +77,38 @@ export class Camera {
     if (this.server) { this.server.close(); this.server = null; }
   }
   watchdog() {
-    if (!this.proc || this.closed) return;
+    if (this.closed) return;
+    this.offlineCheck(Date.now());
+    if (!this.proc) return;
     const since = Date.now() - (this.lastFrame || this.startedAt);
-    if (since > STALL_MS) { this.log('Camera feed froze, reconnecting'); this.proc.kill('SIGKILL'); }
+    if (since > this.hub.config.conn.freezeSec * 1000) { this.log('Camera feed froze, reconnecting'); this.proc.kill('SIGKILL'); }
+  }
+  // Settings → Connection alerts: tell you when a camera has been offline for a while, and when it's back.
+  offlineCheck(now) {
+    const C = this.hub.config.conn, watch = this.cfg.active && !!this.cfg.detectUrl;
+    if (!watch) { this.downSince = now; this.offlineSent = false; return; }
+    if (this.status === 'live') { this.downSince = null; return; }
+    if (this.downSince == null) this.downSince = now;
+    if (!this.offlineSent && now - this.downSince >= C.offlineAfter * 1000) {
+      this.offlineSent = true;
+      this.connAlert('Camera offline', `no picture for ${Math.round((now - this.downSince) / 1000)} s`);
+    }
+  }
+  connAlert(event, reason) {
+    const C = this.hub.config.conn, c = this.cfg;
+    this.log(event + ': ' + reason);
+    this.hub.push('alert', { cam: c.id, name: c.name, when: event === 'Camera offline' ? 'alert' : 'end', why: event.toLowerCase(), notify: true, actions: ['banner'] });
+    for (const kind of ['email', 'push']) if (C[kind])
+      this.hub.notifyOut(kind, { EVENT: event, CAMERA: c.name, REASON: reason }, event === 'Camera offline' ? 'alert' : 'end', null)
+        .then(err => { if (err) this.log((kind === 'email' ? 'Email' : 'Phone push') + ' not sent: ' + err); });
   }
 
   onFrame(gray) {
     const now = Date.now(), c = this.cfg, M = c.motion;
-    if (!this.lastFrame) { this.log('Connected'); this.backoff = 2000; }
+    if (!this.lastFrame) {
+      this.log('Connected'); this.backoff = 2000;
+      if (this.offlineSent) { this.offlineSent = false; if (this.hub.config.conn.back) this.connAlert('Camera back online', 'the picture is back'); }
+    }
     this.lastFrame = now; this.status = 'live';
     this.frameTimes.push(now); while (this.frameTimes[0] < now - 5000) this.frameTimes.shift();
     this.fps = this.frameTimes.length > 1 ? (this.frameTimes.length - 1) / ((now - this.frameTimes[0]) / 1000) : 0;
@@ -119,9 +143,8 @@ export class Camera {
     for (const a of acts) {
       if (a.type === 'log') this.log(label);
       if (a.type === 'email' || a.type === 'push') {
-        const kind = a.type, title = `${c.name}: ${when === 'alert' ? 'alert' : 'alert ended'}`;
-        const text = `${label}\n${new Date().toLocaleString()}`;
-        this.hub.notifier.send(kind, { title, text, when, jpeg: this.jpeg })
+        const kind = a.type; // wording comes from Settings → Messaging
+        this.hub.notifyOut(kind, { EVENT: when === 'alert' ? 'Alert' : 'Alert ended', CAMERA: c.name, REASON: why }, when, this.jpeg)
           .then(err => { if (err) this.log((kind === 'email' ? 'Email' : 'Phone push') + ' not sent: ' + err); });
       }
       if (a.type === 'webhook' && a.p) {

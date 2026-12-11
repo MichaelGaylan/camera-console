@@ -1,6 +1,6 @@
 # Camera Console — User guide
 
-Version 0.5.0 · build 2026.12.11-6
+Version 0.7.0 · build 2026.12.11-8
 
 Camera Console replaces iSpy. It runs on your camera computer and you use it from any web browser on your home network, including your iPhone.
 
@@ -115,13 +115,38 @@ The **Events** panel shows connections, reconnections, alerts and saved recordin
 
 ## 6. Settings
 
-Click **Settings** at the top. It has three tabs. **Save** keeps the changes on all three.
+Click **Settings** at the top. Its tabs match iSpy's Settings window: **General**, **Storage**, **Messaging**, **Email**, **Phone push**, **Connection alerts**, **IP access**, **Logging** and **Colors**. On a phone the tabs wrap onto several rows. **Save** keeps the changes on every tab. If something can't be saved (for example a folder the console can't write to), a red line under the tabs says why, and nothing is changed.
 
 ### General
 
+- **Console name:** shown at the top left, in the browser tab, and at the end of alert emails (iSpy calls it Server Name). Leave it empty to show "Camera Console".
 - **Keep recordings for (days):** older recordings are deleted automatically, once an hour.
 - **ffmpeg program:** leave as `ffmpeg` to use the copy that came with setup, or give the full path to another `ffmpeg.exe`. Restart the console after changing it (Start menu → **Camera Console → Restart**).
 - **Change password:** enter the current password and a new one.
+
+### Storage
+
+| Setting | What it does |
+|---|---|
+| Recordings folder | Where new recordings are saved, for example `E:\Webserver\Media\Camera Console`. Leave it empty to use `C:\CameraConsole\data\clips`. Each camera gets its own folder inside. Recordings saved before a change stay where they are and still play. |
+| Size limit (GB) | When all recordings together take more than this, the oldest are deleted, every 10 minutes. Kept clips are never deleted. 0 means no limit. Recordings are still deleted after the days in General. |
+| Archive folder | Optional. Recordings you mark **Keep** are also copied here, as `<archive>\<camera>\<yyyy-mm-dd>\<time>.mp4`, within 10 minutes. The console never deletes archive copies. It must be outside the recordings folder. |
+
+When you click **Save**, the console checks that it can create and write to each folder. Use a drive on the camera computer. The console runs as a Windows service, which usually can't reach network drives or mapped drive letters.
+
+### Messaging
+
+Your own wording for alert emails and pushes. Click a tag to add it where the cursor is in the last box you typed in.
+
+| Tag | Becomes |
+|---|---|
+| [EVENT] | Alert, Alert ended, Camera offline, Camera back online, or Test alert |
+| [CAMERA] | The camera's name (iSpy's [OBJECTNAME] works too) |
+| [REASON] | Why, for example "motion level 23" or "no picture for 60 s" |
+| [TIME], [DATE] | When it happened, in the camera computer's format |
+| [SERVER] | The console name from General |
+
+**Link to add** is optional: it's added to the end of each email, and tapping a push in the ntfy app opens it. The console's own address on your network, such as `http://192.168.1.10:8080`, is a good choice. **Reset to the standard wording** puts the original text back. The test buttons on the Email and Phone push tabs use this wording too.
 
 ### Email
 
@@ -159,9 +184,42 @@ Pushes go through **ntfy**, a free app for iPhone and Android, with no account n
 | Most per hour | After this many pushes in an hour, more are skipped and the Events panel says so. |
 | Include a snapshot | Adds a picture from the camera. With ntfy.sh, the picture passes through ntfy.sh's servers and is deleted from them after a few hours. Untick it if you'd rather not. |
 
+### Connection alerts
+
+| Setting | What it does |
+|---|---|
+| Camera offline after (s) | When an active camera has sent no picture for this long, the console tells you once: a banner, an Events line, and the email and/or phone push you tick. |
+| Also tell me when it's back online | Sends a second message when the picture comes back. |
+| Frozen feed after (s) | If no picture arrives for this long, the console reconnects to the camera. 12 is the standard. Raise it for slow Wi-Fi cameras. |
+
+### IP access
+
+Devices listed here can use the console without the password, like iSpy's IP Access list. Separate entries with commas:
+
+- an exact address: `192.168.1.20`
+- a wildcard: `192.168.1.*`
+- a range: `192.168.1.0/24`
+- `localhost`: the camera computer itself.
+
+Anyone using a listed device gets full access, so list only your own devices, and give your phone a fixed address in your router first (otherwise its address can change). Lists that are too broad, like `*` or `10.0.0.0/8`, are refused. The tab shows the address of the device you're using. On a trusted device, **Sign out** is hidden.
+
+### Logging
+
+- **Save the event log to a file:** writes the Events panel to `events.jsonl` in the data folder.
+- **Keep logs for (days)** and **Largest log size (KB):** older lines are removed first, at start-up and every 6 hours.
+- **Download the event log** saves it as a text file.
+
+### Colors
+
+Pick the colors for **Motion** (changed pixels and the motion grid in the camera window), **Alert** (the flashing border on a camera tile) and **Detection zones**. The page previews them as you pick. **Reset colors** puts the originals back.
+
+### Full screen
+
+On a computer, **Full screen** at the top shows the camera wall on the whole screen. Press **Esc** to leave. iPhone Safari doesn't allow full screen for web pages, so the button isn't shown there.
+
 ## 7. Frozen feeds
 
-If a camera stops sending pictures for 12 seconds, the console reconnects to it by itself. If it fails again, it waits a little longer each time, up to 30 seconds. The Events panel shows each reconnect. You no longer need a scheduled restart. If the console program itself ever stops, Windows starts it again after 5 seconds.
+If a camera stops sending pictures for the time set in **Settings → Connection alerts** (12 seconds unless you change it), the console reconnects to it by itself. If it fails again, it waits a little longer each time, up to 30 seconds. The Events panel shows each reconnect. You no longer need a scheduled restart. If the console program itself ever stops, Windows starts it again after 5 seconds.
 
 ## 8. Start, stop and restart
 
@@ -175,7 +233,7 @@ Nothing to set up: the console starts with Windows by itself.
 Everything is in `C:\CameraConsole\data` (Start menu → **Camera Console → Settings and recordings folder**):
 
 - `config.json`: your settings and camera addresses, including camera passwords, the mail password and the push topic.
-- `clips`: your recordings.
+- `clips`: your recordings, unless you chose another recordings folder in **Settings → Storage**.
 - `segments`: the short rolling buffer.
 - `events.jsonl`: the event log.
 

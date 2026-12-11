@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { DATA } from './store.js';
+import { mediaRoot } from './storage.js';
 
 const SEG = 5; // seconds per piece
 
@@ -21,10 +22,11 @@ export class Recorder {
   constructor(cam) {
     this.cam = cam; this.proc = null; this.active = null; this.pending = []; this.fails = 0;
     this.segDir = path.join(DATA, 'segments', cam.cfg.id);
-    this.clipDir = path.join(DATA, 'clips', cam.cfg.id);
-    fs.mkdirSync(this.segDir, { recursive: true }); fs.mkdirSync(this.clipDir, { recursive: true });
+    fs.mkdirSync(this.segDir, { recursive: true });
     this.timer = setInterval(() => { this.watchdog(); this.cleanup(); }, 5000);
   }
+  // Clips go to the recordings folder from Settings → Storage (read each time, so a change applies to the next clip).
+  get clipDir() { const d = path.join(mediaRoot(), this.cam.cfg.id); try { fs.mkdirSync(d, { recursive: true }); } catch {} return d; }
   get url() { const c = this.cam.cfg; return c.recordUrl || c.detectUrl; }
   wanted() { const c = this.cam.cfg; return c.active && c.rec.mode !== 'none' && !!this.url; }
 
@@ -75,8 +77,9 @@ export class Recorder {
   begin(why, jpeg) {
     if (this.active || !this.proc) return false;
     const now = Date.now(), name = stamp(new Date(now));
-    this.active = { trig: now, from: now - this.cam.cfg.rec.buffer * 1000, why, name };
-    if (jpeg) fs.writeFile(path.join(this.clipDir, name + '.jpg'), jpeg, () => {});
+    const dir = this.clipDir;
+    this.active = { trig: now, from: now - this.cam.cfg.rec.buffer * 1000, why, name, dir };
+    if (jpeg) fs.writeFile(path.join(dir, name + '.jpg'), jpeg, () => {});
     return true;
   }
   end() {
@@ -90,7 +93,7 @@ export class Recorder {
     if (!segs.length) { done(); this.cam.log('Recording failed: no video pieces were found'); return; }
     const list = path.join(this.segDir, ev.name + '.txt');
     fs.writeFileSync(list, segs.map(s => `file '${path.join(this.segDir, s.f).replace(/\\/g, '/').replace(/'/g, "'\\''")}'`).join('\n'));
-    const out = path.join(this.clipDir, ev.name + '.mp4');
+    const out = path.join(ev.dir, ev.name + '.mp4');
     const p = spawn(this.cam.ffmpegPath, ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', list,
       '-c', 'copy', '-bsf:a', 'aac_adtstoasc', '-movflags', '+faststart', out], { stdio: ['ignore', 'ignore', 'pipe'] });
     let err = ''; p.stderr.on('data', d => { err = (err + d).slice(-400); });
@@ -106,7 +109,7 @@ export class Recorder {
       const dur = Math.round(parseFloat(txt)) || Math.round((ev.end - start) / 1000);
       this.cam.clipSaved({ id: this.cam.cfg.id + '-' + ev.name, cam: this.cam.cfg.id, name: this.cam.cfg.name, start, dur,
         pre: Math.round((ev.trig - start) / 1000), why: ev.why,
-        file: `${this.cam.cfg.id}/${ev.name}.mp4`, thumb: fs.existsSync(path.join(this.clipDir, ev.name + '.jpg')) ? `${this.cam.cfg.id}/${ev.name}.jpg` : null });
+        file: `${this.cam.cfg.id}/${ev.name}.mp4`, thumb: fs.existsSync(path.join(ev.dir, ev.name + '.jpg')) ? `${this.cam.cfg.id}/${ev.name}.jpg` : null });
       });
     });
   }

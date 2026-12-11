@@ -4,6 +4,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { withNotifyDefaults } from './notify.js';
+import { withGlobalDefaults } from './settings.js';
 
 export const DATA = path.resolve(process.env.CC_DATA || path.join(process.cwd(), 'data'));
 fs.mkdirSync(DATA, { recursive: true });
@@ -39,6 +40,7 @@ export const config = {
   retentionDays: cfg.retentionDays ?? 14,
   password: cfg.password || null, // { salt, hash } — never the plain password
   notify: withNotifyDefaults(cfg.notify), // email + phone push; secrets stay in this file only
+  ...withGlobalDefaults(cfg), // general, storage, messages, conn, access, logging, colors (see settings.js)
   cams: (cfg.cams || []).map(withDefaults),
 };
 // The ffmpeg program to run. A full path typed in Settings wins. Otherwise use the copy
@@ -59,9 +61,22 @@ const recent = [];
 export function logEvent(camId, camName, text) {
   const e = { t: Date.now(), cam: camId, name: camName, text };
   recent.unshift(e); if (recent.length > 300) recent.pop();
-  fs.appendFile(EVENTS, JSON.stringify(e) + '\n', () => {});
+  if (config.logging.enabled) fs.appendFile(EVENTS, JSON.stringify(e) + '\n', () => {});
   return e;
 }
+export const EVENTS_FILE = EVENTS;
+// Keep the event log file small: drop lines older than "Keep logs for" and trim to "Largest log size" (newest kept).
+export function trimEvents(now = Date.now()) {
+  let lines; try { lines = fs.readFileSync(EVENTS, 'utf8').split('\n').filter(Boolean); } catch { return 0; }
+  const cut = now - config.logging.keepDays * 86400000, max = config.logging.maxKB * 1024;
+  let keep = lines.filter(l => { try { return JSON.parse(l).t >= cut; } catch { return false; } });
+  let size = keep.reduce((n, l) => n + Buffer.byteLength(l) + 1, 0);
+  while (keep.length && size > max) size -= Buffer.byteLength(keep.shift()) + 1;
+  const dropped = lines.length - keep.length;
+  if (dropped) writeText(EVENTS, keep.length ? keep.join('\n') + '\n' : '');
+  return dropped;
+}
+function writeText(f, text) { const tmp = f + '.tmp'; fs.writeFileSync(tmp, text); fs.renameSync(tmp, f); }
 export const recentEvents = () => recent;
 // Load the tail of the event log at start.
 try { fs.readFileSync(EVENTS, 'utf8').trim().split('\n').slice(-300).reverse().forEach(l => { try { recent.push(JSON.parse(l)); } catch {} }); } catch {}
