@@ -1,0 +1,287 @@
+{
+  "version": 1,
+  "updated": "2026-12-11",
+  "about": "Stream address patterns for IP cameras, DVRs and NVRs, written for Camera Console from maker support pages and public user reports (sources below). Not copied from the iSpy/Agent DVR camera database, whose terms say all rights reserved. Placeholders: {auth} = user:password@ (left out when there is no user), {user} {pass} {ip} {port} {ch} = channel from 1, {ch0} = channel from 0, {ch2} = channel as two digits.",
+  "talkLevels": {
+    "standard": "Talk over a standard protocol (ONVIF Profile T audio backchannel over RTSP). Other software can talk to these.",
+    "brand": "Talk only over the maker's own protocol (for example Hikvision ISAPI or Axis VAPIX). Other software can talk only if it supports that brand.",
+    "app": "Talk only in the maker's own phone app. Other software can't talk to these.",
+    "none": "No speaker, or no talk at all.",
+    "varies": "Depends on the model and firmware. Check the model."
+  },
+  "sources": {
+    "hik-support": "https://supportusa.hikvision.com/support/solutions/articles/17000129024-do-you-have-an-example-showing-the-format-for-getting-a-rtsp-stream-from-a-nvr-dvr-",
+    "amcrest-rtsp": "https://support.amcrest.com/hc/en-us/articles/360052688931-Accessing-Amcrest-Products-Using-RTSP",
+    "amcrest-nvr": "https://support.amcrest.com/hc/en-us/articles/360001211792-RTSP-Stream-URLs-for-NVRs-NVR",
+    "reolink-rtsp": "https://support.reolink.com/articles/900000630706-Introduction-to-RTSP/",
+    "reolink-talk": "https://support.reolink.com/hc/en-us/articles/900000600906-What-is-Two-Way-Audio",
+    "tplink-nvr": "https://www.tp-link.com/us/support/faq/4677/",
+    "go2rtc": "https://github.com/AlexxIT/go2rtc",
+    "rtsp-cheatsheet": "https://github.com/whatisor/rtsp-url-formats",
+    "nightowl-no-rtsp": "https://www.bestbuy.com/site/questions/night-owl-12-channel-8-camera-indoor-outdoor-wired-ip-4k-2tb-nvr-security-system-black-and-white-black-white/6587853/question/3ff88cd5-d55e-33a1-b564-a10d4ced8526",
+    "nightowl-ha-dvr": "https://community.home-assistant.io/t/night-owl-security-system/211892",
+    "nightowl-ha-wifi": "https://community.home-assistant.io/t/night-owl-wnip2/301944",
+    "nightowl-ipcamtalk": "https://ipcamtalk.com/threads/blue-iris-4-and-night-owl-dvr8.7234/page-2",
+    "nightowl-camlytics": "https://camlytics.com/camera/nightowl",
+    "nightowl-talk": "https://smarthomestarter.com/can-you-talk-through-night-owl-cameras"
+  },
+  "families": {
+    "hikvision": {
+      "label": "Hikvision style (/Streaming/Channels)",
+      "port": 554,
+      "main": "rtsp://{auth}{ip}:{port}/Streaming/Channels/{ch}01",
+      "sub": "rtsp://{auth}{ip}:{port}/Streaming/Channels/{ch}02",
+      "snapshot": "http://{ip}/ISAPI/Streaming/channels/{ch}01/picture",
+      "sources": ["hik-support", "rtsp-cheatsheet"]
+    },
+    "hikvision-old": {
+      "label": "Older Hikvision style (/h264/ch1/main)",
+      "port": 554,
+      "main": "rtsp://{auth}{ip}:{port}/h264/ch{ch}/main/av_stream",
+      "sub": "rtsp://{auth}{ip}:{port}/h264/ch{ch}/sub/av_stream",
+      "sources": ["rtsp-cheatsheet"]
+    },
+    "dahua": {
+      "label": "Dahua style (/cam/realmonitor)",
+      "port": 554,
+      "main": "rtsp://{auth}{ip}:{port}/cam/realmonitor?channel={ch}&subtype=0",
+      "sub": "rtsp://{auth}{ip}:{port}/cam/realmonitor?channel={ch}&subtype=1",
+      "snapshot": "http://{ip}/cgi-bin/snapshot.cgi?channel={ch}",
+      "sources": ["amcrest-rtsp", "amcrest-nvr"]
+    },
+    "reolink": {
+      "label": "Reolink (/h264Preview)",
+      "port": 554,
+      "main": "rtsp://{auth}{ip}:{port}/h264Preview_{ch2}_main",
+      "sub": "rtsp://{auth}{ip}:{port}/h264Preview_{ch2}_sub",
+      "notes": "Newer firmware turns RTSP off by default: turn it on in the Reolink app (Settings, Network, Advanced, Server settings). 4K and some 5 MP models send H.265 on the main stream: if the main stream fails, try h265Preview in place of h264Preview.",
+      "sources": ["reolink-rtsp"]
+    },
+    "tplink": {
+      "label": "TP-Link Tapo / VIGI (/stream1)",
+      "port": 554,
+      "main": "rtsp://{auth}{ip}:{port}/stream1",
+      "sub": "rtsp://{auth}{ip}:{port}/stream2",
+      "notes": "The user and password are a Camera Account you create in the Tapo app (Camera Settings, Advanced Settings, Camera Account), not your TP-Link cloud login. ONVIF is on port 2020.",
+      "sources": ["tplink-nvr", "rtsp-cheatsheet"]
+    },
+    "foscam": {
+      "label": "Foscam (/videoMain, port 88)",
+      "port": 88,
+      "main": "rtsp://{auth}{ip}:{port}/videoMain",
+      "sub": "rtsp://{auth}{ip}:{port}/videoSub",
+      "notes": "Older HD models use port 88. Some newer models use 554: change the port if 88 doesn't answer.",
+      "sources": ["rtsp-cheatsheet"]
+    },
+    "uniview": {
+      "label": "Uniview (/unicast)",
+      "port": 554,
+      "main": "rtsp://{auth}{ip}:{port}/unicast/c{ch}/s0/live",
+      "sub": "rtsp://{auth}{ip}:{port}/unicast/c{ch}/s1/live",
+      "sources": ["rtsp-cheatsheet"]
+    },
+    "axis": {
+      "label": "Axis (/axis-media)",
+      "port": 554,
+      "main": "rtsp://{auth}{ip}:{port}/axis-media/media.amp?camera={ch}",
+      "sub": "rtsp://{auth}{ip}:{port}/axis-media/media.amp?camera={ch}&resolution=640x360",
+      "snapshot": "http://{ip}/axis-cgi/jpg/image.cgi",
+      "sources": ["rtsp-cheatsheet"]
+    },
+    "wyze": {
+      "label": "Wyze RTSP firmware (/live)",
+      "port": 554,
+      "main": "rtsp://{auth}{ip}:{port}/live",
+      "notes": "Needs Wyze's RTSP firmware (v2, Pan v1, v3). Turn RTSP on in the Wyze app (Advanced Settings, RTSP) and set the user and password there; the app shows the exact address. One stream only.",
+      "sources": ["rtsp-cheatsheet", "go2rtc"]
+    },
+    "xiongmai": {
+      "label": "Xiongmai / XMeye style (user= in the path)",
+      "port": 554,
+      "main": "rtsp://{ip}:{port}/user={user}&password={pass}&channel={ch}&stream=0.sdp?real_stream",
+      "sub": "rtsp://{ip}:{port}/user={user}&password={pass}&channel={ch}&stream=1.sdp?real_stream",
+      "sources": ["rtsp-cheatsheet"]
+    },
+    "ch01": {
+      "label": "Channel style (/ch01/0)",
+      "port": 554,
+      "main": "rtsp://{auth}{ip}:{port}/ch{ch2}/0",
+      "sub": "rtsp://{auth}{ip}:{port}/ch{ch2}/1",
+      "sources": ["rtsp-cheatsheet"]
+    },
+    "av0": {
+      "label": "Generic HiSilicon style (/av0_0)",
+      "port": 554,
+      "main": "rtsp://{auth}{ip}:{port}/av0_0",
+      "sub": "rtsp://{auth}{ip}:{port}/av0_1",
+      "sources": ["rtsp-cheatsheet"]
+    },
+    "vivotek": {
+      "label": "Vivotek (/live1s1.sdp)",
+      "port": 554,
+      "main": "rtsp://{auth}{ip}:{port}/live1s1.sdp",
+      "sub": "rtsp://{auth}{ip}:{port}/live1s2.sdp",
+      "sources": ["rtsp-cheatsheet"]
+    },
+    "hanwha": {
+      "label": "Hanwha / Wisenet (/profileN/media.smp)",
+      "port": 554,
+      "main": "rtsp://{auth}{ip}:{port}/profile2/media.smp",
+      "sub": "rtsp://{auth}{ip}:{port}/profile3/media.smp",
+      "notes": "Profile numbers depend on how the camera is set up. If these fail, use Search my network (ONVIF), which asks the camera for its real addresses.",
+      "sources": ["rtsp-cheatsheet"]
+    },
+    "milesight": {
+      "label": "Milesight (/main, /sub)",
+      "port": 554,
+      "main": "rtsp://{auth}{ip}:{port}/main",
+      "sub": "rtsp://{auth}{ip}:{port}/sub",
+      "sources": ["rtsp-cheatsheet"]
+    },
+    "dlink": {
+      "label": "D-Link (/live1.sdp)",
+      "port": 554,
+      "main": "rtsp://{auth}{ip}:{port}/live1.sdp",
+      "sub": "rtsp://{auth}{ip}:{port}/live2.sdp",
+      "sources": ["rtsp-cheatsheet"]
+    },
+    "grandstream": {
+      "label": "Grandstream (/0, /4)",
+      "port": 554,
+      "main": "rtsp://{auth}{ip}:{port}/0",
+      "sub": "rtsp://{auth}{ip}:{port}/4",
+      "sources": ["rtsp-cheatsheet"]
+    },
+    "bosch": {
+      "label": "Bosch (?inst=)",
+      "port": 554,
+      "main": "rtsp://{auth}{ip}:{port}/?inst=1",
+      "sub": "rtsp://{auth}{ip}:{port}/?inst=2",
+      "sources": ["rtsp-cheatsheet"]
+    },
+    "panasonic": {
+      "label": "Panasonic / i-PRO (/MediaInput)",
+      "port": 554,
+      "main": "rtsp://{auth}{ip}:{port}/MediaInput/h264/stream_1",
+      "sub": "rtsp://{auth}{ip}:{port}/MediaInput/h264/stream_2",
+      "sources": ["rtsp-cheatsheet"]
+    },
+    "eufy": {
+      "label": "eufy (/live0)",
+      "port": 554,
+      "main": "rtsp://{auth}{ip}:{port}/live0",
+      "notes": "Only some eufy cameras have RTSP. Turn it on in the eufy app (camera settings, Storage, NAS/RTSP) and set the user and password there. One stream only.",
+      "sources": ["rtsp-cheatsheet"]
+    },
+    "nightowl-wifi": {
+      "label": "Night Owl Wi-Fi NVR cameras (/ch0_0.264)",
+      "port": 554,
+      "main": "rtsp://{auth}{ip}:{port}/ch0_0.264",
+      "sub": "rtsp://{auth}{ip}:{port}/ch0_1.264",
+      "notes": "Use each camera's own IP address, not the NVR's. Users report these with no password. Which ending is the main stream isn't confirmed: use Find working address.",
+      "sources": ["nightowl-ha-wifi"]
+    },
+    "nightowl-hik": {
+      "label": "Night Owl, Hikvision based (port 10554)",
+      "port": 10554,
+      "main": "rtsp://{auth}{ip}:{port}/Streaming/Channels/{ch}01",
+      "sub": "rtsp://{auth}{ip}:{port}/Streaming/Channels/{ch}02",
+      "notes": "Some of these recorders keep RTSP closed and can't be opened.",
+      "sources": ["nightowl-camlytics", "nightowl-ha-dvr"]
+    },
+    "nightowl-old": {
+      "label": "Older Night Owl DVR (/ch01/0, port 552)",
+      "port": 552,
+      "main": "rtsp://{auth}{ip}:{port}/ch{ch2}/0",
+      "sub": "rtsp://{auth}{ip}:{port}/ch{ch2}/1",
+      "notes": "From a user report. Some units use port 554 instead.",
+      "sources": ["nightowl-ipcamtalk"]
+    },
+    "none": {
+      "label": "No local stream",
+      "notes": "This camera sends video only to the maker's cloud and app. Other software can't read it."
+    },
+    "onvif": {
+      "label": "Ask the camera (ONVIF)",
+      "notes": "Use Search my network: the console asks the camera for its own stream addresses."
+    }
+  },
+  "brands": [
+    {
+      "id": "nightowl", "name": "Night Owl",
+      "families": ["dahua", "nightowl-hik", "nightowl-wifi", "nightowl-old", "xiongmai", "av0"],
+      "onvif": "rarely",
+      "talk": "app",
+      "talkHow": "Night Owl cameras with a speaker (Wi-Fi cameras, floodlight cameras, doorbells) talk only through the Night Owl app. Wired DVR cameras usually have a microphone at most, no speaker.",
+      "notes": "Night Owl's official answer is that RTSP and other software aren't supported, but many recorders still answer RTSP. If iSpy shows your cameras today, your recorder does: copy the addresses from iSpy, or use Find working address.",
+      "sources": ["nightowl-no-rtsp", "nightowl-talk"],
+      "models": [
+        { "model": "Bluetooth / 4K DVR (DVR-FTD, DVR-BTD series)", "family": "dahua", "notes": "User reports: DVR-FTD8-16 and DVR-BTD2-81 answer on port 554 with the Dahua style. Default user admin.", "sources": ["nightowl-ha-dvr"] },
+        { "model": "Hikvision-based DVR (THD series, TH82)", "family": "nightowl-hik", "sources": ["nightowl-camlytics", "nightowl-ha-dvr"] },
+        { "model": "Wi-Fi NVR camera (WNIP, WNVR)", "family": "nightowl-wifi", "sources": ["nightowl-ha-wifi"] },
+        { "model": "Older DVR (DVR8, AHD7, AHD10, X series)", "family": "nightowl-old", "sources": ["nightowl-ipcamtalk"] },
+        { "model": "Wi-Fi camera with 2-way audio (CAM-WNR2P-OU)", "family": "nightowl-wifi", "talk": "app", "notes": "Talk works only in the Night Owl app.", "sources": ["nightowl-talk"] },
+        { "model": "Night Owl Protect Wi-Fi cameras, floodlights and doorbells", "family": "none", "talk": "app", "notes": "Cloud and app only. If one shows up in iSpy, copy its address from there." }
+      ]
+    },
+    {
+      "id": "hikvision", "name": "Hikvision",
+      "families": ["hikvision", "hikvision-old"], "onvif": "yes",
+      "talk": "brand", "talkHow": "Hikvision ISAPI two-way audio (G.711) on models with a speaker or audio out. Some newer firmware also offers ONVIF backchannel.",
+      "notes": "Recorder channel 1 main = 101, sub = 102; channel 2 = 201 / 202, and so on. Newer firmware needs ONVIF turned on, with its own user, under Network, Advanced, Integration Protocol.",
+      "sources": ["hik-support", "go2rtc"]
+    },
+    { "id": "annke", "name": "Annke", "aka": "Hikvision OEM", "families": ["hikvision", "hikvision-old"], "onvif": "yes", "talk": "brand", "talkHow": "Same as Hikvision (ISAPI) on models with a speaker.", "sources": ["rtsp-cheatsheet"] },
+    { "id": "hilook", "name": "HiLook", "aka": "Hikvision OEM", "families": ["hikvision"], "onvif": "yes", "talk": "brand", "talkHow": "Same as Hikvision (ISAPI).", "sources": ["rtsp-cheatsheet"] },
+    { "id": "lts", "name": "LTS", "aka": "Hikvision OEM", "families": ["hikvision"], "onvif": "yes", "talk": "brand", "talkHow": "Same as Hikvision (ISAPI).", "sources": ["rtsp-cheatsheet"] },
+    { "id": "ezviz", "name": "EZVIZ", "aka": "Hikvision consumer brand", "families": ["hikvision-old", "hikvision"], "onvif": "some", "talk": "app", "talkHow": "Talk in the EZVIZ app.", "notes": "User admin; the password is the 6-letter verification code on the camera's label. Some models need RTSP turned on in the app (Settings, LAN Live View).", "sources": ["rtsp-cheatsheet"] },
+    {
+      "id": "dahua", "name": "Dahua",
+      "families": ["dahua"], "onvif": "yes",
+      "talk": "standard", "talkHow": "ONVIF Profile T audio backchannel over RTSP, on models with a speaker or audio out.",
+      "sources": ["amcrest-rtsp", "go2rtc"]
+    },
+    { "id": "amcrest", "name": "Amcrest", "aka": "Dahua OEM", "families": ["dahua"], "onvif": "yes", "talk": "standard", "talkHow": "ONVIF backchannel over RTSP, like Dahua, on models with a speaker.", "sources": ["amcrest-rtsp", "amcrest-nvr"] },
+    { "id": "lorex", "name": "Lorex", "aka": "newer models are Dahua based", "families": ["dahua", "ch01"], "onvif": "some", "talk": "varies", "talkHow": "Newer Dahua-based models may support ONVIF backchannel; most Lorex Wi-Fi and doorbell models talk only in the Lorex app.", "notes": "Older Lorex recorders use /ch01/0 style addresses.", "sources": ["rtsp-cheatsheet"] },
+    { "id": "imou", "name": "Imou", "aka": "Dahua consumer brand", "families": ["dahua"], "onvif": "some", "talk": "app", "talkHow": "Talk in the Imou app.", "notes": "User admin; the password is the safety code on the camera's label (or the device password you set).", "sources": ["rtsp-cheatsheet"] },
+    { "id": "empiretech", "name": "EmpireTech", "aka": "Dahua OEM", "families": ["dahua"], "onvif": "yes", "talk": "standard", "talkHow": "ONVIF backchannel, like Dahua.", "sources": ["rtsp-cheatsheet"] },
+    { "id": "qsee", "name": "Q-See", "aka": "mostly Dahua OEM", "families": ["dahua", "ch01"], "onvif": "some", "talk": "varies", "sources": ["rtsp-cheatsheet"] },
+    {
+      "id": "reolink", "name": "Reolink",
+      "families": ["reolink"], "onvif": "most",
+      "talk": "app", "talkHow": "Reolink talks over its own protocol: in the Reolink app and Reolink Client only. Not over RTSP or ONVIF.",
+      "notes": "Battery models have no RTSP unless used with a Reolink Home Hub or NVR. On a Reolink NVR use the NVR's IP and the channel number.",
+      "sources": ["reolink-rtsp", "reolink-talk", "go2rtc"]
+    },
+    {
+      "id": "tapo", "name": "TP-Link Tapo",
+      "families": ["tplink"], "onvif": "yes",
+      "talk": "brand", "talkHow": "Tapo's own protocol (supported by some other software, such as go2rtc). Not over ONVIF.",
+      "notes": "Battery Tapo cameras have no RTSP unless used with a Tapo hub.",
+      "sources": ["tplink-nvr", "go2rtc"]
+    },
+    { "id": "vigi", "name": "TP-Link VIGI", "families": ["tplink"], "onvif": "yes", "talk": "varies", "sources": ["tplink-nvr"] },
+    { "id": "foscam", "name": "Foscam", "families": ["foscam"], "onvif": "most", "talk": "app", "talkHow": "Talk in the Foscam app and Foscam VMS.", "sources": ["rtsp-cheatsheet"] },
+    { "id": "uniview", "name": "Uniview (UNV)", "families": ["uniview"], "onvif": "yes", "talk": "varies", "talkHow": "Models with audio out support talk from Uniview recorders; ONVIF backchannel depends on firmware.", "sources": ["rtsp-cheatsheet"] },
+    { "id": "axis", "name": "Axis", "families": ["axis"], "onvif": "yes", "talk": "brand", "talkHow": "Axis VAPIX audio transmit over HTTP, and ONVIF backchannel on models with audio.", "sources": ["rtsp-cheatsheet"] },
+    { "id": "wyze", "name": "Wyze", "families": ["wyze"], "onvif": "no", "talk": "app", "talkHow": "Talk in the Wyze app. Not over RTSP.", "notes": "Without the RTSP firmware there is no local stream. Wyze has not updated the RTSP firmware for newer models.", "sources": ["rtsp-cheatsheet", "go2rtc"] },
+    { "id": "swann", "name": "Swann", "families": ["ch01", "hikvision"], "onvif": "some", "talk": "app", "talkHow": "Talk in the Swann app on models with a speaker.", "sources": ["rtsp-cheatsheet"] },
+    { "id": "zosi", "name": "ZOSI", "aka": "some models are Xiongmai based", "families": ["xiongmai", "av0", "ch01"], "onvif": "some", "talk": "app", "sources": ["rtsp-cheatsheet"] },
+    { "id": "xmeye", "name": "XMeye / Xiongmai (generic)", "aka": "Hiseeu, Jennov, Sannce and many unbranded cameras", "families": ["xiongmai", "av0"], "onvif": "most", "talk": "brand", "talkHow": "Xiongmai's own DVRIP protocol (port 34567).", "sources": ["rtsp-cheatsheet", "go2rtc"] },
+    { "id": "hanwha", "name": "Hanwha Vision (Wisenet)", "families": ["hanwha"], "onvif": "yes", "talk": "standard", "talkHow": "ONVIF backchannel on models with audio out.", "sources": ["rtsp-cheatsheet"] },
+    { "id": "vivotek", "name": "Vivotek", "families": ["vivotek"], "onvif": "yes", "talk": "varies", "sources": ["rtsp-cheatsheet"] },
+    { "id": "milesight", "name": "Milesight", "families": ["milesight"], "onvif": "yes", "talk": "varies", "sources": ["rtsp-cheatsheet"] },
+    { "id": "dlink", "name": "D-Link", "families": ["dlink"], "onvif": "some", "talk": "app", "sources": ["rtsp-cheatsheet"] },
+    { "id": "grandstream", "name": "Grandstream", "families": ["grandstream"], "onvif": "yes", "talk": "varies", "sources": ["rtsp-cheatsheet"] },
+    { "id": "bosch", "name": "Bosch", "families": ["bosch"], "onvif": "yes", "talk": "varies", "sources": ["rtsp-cheatsheet"] },
+    { "id": "panasonic", "name": "Panasonic / i-PRO", "families": ["panasonic"], "onvif": "yes", "talk": "varies", "sources": ["rtsp-cheatsheet"] },
+    { "id": "eufy", "name": "eufy", "families": ["eufy"], "onvif": "no", "talk": "app", "talkHow": "Talk in the eufy app.", "sources": ["rtsp-cheatsheet"] },
+    { "id": "unifi", "name": "Ubiquiti UniFi Protect", "families": ["onvif"], "onvif": "no", "talk": "app", "talkHow": "Talk in UniFi Protect.", "notes": "Turn on RTSP per camera in UniFi Protect (camera, Settings, Advanced, RTSP). It shows a ready-made address with a token: paste that with Paste addresses.", "sources": ["rtsp-cheatsheet"] },
+    { "id": "ring", "name": "Ring", "families": ["none"], "onvif": "no", "talk": "app", "talkHow": "Talk in the Ring app." },
+    { "id": "arlo", "name": "Arlo", "families": ["none"], "onvif": "no", "talk": "app", "talkHow": "Talk in the Arlo app." },
+    { "id": "nest", "name": "Google Nest", "families": ["none"], "onvif": "no", "talk": "app", "talkHow": "Talk in the Google Home app." },
+    { "id": "blink", "name": "Blink", "families": ["none"], "onvif": "no", "talk": "app", "talkHow": "Talk in the Blink app." },
+    { "id": "simplisafe", "name": "SimpliSafe", "families": ["none"], "onvif": "no", "talk": "app", "talkHow": "Talk in the SimpliSafe app." },
+    { "id": "other", "name": "Other / not listed", "families": ["onvif", "dahua", "hikvision", "xiongmai", "av0", "ch01", "tplink", "reolink", "uniview", "foscam"], "onvif": "unknown", "talk": "varies", "notes": "Try Search my network first. If the camera doesn't show up, enter its IP address and use Find working address: it tries the common patterns of many brands." }
+  ]
+}

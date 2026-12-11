@@ -3,10 +3,10 @@
 ## 🔴 Needs you
 - [ ] CAM-007 · Pick the app's name ("Camera Console" is a working name) · Docs · S · added 2026-12-11
 - [ ] CAM-014 · Install on the camera PC: download and run the setup file (docs/USER-GUIDE.md sections 1–2) · Infra · S · added 2026-12-11
-- [ ] CAM-015 · Copy each camera's stream address from iSpy (substream + main stream if it has one) · Data · S · added 2026-12-11 — steps in docs/USER-GUIDE.md section 3
+- [ ] CAM-015 · Bring your cameras over from iSpy: Add camera → Import from iSpy → pick objects.xml (0.8.0 and later) · Data · S · added 2026-12-11 — steps in docs/USER-GUIDE.md section 3
 - [ ] CAM-016 · Set up alert email: make a Gmail app password, enter it in Settings → Email, send a test · Infra · S · added 2026-12-11 — steps in docs/USER-GUIDE.md section 6
 - [ ] CAM-017 · Set up phone push: install ntfy on iPhone, subscribe to the topic in Settings → Phone push, send a test · Infra · S · added 2026-12-11 — steps in docs/USER-GUIDE.md section 6
-- [ ] CAM-038 · Tell Claude the model of each camera you want to talk through (Night Owl model numbers are on the label or in the Night Owl app), so we can check two-way audio support · Data · S · added 2026-12-11
+- [ ] CAM-038 · Tell Claude the model of each camera you want to talk through (Night Owl model numbers are on the label or in the Night Owl app), so we can check two-way audio support · Data · S · added 2026-12-11 — from 0.8.0, Add camera → Brand and model shows Talk support for each brand and Night Owl model
 
 ## 🔵 Build list
 - [ ] CAM-035 · Plugins: drop-in add-ons that run on alerts (e.g. person/vehicle detection, custom scripts) · Infra · L · added 2026-12-11
@@ -18,6 +18,12 @@
 ## 🟡 Hold
 
 ## 🟣 Done
+### 0.8.0 · build 2026.12.11-9
+- [x] CAM-039 · Camera model catalog: 40 brands, stream address patterns, ONVIF and Talk support per brand, sources cited (Night Owl in detail) · Data · M
+- [x] CAM-040 · Add camera by brand and model: fills in addresses, or tries each pattern on the camera to find the one that works · UI · M
+- [x] CAM-041 · Search my network (ONVIF): finds cameras and asks them for their own stream addresses · UI · M
+- [x] CAM-042 · Import from iSpy: reads objects.xml, guesses each substream, adds the checked cameras · UI · S
+
 ### 0.7.0 · build 2026.12.11-8
 - [x] CAM-026 · Settings window with classic tabs like iSpy's (General, Storage, Messaging, Email, Phone push, Connection alerts, IP access, Logging, Colors), usable on iPhone · UI · M
 - [x] CAM-027 · Storage: choose the recordings folder (e.g. E:\Webserver\Media), size limit, archive folder for kept clips · Data · M

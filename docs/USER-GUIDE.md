@@ -1,6 +1,6 @@
 # Camera Console — User guide
 
-Version 0.7.0 · build 2026.12.11-8
+Version 0.8.0 · build 2026.12.11-9
 
 Camera Console replaces iSpy. It runs on your camera computer and you use it from any web browser on your home network, including your iPhone.
 
@@ -29,21 +29,35 @@ To open it on your iPhone, find the computer's address: in PowerShell run `ipcon
 
 ## 3. Add a camera
 
-Click **Add camera** at the top.
+Click **Add camera** at the top. The window has four tabs, one for each way to add a camera. The boxes at the bottom (**Name**, **Substream address**, **Main stream address**) are what gets saved; the tabs fill them in for you.
 
-- **Name:** what the tile shows.
 - **Substream address:** the camera's small stream, used for live view and motion. It keeps CPU use low.
 - **Main stream address:** the full-quality stream, used for recordings. If you leave it empty, the substream is recorded.
 
-Addresses usually look like `rtsp://user:password@192.168.1.50:554/...`. To copy them from iSpy:
+### Import from iSpy (fastest if iSpy is on this computer)
 
-1. In iSpy, right-click the camera and choose **Edit**.
-2. Next to **Video Source**, click the **…** button. The address is in the box on the tab that's selected (usually **FFMPEG** or **VLC**). Copy it, including the user name and password. (Labels can differ slightly between iSpy versions.)
-3. Repeat for each camera. Write down which address is the small stream and which is the full-quality one, if iSpy has both.
+1. Click **Import from iSpy**, then **Choose File**.
+2. In the file window's address bar, paste `%APPDATA%\iSpy\XML` and press Enter. Pick **objects.xml**.
+3. The list shows each iSpy camera with its addresses. iSpy keeps one address per camera, so the console guesses the substream from it when it knows the pattern (for example `subtype=0` becomes `subtype=1`). Untick any camera you don't want, then click **Add checked cameras**.
 
-You can also see every camera's address at once: iSpy usually keeps its camera list in `%APPDATA%\iSpy\XML\objects.xml`. Paste that path into File Explorer's address bar, open the file in Notepad, and search for `rtsp://`. Each match is one camera's address. If the file isn't there, use the steps above instead. Treat this file like a password list, because it contains the camera passwords.
+If a camera's tile stays black after importing, its guessed substream is wrong: open the camera and put the main address in both boxes. The file holds your camera passwords. The console reads it once and doesn't keep it.
 
-If a camera has only one address in iSpy, try the same address with the stream ending changed to its substream (for many cameras, `.../stream1` becomes `.../stream2`, or `subtype=0` becomes `subtype=1`). To find the right ending for a brand, look the model up at ispyconnect.com/cameras.
+### Brand and model
+
+1. Pick the **Brand**, and the **Model** if the brand has a list (pick **Not sure** if you don't know).
+2. Enter the camera's (or recorder's) **IP address**, **User** and **Password**. For a recorder, **Channel** is the camera's number on it. Leave **Port** empty unless you changed it in the camera.
+3. Under the fields you'll see notes for that brand, including whether the camera can **Talk** (two-way audio) and how.
+4. Click **Fill in addresses** to fill the boxes from the brand's usual pattern, or **Find working address** to have the console try every pattern for that brand on the camera (up to about 20 seconds). Patterns that work show **works** with the picture size. Click **Use these** on the one you want.
+
+**Night Owl:** Night Owl says its recorders don't support other software, but many still answer. If iSpy shows your Night Owl cameras today, use **Import from iSpy**, or **Find working address** with Model **Not sure**. Night Owl cameras talk (two-way audio) only in the Night Owl app.
+
+### Search my network
+
+Click **Search**. Cameras that answer ONVIF show up after about 3 seconds. Pick one, enter its user and password, and click **Get addresses**: the camera reports its own stream addresses. Many cameras need ONVIF turned on first in their own settings, and Night Owl recorders usually don't answer.
+
+### Paste addresses
+
+Type or paste the addresses yourself. Addresses usually look like `rtsp://user:password@192.168.1.50:554/...`. To copy one from iSpy by hand: right-click the camera, choose **Edit**, click the **…** button next to **Video Source**, and copy the address from the selected tab (usually **FFMPEG** or **VLC**).
 
 After you add a camera, its settings window opens on the **Motion detection** tab.
 
