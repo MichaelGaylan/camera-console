@@ -24,6 +24,11 @@
 ## 🟡 Hold
 
 ## 🟣 Done
+### 0.9.1 · build 2026.12.11-11
+- [x] CAM-063 · Web port off 8080 (iSpy's): default 8765, setup checks it's free and picks another, shows and remembers it; clear error if taken · Bug · M
+- [x] CAM-064 · Start menu → Reset console password (keeps cameras and settings) · Safety · S
+- [x] CAM-065 · Sign-in page and About show the phone address, no ipconfig needed · UI · S
+
 ### 0.9.0 · build 2026.12.11-10
 - [x] CAM-035 · Add-on system: AI runs in its own worker thread, only on motion, falls back to a plain alert if it fails · Infra · L
 - [x] CAM-052 · Person, vehicle and animal detection before alerting (YOLOX, Apache-2.0), only inside motion zones, Test now button · Scan · L

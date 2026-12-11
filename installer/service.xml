@@ -2,11 +2,12 @@
 <service>
   <id>{{ID}}</id>
   <name>{{NAME}}</name>
-  <description>{{NAME}}: watches your cameras, sends alerts and records clips. Open http://localhost:8080 to use it.</description>
+  <description>{{NAME}}: watches your cameras, sends alerts and records clips. Open it from the Start menu.</description>
   <executable>%BASE%\..\runtime\node.exe</executable>
   <arguments>"%BASE%\..\app\server\index.js"</arguments>
   <workingdirectory>%BASE%\..\app</workingdirectory>
   <env name="CC_DATA" value="%BASE%\..\data"/>
+  <env name="PORT" value="{{PORT}}"/>
   <env name="FFMPEG" value="%BASE%\..\ffmpeg\ffmpeg.exe"/>
   <startmode>Automatic</startmode>
   <onfailure action="restart" delay="5 sec"/>

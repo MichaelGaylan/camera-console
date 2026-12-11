@@ -183,6 +183,7 @@ code{background:#f3f3f3;padding:0 3px;overflow-wrap:anywhere;font-size:13px}
     <button class="pri" type="submit" id="authBtn">Sign in</button>
     <div class="err" id="authErr" role="alert"></div>
   </form>
+  <p class="mute small phoneAt" style="margin:0"></p>
 </div>
 
 <div id="app" hidden>
@@ -241,6 +242,7 @@ code{background:#f3f3f3;padding:0 3px;overflow-wrap:anywhere;font-size:13px}
   <dl class="kv">
     <dt>App</dt><dd id="abName"></dd><dt>Version</dt><dd id="abVer"></dd><dt>Build</dt><dd id="abBuild"></dd><dt>Credit</dt><dd id="abCredit"></dd>
   </dl>
+  <p class="phoneAt"></p>
   <h2>What's new</h2><ul id="news"></ul>
 </section>
 
@@ -633,6 +635,7 @@ async function boot(){
   const s=await fetch('/api/session').then(r=>r.json());const b=s.brand;
   $('#appName').textContent=b.APP_NAME;document.title=b.APP_NAME;$('#abName').textContent=b.APP_NAME;$('#abVer').textContent=b.VERSION;$('#abBuild').textContent=b.BUILD;
   $('#abCredit').textContent='© '+new Date().getFullYear()+' '+b.CREDIT_NAME;$('#news').innerHTML=b.NEWS.map(n=>`<li><b>${esc(n[0])}</b>: ${esc(n[1])}</li>`).join('');
+  const ph=s.phoneUrls||[];document.querySelectorAll('.phoneAt').forEach(e=>{e.hidden=!ph.length;e.textContent=ph.length?'On your phone (same Wi-Fi), open '+ph.join(' or ')+'.':''});
   if(!s.signedIn)return showAuth(s.needsSetup);
   $('#auth').hidden=true;$('#app').hidden=false;APP=b.APP_NAME;showName(s.name);applyColors(s.colors);$('#outBtn').hidden=!!s.trusted;
   [cams,events]=await Promise.all([api('/api/cams'),api('/api/events')]);

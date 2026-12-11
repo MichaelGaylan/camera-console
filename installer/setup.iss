@@ -42,7 +42,6 @@ SetupLogging=yes
 
 [Messages]
 WelcomeLabel2=This installs [name/ver] on this computer, with everything it needs.%n%nIt runs in the background and starts by itself whenever the computer starts. Your settings, cameras and recordings are kept when you install a newer version.%n%nIf you started it before with start-camera-console.bat, setup closes that window for you.
-FinishedLabel=[name] is installed and running.%n%nOn this computer, open it from the Start menu or at http://localhost:8080.%n%nOn your phone, use http://<this computer's IP address>:8080 (the user guide shows how to find the address).
 
 [Tasks]
 Name: desktopicon; Description: "Put a shortcut on the desktop"
@@ -71,14 +70,17 @@ Type: files; Name: "{app}\TODO.md"
 Type: files; Name: "{app}\.gitignore"
 
 [Files]
-Source: "{#StageDir}\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
+Source: "{#StageDir}\*"; DestDir: "{app}"; Excludes: "\service\service.xml"; Flags: recursesubdirs createallsubdirs ignoreversion
+; The service settings get the chosen web port written into them right after copying.
+Source: "{#StageDir}\service\service.xml"; DestDir: "{app}\service"; Flags: ignoreversion; AfterInstall: WritePort
 
 [INI]
-Filename: "{app}\Open {#AppName}.url"; Section: "InternetShortcut"; Key: "URL"; String: "http://localhost:8080"
+Filename: "{app}\Open {#AppName}.url"; Section: "InternetShortcut"; Key: "URL"; String: "http://localhost:{code:GetPort}"
 
 [Icons]
 Name: "{autoprograms}\{#AppName}\Open {#AppName}"; Filename: "{app}\Open {#AppName}.url"
 Name: "{autoprograms}\{#AppName}\Restart {#AppName}"; Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -WindowStyle Hidden -Command ""Start-Process -FilePath '{app}\service\service.exe' -ArgumentList 'restart' -Verb RunAs -WindowStyle Hidden"""
+Name: "{autoprograms}\{#AppName}\Reset console password"; Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -WindowStyle Hidden -Command ""Start-Process -FilePath '{app}\service\reset-password.cmd' -Verb RunAs"""
 Name: "{autoprograms}\{#AppName}\Settings and recordings folder"; Filename: "{app}\data"
 Name: "{autoprograms}\{#AppName}\User guide"; Filename: "{app}\USER-GUIDE.pdf"
 Name: "{autoprograms}\{#AppName}\Uninstall {#AppName}"; Filename: "{uninstallexe}"
@@ -93,7 +95,7 @@ Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""{#AppName}"" dir=in action=allow program=""{app}\runtime\node.exe"" enable=yes profile=private"; Flags: runhidden waituntilterminated; StatusMsg: "Allowing phones on your home network..."
 Filename: "{app}\service\service.exe"; Parameters: "install"; Flags: runhidden waituntilterminated; StatusMsg: "Setting it to start with Windows..."
 Filename: "{app}\service\service.exe"; Parameters: "start"; Flags: runhidden waituntilterminated; StatusMsg: "Starting {#AppName}..."
-Filename: "http://localhost:8080"; Description: "Open {#AppName} now"; Flags: shellexec postinstall nowait skipifsilent
+Filename: "http://localhost:{code:GetPort}"; Description: "Open {#AppName} now"; Flags: shellexec postinstall nowait skipifsilent
 
 [UninstallRun]
 Filename: "{app}\service\service.exe"; Parameters: "stop"; Flags: runhidden waituntilterminated; RunOnceId: "StopService"
@@ -105,8 +107,109 @@ Type: filesandordirs; Name: "{app}\logs"
 Type: files; Name: "{app}\Open {#AppName}.url"
 
 [Code]
+// ---- Web port ----
+// 8080 is iSpy's web server, and both run side by side during the switchover, so the
+// console starts looking at 8765. Upgrades keep the port chosen the first time.
+// Silent installs can pass /PORT=1234.
+const
+  FirstPort = 8765;
+var
+  PortPage: TInputQueryWizardPage;
+  PrevPort: String;
+
+// True if some program is already listening on this TCP port (IPv4 or IPv6).
+function PortInUse(Port: String): Boolean;
+var
+  rc: Integer;
+begin
+  Result := Exec(ExpandConstant('{cmd}'), '/C netstat -an | findstr /R /C:":' + Port + ' .*LISTENING" >nul',
+    '', SW_HIDE, ewWaitUntilTerminated, rc) and (rc = 0);
+end;
+
+function FreePort: String;
+var
+  p: Integer;
+begin
+  Result := IntToStr(FirstPort);
+  for p := FirstPort to FirstPort + 50 do
+    if not PortInUse(IntToStr(p)) then
+    begin
+      Result := IntToStr(p);
+      Exit;
+    end;
+end;
+
+function GetPort(Param: String): String;
+begin
+  Result := Trim(PortPage.Values[0]);
+end;
+
+procedure InitializeWizard;
+var
+  p: String;
+begin
+  PrevPort := GetPreviousData('Port', '');
+  p := ExpandConstant('{param:PORT|}');
+  if p = '' then p := PrevPort;
+  if p = '' then p := FreePort;
+  PortPage := CreateInputQueryPage(wpSelectTasks, 'Web address',
+    'The console opens in your browser at http://localhost:' + p + '.',
+    'The number after the colon is the port. Setup picked one that no other program on this computer is using (iSpy uses 8080). Leave it as it is unless you have a reason to change it.');
+  PortPage.Add('Port:', False);
+  PortPage.Values[0] := p;
+end;
+
+function NextButtonClick(CurPageID: Integer): Boolean;
+var
+  p: String;
+  n: Integer;
+begin
+  Result := True;
+  if CurPageID = PortPage.ID then
+  begin
+    p := GetPort('');
+    n := StrToIntDef(p, 0);
+    if (n < 1024) or (n > 65535) then
+    begin
+      MsgBox('Enter a number from 1024 to 65535.', mbError, MB_OK);
+      Result := False;
+    end
+    else if (p <> PrevPort) and PortInUse(p) then
+    begin
+      MsgBox('Port ' + p + ' is already used by another program on this computer (iSpy uses 8080). Please pick another number, for example ' + FreePort + '.', mbError, MB_OK);
+      Result := False;
+    end;
+  end;
+end;
+
+procedure RegisterPreviousData(PreviousDataKey: Integer);
+begin
+  SetPreviousData(PreviousDataKey, 'Port', GetPort(''));
+end;
+
+procedure WritePort;
+var
+  f: String;
+  s: AnsiString;
+begin
+  f := ExpandConstant('{app}\service\service.xml');
+  if LoadStringFromFile(f, s) then
+  begin
+    StringChangeEx(s, '{{PORT}}', GetPort(''), True);
+    SaveStringToFile(f, s, False);
+  end;
+end;
+
+procedure CurPageChanged(CurPageID: Integer);
+begin
+  if CurPageID = wpFinished then
+    WizardForm.FinishedLabel.Caption := '{#AppName} is installed and running.' + #13#10#13#10 +
+      'On this computer, open it from the Start menu or at http://localhost:' + GetPort('') + '.' + #13#10#13#10 +
+      'The console shows the address to use on your phone when you open it.';
+end;
+
 // Before copying files: stop the running service (an upgrade) and close a copy that was
-// started by hand with start-camera-console.bat, so the new one can use port 8080.
+// started by hand with start-camera-console.bat, so it can't hold the port or files.
 procedure StopOldCopies;
 var
   rc: Integer;

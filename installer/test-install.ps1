@@ -12,13 +12,16 @@ function Run-Setup($log) {
   $p = Start-Process $Exe -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=$Logs\$log" -Wait -PassThru
   Check ($p.ExitCode -eq 0) "setup exit code 0 ($log)"
 }
-function Wait-Console {
+function Wait-Console($port) {
   for ($i = 0; $i -lt 60; $i++) {
-    try { return Invoke-RestMethod 'http://localhost:8080/api/session' -TimeoutSec 2 } catch { Start-Sleep 1 }
+    try { return Invoke-RestMethod "http://localhost:$port/api/session" -TimeoutSec 2 } catch { Start-Sleep 1 }
   }
   Get-ChildItem "$Dir\logs" -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "--- $($_.Name)"; Get-Content $_.FullName -Tail 40 }
-  throw 'FAILED: the console did not answer on port 8080'
+  throw "FAILED: the console did not answer on port $port"
 }
+
+# 0. Pretend iSpy's web server holds 8080 and some other program holds 8765 (the first port setup tries).
+$busy = foreach ($p in 8080, 8765) { $l = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Any, $p); $l.Start(); $l }
 
 # 1. Pretend Gaylan already installed by hand: ZIP files plus a data folder with a camera.
 New-Item -ItemType Directory -Force "$Dir\server", "$Dir\data" | Out-Null
@@ -28,8 +31,9 @@ Set-Content "$Dir\data\config.json" '{"port":8080,"retentionDays":7,"cams":[{"id
 
 # 2. Fresh install over it.
 Run-Setup 'install-1.log'
-$s = Wait-Console
-Check ($s.brand.VERSION -eq $brand.version) "console $($brand.version) answers on port 8080"
+$s = Wait-Console 8766
+Check ($s.brand.VERSION -eq $brand.version) "console $($brand.version) answers on 8766 (8080 and 8765 were busy)"
+Check ((Get-Content "$Dir\Open $($brand.name).url" -Raw) -match 'localhost:8766') 'Start menu shortcut points at port 8766'
 Check ((Get-Service $brand.dir).Status -eq 'Running') 'Windows service is running'
 Check ((Get-Service $brand.dir).StartType -eq 'Automatic') 'service starts with Windows'
 Check ($null -ne (Get-NetFirewallRule -DisplayName $brand.name -ErrorAction SilentlyContinue)) 'firewall rule added'
@@ -43,10 +47,21 @@ Check ($LASTEXITCODE -eq 0) 'bundled ffmpeg runs'
 Check ($LASTEXITCODE -eq 0) 'bundled ffprobe runs'
 Check ($s.needsSetup -eq $true) 'first sign-in asks to choose a password'
 
+# Reset console password (the Start menu shortcut runs this cmd as administrator).
+$null = Invoke-RestMethod 'http://localhost:8766/api/setup' -Method Post -ContentType 'application/json' -Body '{"password":"secret123"}'
+Check ((Wait-Console 8766).needsSetup -eq $false) 'password set'
+& cmd.exe /c "`"$Dir\service\reset-password.cmd`" <nul"
+Check ((Wait-Console 8766).needsSetup -eq $true) 'Reset console password asks for a new one'
+Check ((Get-Content "$Dir\data\config.json" -Raw) -match 'Driveway') 'password reset keeps cameras'
+
+# 8765 frees up, but an upgrade keeps the port chosen the first time.
+$busy | Where-Object { $_.LocalEndpoint.Port -eq 8765 } | ForEach-Object { $_.Stop() }
+
 # 3. Upgrade (install the same build again over itself).
 Set-Content "$Dir\data\keep-me.txt" 'marker'
 Run-Setup 'install-2.log'
-$null = Wait-Console
+$null = Wait-Console 8766
+Check ((Get-Content "$Dir\service\service.xml" -Raw) -match '"8766"') 'upgrade keeps port 8766'
 Check (Test-Path "$Dir\data\keep-me.txt") 'upgrade keeps the data folder'
 Check ((Get-Content "$Dir\data\config.json" -Raw) -match 'Driveway') 'upgrade keeps cameras'
 Check ((Get-Service $brand.dir).Status -eq 'Running') 'service running after upgrade'
@@ -61,4 +76,5 @@ Check ($null -eq (Get-Service $brand.dir -ErrorAction SilentlyContinue)) 'servic
 Check ($null -eq (Get-NetFirewallRule -DisplayName $brand.name -ErrorAction SilentlyContinue)) 'firewall rule removed'
 Check (-not (Test-Path "$Dir\app")) 'program files removed'
 Check (Test-Path "$Dir\data\keep-me.txt") 'uninstall keeps settings and recordings'
+$busy | ForEach-Object { $_.Stop() }
 Write-Host 'All install checks passed.'

@@ -3,6 +3,7 @@ import express from 'express';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { phoneUrls as lanUrls } from './addresses.js';
 import { fileURLToPath } from 'node:url';
 import { config, logEvent, saveConfig, clips, saveClips, recentEvents, cameraDefaults, setPassword, checkPassword, trimEvents, EVENTS_FILE, DATA, ffmpegPath } from './store.js';
 import { publicCatalog, addressesFor, findWorking, isLocalHost, parseIspy } from './catalog.js';
@@ -17,6 +18,9 @@ import { queryClips, keepClips, removeClips, expiredClips, cleanIds } from './cl
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const app = express();
+// The web port: the Windows service sets PORT (chosen by the installer); otherwise the saved setting.
+const port = Number(process.env.PORT || config.port);
+const phoneUrls = () => lanUrls(port);
 app.disable('x-powered-by');
 app.use(express.json({ limit: '200kb' }));
 
@@ -53,7 +57,7 @@ function startSession(res) {
 }
 app.get('/api/session', (req, res) => {
   const ok = signedIn(req);
-  res.json({ signedIn: ok, needsSetup: !config.password, brand, ...(ok ? { name: config.general.name, colors: config.colors, trusted: isTrusted(req, config.access.trusted) } : {}) });
+  res.json({ signedIn: ok, needsSetup: !config.password, brand, phoneUrls: phoneUrls(), ...(ok ? { name: config.general.name, colors: config.colors, trusted: isTrusted(req, config.access.trusted) } : {}) });
 });
 app.post('/api/setup', (req, res) => {
   if (config.password) return res.status(403).json({ error: 'A password is already set.' });
@@ -223,7 +227,7 @@ app.post('/api/clips/keep', (req, res) => {
 });
 app.get('/api/events', (req, res) => res.json(recentEvents().slice(0, 200)));
 const GLOBAL = ['general', 'storage', 'messages', 'conn', 'access', 'logging', 'colors'];
-const settingsView = () => ({ retentionDays: config.retentionDays, ffmpeg: config.ffmpeg, port: config.port, notify: publicNotify(config.notify),
+const settingsView = () => ({ retentionDays: config.retentionDays, ffmpeg: config.ffmpeg, port, notify: publicNotify(config.notify),
   ...Object.fromEntries(GLOBAL.map(k => [k, config[k]])), defaultMediaDir: DEFAULT_MEDIA, tags: MESSAGE_TAGS });
 app.get('/api/settings', (req, res) => res.json({ ...settingsView(), ip: clientIp(req) }));
 app.put('/api/settings', (req, res) => {
@@ -279,10 +283,15 @@ startStorageJobs(); // size limit + archive copies, every 10 minutes
 trimEvents(); setInterval(trimEvents, 6 * 3600000);
 
 app.use(express.static(path.join(ROOT, 'public'), { index: 'index.html' }));
-const port = Number(process.env.PORT || config.port);
 app.listen(port, '0.0.0.0', () => {
   console.log(`${brand.APP_NAME} ${brand.VERSION} is running.`);
-  console.log(`Open http://localhost:${port} on this computer, or http://<this computer's IP address>:${port} on your phone.`);
+  console.log(`Open http://localhost:${port} on this computer${phoneUrls().length ? ', or ' + phoneUrls().join(' or ') + ' on your phone' : ''}.`);
+}).on('error', err => {
+  // Usually another program (such as iSpy's web server) already uses this port.
+  console.error(err.code === 'EADDRINUSE'
+    ? `Port ${port} is already used by another program, so ${brand.APP_NAME} can't start. Run the setup program again and pick another port.`
+    : `Could not start the web server: ${err.message}`);
+  process.exit(1);
 });
 const shutdown = () => { for (const c of cams.values()) c.close(); process.exit(0); };
 process.on('SIGINT', shutdown); process.on('SIGTERM', shutdown);
