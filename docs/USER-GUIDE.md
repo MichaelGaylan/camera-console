@@ -1,6 +1,6 @@
 # Camera Console — User guide
 
-Version 0.9.1 · build 2026.12.11-11
+Version 0.10.0 · build 2026.12.11-12
 
 Camera Console replaces iSpy. It runs on your camera computer and you use it from any web browser on your home network, including your iPhone.
 
@@ -30,6 +30,15 @@ On the camera computer, open Start menu → **Camera Console → Open Camera Con
 To open it on your iPhone, look under the password box, or at **About**: the console shows its phone address there, for example `http://192.168.1.20:8765`. Type that into Safari on a phone that's on the same Wi-Fi. You can use **Share → Add to Home Screen** to get an app icon.
 
 **Forgot the password?** On the camera computer, open Start menu → **Camera Console → Reset console password** and click **Yes**. A black window says "Password removed" and closes by itself. Open the console again and it asks you to choose a new password. Your cameras and settings stay. If you installed by hand before, the password you chose then is still the one in use.
+
+**Moving and resizing windows.** On a computer, every pop-up window (the player, Settings, a camera's settings, Add camera, AI and people, Copy To…) works like a normal Windows window:
+
+- **Move it:** press on the title bar (the white strip at the top with the window's name) and drag.
+- **Resize it:** point at any edge or corner until the mouse pointer turns into a double arrow, then drag. The bottom-right corner has the small striped grip.
+- **Fill the screen:** click **☐** next to **✕**, or double-click the title bar. Click **❐** (or double-click again) to put it back. Dragging a full-screen window by its title bar also puts it back.
+- Each window opens where you last left it, on that computer. In the player, the video grows and shrinks with the window.
+
+On a phone, windows stay full width and can't be moved.
 
 ## 3. Add a camera
 
@@ -148,6 +157,8 @@ The **Recordings** panel holds every saved clip as a picture with its start time
 
 **Where the panel sits.** On a computer, the three small buttons at the top of the panel dock it **left**, at the **bottom** or **right**. **✕** hides it, and the **Recordings** button at the top of the page brings it back. The console remembers your choice on each computer. On an iPhone, the panel slides up from the bottom: tap **Recordings** at the top of the page to open it, and **✕** (or tap the dimmed live view) to close it.
 
+**Make it bigger.** On a computer, drag the panel's inner edge (the one next to the cameras; it turns blue under the mouse). Docked left or right, a wider panel shows more clips in each row, like iSpy. Docked at the bottom, drag its top edge to make it taller. The small striped bar just above **All On / All Off** drags too: pull it up to give the buttons and the **Events** list more room, or down to see more clips. Double-click that bar to put it back to normal. Each size is remembered on that computer.
+
 **Toolbar:**
 
 - **◀ 1 / 3 ▶** pages through the clips, 60 at a time. ◀ goes to newer clips, ▶ to older ones.
@@ -155,6 +166,8 @@ The **Recordings** panel holds every saved clip as a picture with its start time
 - **Select** lets you tick several clips (or **Select this page**). Then **Delete** removes them (click twice to confirm), and **Keep** marks them so they are never deleted automatically. Kept clips have a blue **KEEP** label. Selecting only kept clips turns the button into **Don't keep**. Tap **Done** to go back to playing clips.
 
 **Player.** **◀ Newer** and **Older ▶** step through the clips, across pages. **Keep** marks this clip (it changes to **Kept ✓**; tap again to stop keeping it). **Delete recording** asks you to click twice.
+
+**Clips that show a black picture.** Many cameras (Night Owl among them) record in H.265. iPhone Safari plays those as they are, but Chrome and Edge on most Windows PCs can't. When that happens, the player says "This clip is H.265, which this browser can't show. Making a viewing copy…" and a few seconds later the picture appears. The line under the video then ends with "Showing a viewing copy". The copy is only for watching: your recording is never changed, and only the newest 12 copies are kept, in a temporary folder that doesn't count toward the recordings size limit. **Keep** and **Delete recording** still act on the original.
 
 **All On / All Off** turn every camera on or off at once, like the **Camera active** box in each camera's settings. **All Off** asks you to click twice. Recording and alerts stop while a camera is off.
 
