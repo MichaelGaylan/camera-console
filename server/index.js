@@ -4,12 +4,13 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { config, saveConfig, clips, saveClips, recentEvents, cameraDefaults, setPassword, checkPassword, trimEvents, EVENTS_FILE, DATA, ffmpegPath } from './store.js';
+import { config, logEvent, saveConfig, clips, saveClips, recentEvents, cameraDefaults, setPassword, checkPassword, trimEvents, EVENTS_FILE, DATA, ffmpegPath } from './store.js';
 import { publicCatalog, addressesFor, findWorking, isLocalHost, parseIspy } from './catalog.js';
 import * as onvif from './onvif.js';
 import { Camera } from './camera.js';
 import * as brand from './brand.js';
 import { Notifier, publicNotify, cleanNotify } from './notify.js';
+import { AddOns, cleanCamAi, FACE_DIR } from './addons.js';
 import { cleanGlobal, compose, isTrusted, clientIp, MESSAGE_TAGS } from './settings.js';
 import { DEFAULT_MEDIA, clipPath, removeClipFiles, startStorageJobs, archiveKept } from './storage.js';
 import { queryClips, keepClips, removeClips, expiredClips, cleanIds } from './clips.js';
@@ -32,6 +33,7 @@ const hub = {
     return hub.notifier.send(kind, { ...m, when, jpeg, server: serverName() });
   },
 };
+hub.ai = new AddOns(text => hub.push('log', logEvent('', 'AI', text)));
 const serverName = () => config.general.name || brand.APP_NAME;
 const cams = new Map();
 for (const c of config.cams) cams.set(c.id, new Camera(c, hub));
@@ -73,8 +75,9 @@ const num = (v, lo, hi, d) => { v = Number(v); return Number.isFinite(v) ? Math.
 function clean(body, prev) {
   const b = body || {}, m = b.motion || {}, a = b.alerts || {}, r = b.rec || {}, pm = prev.motion, pa = prev.alerts, pr = prev.rec;
   const zones = Array.isArray(m.zones) ? m.zones.slice(0, 20).map(z => ({ x: num(z.x, 0, 1, 0), y: num(z.y, 0, 1, 0), w: num(z.w, 0, 1, 0), h: num(z.h, 0, 1, 0) })) : pm.zones;
-  const types = ['banner', 'chime', 'flash', 'log', 'email', 'push', 'webhook'];
-  const actions = Array.isArray(a.actions) ? a.actions.slice(0, 20).filter(x => types.includes(x.type)).map(x => ({ when: x.when === 'end' ? 'end' : 'alert', type: x.type, ...(x.p ? { p: String(x.p).slice(0, 500) } : {}) })) : pa.actions;
+  const types = ['banner', 'chime', 'flash', 'log', 'email', 'push', 'webhook', 'relay'];
+  const actions = Array.isArray(a.actions) ? a.actions.slice(0, 20).filter(x => types.includes(x.type) && (!['webhook', 'relay'].includes(x.type) || /^https?:\/\/\S+$/i.test(x.p || '')))
+    .map(x => ({ when: ['end', 'known'].includes(x.when) ? x.when : 'alert', type: x.type, ...(x.p ? { p: String(x.p).slice(0, 500) } : {}) })) : pa.actions;
   return {
     id: prev.id, name: String(b.name ?? prev.name).slice(0, 60) || 'Camera', active: b.active ?? prev.active,
     detectUrl: String(b.detectUrl ?? prev.detectUrl).trim(), recordUrl: String(b.recordUrl ?? prev.recordUrl).trim(), fps: num(b.fps, 0.2, 15, prev.fps),
@@ -86,6 +89,7 @@ function clean(body, prev) {
     rec: { mode: ['none', 'motion', 'alert', 'continuous'].includes(r.mode) ? r.mode : pr.mode, buffer: num(r.buffer, 0, 120, pr.buffer),
       inactivity: num(r.inactivity, 0, 600, pr.inactivity), min: num(r.min, 0, 3600, pr.min), max: num(r.max, 10, 7200, pr.max),
       calib: num(r.calib, 0, 300, pr.calib), audio: r.audio ?? pr.audio },
+    ai: cleanCamAi(b.ai, prev.ai),
   };
 }
 function persist() { config.cams = [...cams.values()].map(c => c.cfg); saveConfig(); }
@@ -110,7 +114,7 @@ app.post('/api/cams/:id/copy', (req, res) => {
     const next = copy(cam.cfg);
     if (p.motion) next.motion = { ...copy(src.motion), zones: next.motion.zones };
     if (p.zones) next.motion.zones = copy(src.motion.zones);
-    if (p.alerts) next.alerts = copy(src.alerts);
+    if (p.alerts) { next.alerts = copy(src.alerts); next.ai = copy(src.ai); }
     if (p.rec) next.rec = copy(src.rec);
     cam.apply(next);
   }
@@ -165,6 +169,41 @@ app.get('/api/stream', (req, res) => {
   const tick = () => res.write(`event: state\ndata: ${JSON.stringify([...cams.values()].map(c => c.snapshot(c.cfg.id === l.focus)))}\n\n`);
   tick(); const t = setInterval(tick, 500);
   req.on('close', () => { clearInterval(t); listeners.delete(l); });
+});
+
+// ---- Add-ons: AI, people and plates (Settings → AI and people) ----
+const ai = hub.ai;
+const aiView = () => ({ ...ai.status(), ...ai.publicPeople() });
+const aiErr = fn => async (req, res) => { try { await fn(req, res); if (!res.headersSent) res.json(aiView()); } catch (e) { res.status(400).json({ error: e.message }); } };
+app.get('/api/ai', (req, res) => res.json(aiView()));
+app.put('/api/ai/settings', aiErr(req => { ai.saveSettings(req.body || {}); if (ai.settings.enabled && ai.status().missing.length) ai.downloadMissing(); }));
+app.post('/api/ai/download', aiErr(() => { ai.downloadMissing(); }));
+app.put('/api/ai/groups', aiErr(req => ai.saveGroups(req.body.groups)));
+app.post('/api/ai/people', aiErr(req => ai.savePerson(req.body || {})));
+app.put('/api/ai/people/:id', aiErr(req => ai.savePerson(req.body || {}, req.params.id)));
+app.delete('/api/ai/people/:id', aiErr(req => ai.deletePerson(req.params.id)));
+// A face photo for a person: the picture is sent as a JPEG; the largest face in it is kept.
+app.post('/api/ai/people/:id/photo', express.raw({ type: 'image/jpeg', limit: '8mb' }), aiErr(async req => {
+  if (!ai.settings.faces) throw new Error('Turn on face recognition first (Setup tab).');
+  if (!Buffer.isBuffer(req.body) || req.body.length < 100) throw new Error('That picture could not be read.');
+  const face = await ai.call('enroll', { jpeg: req.body }, 20000);
+  if (!face) throw new Error('No clear face found in that picture. Use a sharp photo looking at the camera.');
+  ai.addFace(req.params.id, face);
+}));
+app.delete('/api/ai/people/:id/faces/:fid', aiErr(req => ai.removeFace(req.params.id, req.params.fid)));
+app.post('/api/ai/seen/:id/claim', aiErr(req => ai.claimSeen(req.params.id, String(req.body.person || ''))));
+app.delete('/api/ai/seen/:id', aiErr(req => ai.forgetSeen(req.params.id)));
+app.post('/api/ai/delete-face-data', aiErr(() => ai.deleteFaceData()));
+app.get('/api/ai/pic/:id.jpg', (req, res) => {
+  if (!/^[a-f0-9]{12}$/.test(req.params.id)) return res.status(404).end();
+  res.set('Cache-Control', 'private, max-age=86400').sendFile(path.join(FACE_DIR, req.params.id + '.jpg'), err => { if (err && !res.headersSent) res.status(404).end(); });
+});
+// "Test now" on a camera's AI tab: look at the current picture and say what the AI would do.
+app.post('/api/cams/:id/ai-test', async (req, res) => {
+  const cam = cams.get(req.params.id); if (!cam) return res.status(404).json({ error: 'No such camera.' });
+  if (!ai.ready()) return res.status(400).json({ error: 'Turn on AI and let the models download first (AI and people → Setup).' });
+  try { const d = await ai.check(cam); res.json({ verdict: d.verdict, reason: d.reason, ms: d.result.ms, objects: d.result.objects.map(o => ({ label: o.label, score: +o.score.toFixed(2), box: o.box })) }); }
+  catch (e) { res.status(400).json({ error: e.message }); }
 });
 
 // ---- Recordings and events ----

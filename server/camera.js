@@ -24,6 +24,7 @@ export class Camera {
     this.level = 0; this.inRange = false; this.motion = false; this.calib = true;
     this.lastMo = 0; this.moStart = 0; this.lastAlert = 0; this.alertOn = false; this.recLastMo = 0;
     this.lastFrame = 0; this.lastProc = 0; this.frameTimes = []; this.fps = 0;
+    this.aiBusy = false; this.aiNext = 0; this.aiQuietLog = 0; this.lastAi = null;
   }
   log(text) { this.hub.push('log', logEvent(this.cfg.id, this.cfg.name, text)); }
 
@@ -127,7 +128,8 @@ export class Camera {
     const A = this.cfg.alerts; if (!A.enabled || this.calib) return;
     if (A.mode === 'movement') {
       if (this.motion && now - this.moStart >= A.minDur * 1000 && now - this.lastAlert >= A.interval * 1000) {
-        this.lastAlert = now; this.alertOn = true; this.fire('alert', 'motion level ' + Math.round(this.level));
+        if (this.cfg.ai?.on && this.hub.ai?.ready()) { if (!this.aiBusy && now >= this.aiNext) this.aiLook(); }
+        else { this.lastAlert = now; this.alertOn = true; this.fire('alert', 'motion level ' + Math.round(this.level)); }
       }
       if (this.alertOn && !this.motion) { this.alertOn = false; this.fire('end', 'no more motion'); }
     } else {
@@ -135,22 +137,50 @@ export class Camera {
       if (quiet >= A.interval * 1000 && now - this.lastAlert >= A.interval * 1000) { this.lastAlert = now; this.fire('alert', `no movement for ${A.interval}s`); }
     }
   }
-  fire(when, why) {
+  // Add-ons: let the AI look before alerting. Nothing on the camera's list seen: no alert, look again in 2 s
+  // while motion goes on. Only known people/vehicles: run the "someone known" actions (like opening a gate).
+  aiLook() {
+    this.aiBusy = true;
+    this.hub.ai.check(this).then(d => {
+      const t = Date.now();
+      this.lastAi = { at: t, verdict: d.verdict, reason: d.reason, ms: d.result?.ms };
+      if (d.verdict === 'nothing') {
+        this.aiNext = t + 2000;
+        if (t - this.aiQuietLog > 60000) { this.aiQuietLog = t; this.log('AI: ' + d.reason + ' (no alert)'); }
+        return;
+      }
+      this.lastAlert = t;
+      if (d.anyKnown && !d.unknown.length) this.fire('known', d.reason, d);
+      if (d.verdict === 'alert') { this.alertOn = true; this.fire('alert', d.reason, d); }
+    }).catch(e => {
+      this.lastAlert = Date.now(); this.alertOn = true;
+      this.fire('alert', `motion level ${Math.round(this.level)} (AI check failed: ${e.message})`);
+    }).finally(() => { this.aiBusy = false; });
+  }
+  fire(when, why, ai) {
     const c = this.cfg, acts = c.alerts.actions.filter(a => a.when === when);
     if (when === 'alert' && c.rec.mode === 'alert') this.beginRec('alert');
-    const label = (when === 'alert' ? 'Alert: ' : 'Alert ended: ') + why;
+    const label = (when === 'alert' ? 'Alert: ' : when === 'known' ? 'Known: ' : 'Alert ended: ') + why;
+    if (when === 'known' && !acts.some(a => a.type === 'log')) this.log(label);
     this.hub.push('alert', { cam: c.id, name: c.name, when, why, notify: c.alerts.notify, actions: acts.map(a => a.type) });
     for (const a of acts) {
       if (a.type === 'log') this.log(label);
       if (a.type === 'email' || a.type === 'push') {
         const kind = a.type; // wording comes from Settings → Messaging
-        this.hub.notifyOut(kind, { EVENT: when === 'alert' ? 'Alert' : 'Alert ended', CAMERA: c.name, REASON: why }, when, this.jpeg)
+        this.hub.notifyOut(kind, { EVENT: when === 'alert' ? 'Alert' : when === 'known' ? 'Known arrival' : 'Alert ended', CAMERA: c.name, REASON: why }, when === 'known' ? 'end' : when, this.jpeg)
           .then(err => { if (err) this.log((kind === 'email' ? 'Email' : 'Phone push') + ' not sent: ' + err); });
       }
       if (a.type === 'webhook' && a.p) {
         fetch(a.p, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ camera: c.name, cameraId: c.id, event: when, reason: why, level: Math.round(this.level), time: new Date().toISOString() }),
+          body: JSON.stringify({ camera: c.name, cameraId: c.id, event: when, reason: why, level: Math.round(this.level), time: new Date().toISOString(),
+            ...(ai ? { known: ai.names, plates: ai.plates, unknown: ai.unknown } : {}) }),
           signal: AbortSignal.timeout(8000) }).catch(e => this.log('Web address call failed: ' + e.message));
+      }
+      // Gate openers and relays (Shelly, Tasmota, most smart relays) switch on a plain web address visit.
+      if (a.type === 'relay' && a.p) {
+        fetch(a.p, { signal: AbortSignal.timeout(8000) })
+          .then(r => this.log(r.ok ? 'Switched: ' + a.p.replace(/\/\/[^@/]*@/, '//') : `Switch address answered ${r.status}`))
+          .catch(e => this.log('Switch address failed: ' + e.message));
       }
     }
   }
@@ -180,7 +210,7 @@ export class Camera {
     return { id: this.cfg.id, status: this.status, fps: +this.fps.toFixed(1), level: Math.round(this.level), inRange: this.inRange,
       motion: this.motion, calib: this.calib && this.status === 'live',
       calibLeft: Math.max(0, Math.ceil(this.cfg.rec.calib - (Date.now() - (this.startedAt || 0)) / 1000)),
-      rec: this.rec.recording(), diff: withDiff && this.diff ? packDiff(this.diff, this.maskInfo.mask) : undefined };
+      rec: this.rec.recording(), ai: this.lastAi, diff: withDiff && this.diff ? packDiff(this.diff, this.maskInfo.mask) : undefined };
   }
   close() { this.closed = true; clearInterval(this.timer); this.stop(); this.rec.close(); }
 }

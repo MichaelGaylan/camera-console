@@ -1,6 +1,6 @@
 # Camera Console — User guide
 
-Version 0.8.0 · build 2026.12.11-9
+Version 0.9.0 · build 2026.12.11-10
 
 Camera Console replaces iSpy. It runs on your camera computer and you use it from any web browser on your home network, including your iPhone.
 
@@ -98,9 +98,9 @@ Name, on/off, the two stream addresses, and the **frame rate** for live view and
 | Alert when | **Movement is detected**, or **No movement for the interval** (to watch something that should be moving). |
 | Alert interval (s) | After one alert, wait this long before alerting again. |
 | Motion must last (s) | Ignore motion shorter than this. |
-| Actions | What happens on an alert, or when it ends: show a banner, play a chime, flash the tile, write to the event log, send an email, send a phone push, or call a web address. |
+| Actions | What happens on an alert, when it ends, or (with AI) when someone known is seen: show a banner, play a chime, flash the tile, write to the event log, send an email, send a phone push, call a web address, or switch a relay or gate. |
 
-Banners, chimes and flashes appear on any console page that's open. Chimes only play after you've tapped or clicked the page once, because browsers block sound until then. **Send an email** and **Send a phone push** use the accounts you set up in **Settings** (see section 6), and include a snapshot from the camera. If one isn't set up yet, or the hourly limit is reached, the Events panel says why it wasn't sent. **Call a web address** sends the alert as JSON (camera, event, reason, level, time) to the address you enter.
+Banners, chimes and flashes appear on any console page that's open. Chimes only play after you've tapped or clicked the page once, because browsers block sound until then. **Send an email** and **Send a phone push** use the accounts you set up in **Settings** (see section 6), and include a snapshot from the camera. If one isn't set up yet, or the hourly limit is reached, the Events panel says why it wasn't sent. **Call a web address** sends the alert as JSON (camera, event, reason, level, time, and with AI the known names, plates read and what was unknown) to the address you enter. **Switch a relay or gate** simply visits the address you enter, which is how most smart relays and gate openers are switched (for example a Shelly relay: `http://192.168.1.60/relay/0?turn=on&timer=3`). Use it with **When known (AI)** to open a gate for family (see section 7).
 
 To get a push on your phone for every camera, add **Send a phone push** to one camera, then use **Copy To…** with **Alerts** ticked.
 
@@ -117,9 +117,26 @@ To get a push on your phone for every camera, add **Send a phone push** to one c
 
 Video is copied straight from the camera and never re-encoded, so recording uses very little CPU. Clips are joined from 5-second pieces, so a clip can start up to 5 seconds before the buffer.
 
+### AI tab
+
+Lets the AI look at the picture before an alert goes out. Turn AI on first in **AI and people** (section 7).
+
+| Setting | What it does |
+|---|---|
+| Let AI look before alerting | When motion is detected in a zone, the AI checks the picture first. |
+| Look for | **People**, **Vehicles** and **Animals**. Motion with none of these in a zone (shadows, rain, swaying trees) gives no alert; the Events panel notes it at most once a minute. Things outside every zone are ignored, so a car parked outside the zones doesn't count. |
+| Alert when | **Any of these is seen**, or **Someone not on the lists below is seen**. With the second, family arriving gives no alert, only the **When known (AI)** actions. |
+| Known here | Which lists count as known on this camera, like **Family** for the front door or **Gate access** for the gate. |
+| Recognise | **Faces** and **Number plates**, if they're turned on in **AI and people**. |
+| Use the main stream for faces and plates | Takes one sharp picture from the main stream for faces and plates. Reads them from further away, but each check takes 1 to 3 seconds longer. |
+| Minimum sureness | How sure the AI must be (0.2 to 0.95). 0.5 is a good start. |
+| Test now | Checks the current picture and says what would happen. |
+
+How it decides: each person whose face matches someone on a known list is known; any other person (including a person whose face can't be seen) is unknown. Each vehicle whose plate matches someone's plate is known; any other vehicle is unknown. Animals always count as unknown. If everyone and everything seen is known, the **When known (AI)** actions run (for example opening the gate); if anything is unknown, the alert goes out, saying who was recognised and what wasn't, like "Gaylan, unknown person".
+
 ### Copy To…
 
-Copies this camera's motion settings, zones, alerts and recording settings to the cameras you tick.
+Copies this camera's motion settings, zones, alerts (including the AI tab) and recording settings to the cameras you tick.
 
 ## 5. Recordings and events
 
@@ -243,18 +260,58 @@ Pick the colors for **Motion** (changed pixels and the motion grid in the camera
 
 On a computer, **Full screen** at the top shows the camera wall on the whole screen. Press **Esc** to leave. iPhone Safari doesn't allow full screen for web pages, so the button isn't shown there.
 
-## 7. Frozen feeds
+## 7. AI and people (add-ons)
+
+Click **AI and people** in the top bar. Everything runs on the camera computer: no pictures, faces or plates are sent anywhere.
+
+### Setup tab
+
+1. Tick **Turn on AI**, and also **Read number plates** and **Recognise faces** if you want them, then click **Save**.
+2. The first time, the console downloads the AI models (about 85 MB in all, once). The list shows each model and **Ready** when it's done. If a download fails, click **Download now** to try again.
+3. Open each camera's **AI** tab (section 4) and tick **Let AI look before alerting**.
+
+**Recognise faces** shows a notice first. Some places require notice or written consent before face prints are recorded (for example Illinois, Texas and Washington, and Portland, Oregon limits it). Put up a sign that cameras with face recognition are in use, only add people who agreed, and don't aim cameras at neighbours' property or public footpaths. Tick the box to confirm, then **Save**.
+
+| Setting | What it does |
+|---|---|
+| Keep sightings (days) | Faces and plates that matched nobody are deleted after this many days (30 to start). |
+| Face match strictness | How close a face must be to count as a match (0.3 to 0.8). 0.45 is a good start. Higher means fewer wrong matches, but family is called "unknown" more often. |
+| Delete all face data… | Deletes every face picture and face print and turns face recognition off. People and their plates stay. |
+
+The AI only runs when motion is detected, and a check usually takes well under a second, so it adds little load even with many cameras. If the AI ever fails or takes too long, the alert goes out as a plain motion alert, so you never miss one.
+
+### People tab
+
+Add each person with their name, the lists they're on, and their number plates (separate several with commas). Then click **Add face photo** on the person and pick 3 to 5 clear photos of their face, looking at the camera, from your phone or computer. The console keeps the clearest face in each photo. Remove a face picture with its **✕**.
+
+### Lists tab
+
+Lists are groups like **Family**, **Neighbours** or **Gate access**. Each camera's AI tab chooses which lists count as known there. So the front door can know Family and Neighbours, while the gate only opens for Gate access. Click **Save lists** after changes.
+
+### Seen recently tab
+
+Faces and plates the cameras saw that matched nobody. Pick a person and click **Add** to teach the AI that this is them (a face picture taken by your own camera helps the most), or **Forget** to delete it.
+
+### Opening a gate for family
+
+1. In **AI and people → Lists**, make a list like **Gate access** and put family on it, with face photos and plates.
+2. On the gate camera's **AI** tab: tick **Let AI look before alerting**, **Alert when: Someone not on the lists below is seen**, and tick **Gate access** under **Known here**.
+3. On its **Alerts** tab: choose **When known (AI)** and **Switch a relay or gate (web address)**, enter the relay's address, and click **Add**.
+
+The gate opens only when everyone seen is on the list; if a stranger is there too, you get an alert instead. Treat face and plate recognition as a convenience, not as a lock: a good photo or a copied plate can fool it.
+
+## 8. Frozen feeds
 
 If a camera stops sending pictures for the time set in **Settings → Connection alerts** (12 seconds unless you change it), the console reconnects to it by itself. If it fails again, it waits a little longer each time, up to 30 seconds. The Events panel shows each reconnect. You no longer need a scheduled restart. If the console program itself ever stops, Windows starts it again after 5 seconds.
 
-## 8. Start, stop and restart
+## 9. Start, stop and restart
 
 Nothing to set up: the console starts with Windows by itself.
 
 - **Restart:** Start menu → **Camera Console → Restart**, then click **Yes**. Use this after changing the ffmpeg setting, or if something seems stuck.
 - **Stop for a while:** press Windows+R, type `services.msc`, find **Camera Console**, right-click it and choose **Stop**. It starts again with the next restart of the computer, or choose **Start** there.
 
-## 9. Where things are kept
+## 10. Where things are kept
 
 Everything is in `C:\CameraConsole\data` (Start menu → **Camera Console → Settings and recordings folder**):
 
@@ -262,16 +319,17 @@ Everything is in `C:\CameraConsole\data` (Start menu → **Camera Console → Se
 - `clips`: your recordings, unless you chose another recordings folder in **Settings → Storage**.
 - `segments`: the short rolling buffer.
 - `events.jsonl`: the event log.
+- `ai.json` and `faces`: people, lists, plates, face prints and face pictures (AI and people). `models`: the AI models.
 
 Keep this folder private, and don't upload it to GitHub. To move to a new computer, install there, then copy the whole `data` folder over (restart the console afterwards). Only administrators can change files in `C:\CameraConsole`, so Windows may ask for permission when you delete something there by hand.
 
 What the console prints is in `C:\CameraConsole\logs`, which helps when something goes wrong.
 
-## 10. Running alongside iSpy
+## 11. Running alongside iSpy
 
 Each camera now gets two connections, one for the substream and one for the main stream. Some cameras allow only a few connections at once. If a camera keeps reconnecting while iSpy is also open, close iSpy.
 
-## 11. Upgrading and uninstalling
+## 12. Upgrading and uninstalling
 
 - **Upgrade:** download the newest setup file from [the latest release](https://github.com/MichaelGaylan/camera-console/releases/latest) and run it, the same way as the first time. Your settings, cameras and recordings are kept. The console is offline for about a minute while it upgrades.
 - **Uninstall:** Windows **Settings → Apps → Installed apps → Camera Console → Uninstall**, or Start menu → **Camera Console → Uninstall**. At the end it asks whether to delete your settings and recordings too. The answer **No** is the default and keeps them in `C:\CameraConsole\data`.

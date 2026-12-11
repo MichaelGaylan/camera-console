@@ -1,6 +1,7 @@
 # Camera Console — Build list
 
 ## 🔴 Needs you
+- [ ] CAM-060 · Attorney: check the face recognition notice, consent wording and data keeping before selling the face and plate add-ons (BIPA in Illinois, CUBI in Texas, Washington, Portland) · Safety · S · added 2026-12-11
 - [ ] CAM-007 · Pick the app's name ("Camera Console" is a working name) · Docs · S · added 2026-12-11
 - [ ] CAM-014 · Install on the camera PC: download and run the setup file (docs/USER-GUIDE.md sections 1–2) · Infra · S · added 2026-12-11
 - [ ] CAM-015 · Bring your cameras over from iSpy: Add camera → Import from iSpy → pick objects.xml (0.8.0 and later) · Data · S · added 2026-12-11 — steps in docs/USER-GUIDE.md section 3
@@ -9,7 +10,12 @@
 - [ ] CAM-038 · Tell Claude the model of each camera you want to talk through (Night Owl model numbers are on the label or in the Night Owl app), so we can check two-way audio support · Data · S · added 2026-12-11 — from 0.8.0, Add camera → Brand and model shows Talk support for each brand and Night Owl model
 
 ## 🔵 Build list
-- [ ] CAM-035 · Plugins: drop-in add-ons that run on alerts (e.g. person/vehicle detection, custom scripts) · Infra · L · added 2026-12-11
+- [ ] CAM-055 · Connect outside AI servers (CodeProject.AI, Blue Onyx, Plate Recognizer with the customer's own key) · Infra · M · added 2026-12-11
+- [ ] CAM-056 · Home Assistant, MQTT and webhooks for AI events · Infra · M · added 2026-12-11
+- [ ] CAM-057 · AI alert descriptions and text search ("red truck in driveway") with the customer's own local or cloud AI · UI · M · added 2026-12-11
+- [ ] CAM-058 · Sound alerts: glass break, smoke alarm, dog bark (YAMNet, Apache-2.0) · Scan · M · added 2026-12-11
+- [ ] CAM-059 · Line crossing, loitering and package left · Scan · M · added 2026-12-11
+- [ ] CAM-061 · Own plate-finder model trained on an Apache-2.0 detector, if the open-image-models weights license can't be confirmed · Safety · L · added 2026-12-11
 - [ ] CAM-036 · Talk: speak through a camera's speaker from the console (only cameras with two-way audio; needs CAM-037 for iPhone) · UI · L · added 2026-12-11
 - [ ] CAM-037 · HTTPS for the console on your home network (iPhone only allows the microphone on secure pages) · Safety · M · added 2026-12-11
 - [ ] CAM-025 · Camera schedules and an Apply Schedule button (turn cameras or alerts on and off by time of day, like iSpy) · UI · L · added 2026-12-11
@@ -18,6 +24,12 @@
 ## 🟡 Hold
 
 ## 🟣 Done
+### 0.9.0 · build 2026.12.11-10
+- [x] CAM-035 · Add-on system: AI runs in its own worker thread, only on motion, falls back to a plain alert if it fails · Infra · L
+- [x] CAM-052 · Person, vehicle and animal detection before alerting (YOLOX, Apache-2.0), only inside motion zones, Test now button · Scan · L
+- [x] CAM-053 · Number plate reading with plates on each person; unknown vehicles alert · Scan · L
+- [x] CAM-054 · Face recognition, opt-in with a notice: people, lists (Family etc.), face photos, Seen recently, delete all face data · Scan · L
+- [x] CAM-062 · "When known (AI)" actions and a "Switch a relay or gate" action, to open a gate for people on a list · UI · M
 ### 0.8.0 · build 2026.12.11-9
 - [x] CAM-039 · Camera model catalog: 40 brands, stream address patterns, ONVIF and Talk support per brand, sources cited (Night Owl in detail) · Data · M
 - [x] CAM-040 · Add camera by brand and model: fills in addresses, or tries each pattern on the camera to find the one that works · UI · M
