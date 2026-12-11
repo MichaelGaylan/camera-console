@@ -12,6 +12,10 @@
 ## 🟡 Hold
 
 ## 🟣 Done
+### 0.4.1 · build 2026.12.11-5
+- [x] CAM-018 · Security update: Express 4.21.2 → 4.22.3 (fixes 4 npm audit warnings: body-parser, path-to-regexp, qs) · Safety · S
+- [x] CAM-019 · Install guide: unzip with PowerShell, use `npm.cmd install` · Docs · S
+
 ### 0.4.0 · build 2026.12.11-4
 - [x] CAM-012 · Email alerts: SMTP from your own account, snapshot attached, test button, hourly limit · UI · M
 - [x] CAM-013 · Phone push notifications through the ntfy app, snapshot included, test button, hourly limit · UI · M

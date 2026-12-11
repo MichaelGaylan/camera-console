@@ -14,7 +14,7 @@ Home camera software for IP cameras, built to replace iSpy. It runs on the camer
 winget install OpenJS.NodeJS.LTS
 winget install Gyan.FFmpeg
 cd C:\CameraConsole
-npm install
+npm.cmd install   # plain `npm` is blocked by PowerShell's script policy
 ```
 
 Then double-click `start-camera-console.bat` and open http://localhost:8080. The full walkthrough is in [docs/USER-GUIDE.md](docs/USER-GUIDE.md), also available as a PDF in `docs/`.

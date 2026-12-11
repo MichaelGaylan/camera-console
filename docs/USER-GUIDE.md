@@ -1,6 +1,6 @@
 # Camera Console — User guide
 
-Version 0.4.0 · build 2026.12.11-4
+Version 0.4.1 · build 2026.12.11-5
 
 Camera Console replaces iSpy. It runs on your camera computer and you use it from any web browser on your home network, including your iPhone.
 
@@ -14,7 +14,7 @@ Camera Console replaces iSpy. It runs on your camera computer and you use it fro
    Rename-Item C:\camera-console-main CameraConsole
    ```
    To check, run `Test-Path C:\CameraConsole\start-camera-console.bat`. It should say **True**. If you unzipped it somewhere else first, you can ignore or delete that copy.
-4. **Install its parts.** In PowerShell: `cd C:\CameraConsole`, then `npm install`.
+4. **Install its parts.** In PowerShell: `cd C:\CameraConsole`, then `npm.cmd install`. (Type `npm.cmd`, not `npm`: PowerShell's default script policy blocks plain `npm` with a red "running scripts is disabled" error.) It should end with **found 0 vulnerabilities**. Don't run `npm audit fix --force`.
 5. **Start it.** Double-click `start-camera-console.bat`. A black window opens and stays open while the console runs.
 6. If Windows Firewall asks, allow access on **Private networks** so your phone can connect.
 
