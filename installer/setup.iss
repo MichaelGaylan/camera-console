@@ -191,12 +191,14 @@ procedure WritePort;
 var
   f: String;
   s: AnsiString;
+  t: String;
 begin
   f := ExpandConstant('{app}\service\service.xml');
   if LoadStringFromFile(f, s) then
   begin
-    StringChangeEx(s, '{{PORT}}', GetPort(''), True);
-    SaveStringToFile(f, s, False);
+    t := String(s);
+    StringChangeEx(t, '{{PORT}}', GetPort(''), True);
+    SaveStringToFile(f, AnsiString(t), False);
   end;
 end;
 
