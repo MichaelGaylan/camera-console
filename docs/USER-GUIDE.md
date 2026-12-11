@@ -1,6 +1,6 @@
 # Camera Console — User guide
 
-Version 0.5.0 · build 2026.12.11-6
+Version 0.6.0 · build 2026.12.11-7
 
 Camera Console replaces iSpy. It runs on your camera computer and you use it from any web browser on your home network, including your iPhone.
 
@@ -109,9 +109,21 @@ Copies this camera's motion settings, zones, alerts and recording settings to th
 
 ## 5. Recordings and events
 
-The **Recordings** panel lists clips newest first, grouped by day. Use the drop-down to show one camera. Click a clip to play it. **Delete recording** asks you to click twice.
+The **Recordings** panel holds every saved clip as a picture with its start time, length and camera, newest first, grouped by day. Tap a clip to play it.
 
-The **Events** panel shows connections, reconnections, alerts and saved recordings.
+**Where the panel sits.** On a computer, the three small buttons at the top of the panel dock it **left**, at the **bottom** or **right**. **✕** hides it, and the **Recordings** button at the top of the page brings it back. The console remembers your choice on each computer. On an iPhone, the panel slides up from the bottom: tap **Recordings** at the top of the page to open it, and **✕** (or tap the dimmed live view) to close it.
+
+**Toolbar:**
+
+- **◀ 1 / 3 ▶** pages through the clips, 60 at a time. ◀ goes to newer clips, ▶ to older ones.
+- **Find** opens the search row: type part of a camera name or a trigger (`motion` or `alert`), pick a camera, pick a day, or tick **Kept only**. **Clear** shows everything again. While a search is on, the button reads **Find (on)** and the count at the top shows, for example, "50 of 150".
+- **Select** lets you tick several clips (or **Select this page**). Then **Delete** removes them (click twice to confirm), and **Keep** marks them so they are never deleted automatically. Kept clips have a blue **KEEP** label. Selecting only kept clips turns the button into **Don't keep**. Tap **Done** to go back to playing clips.
+
+**Player.** **◀ Newer** and **Older ▶** step through the clips, across pages. **Keep** marks this clip (it changes to **Kept ✓**; tap again to stop keeping it). **Delete recording** asks you to click twice.
+
+**All On / All Off** turn every camera on or off at once, like the **Camera active** box in each camera's settings. **All Off** asks you to click twice. Recording and alerts stop while a camera is off.
+
+The **Events** list under the clips shows connections, reconnections, alerts and saved recordings.
 
 ## 6. Settings
 
@@ -119,7 +131,7 @@ Click **Settings** at the top. It has three tabs. **Save** keeps the changes on 
 
 ### General
 
-- **Keep recordings for (days):** older recordings are deleted automatically, once an hour.
+- **Keep recordings for (days):** older recordings are deleted automatically, once an hour. Clips marked **Keep** in the Recordings panel are never deleted automatically.
 - **ffmpeg program:** leave as `ffmpeg` to use the copy that came with setup, or give the full path to another `ffmpeg.exe`. Restart the console after changing it (Start menu → **Camera Console → Restart**).
 - **Change password:** enter the current password and a new one.
 

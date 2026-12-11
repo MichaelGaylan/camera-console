@@ -8,11 +8,17 @@
 - [ ] CAM-017 · Set up phone push: install ntfy on iPhone, subscribe to the topic in Settings → Phone push, send a test · Infra · S · added 2026-12-11 — steps in docs/USER-GUIDE.md section 6
 
 ## 🔵 Build list
+- [ ] CAM-025 · Camera schedules and an Apply Schedule button (turn cameras or alerts on and off by time of day, like iSpy) · UI · L · added 2026-12-11
 - [ ] CAM-021 · Code-sign the setup program so Windows stops showing "Windows protected your PC" (needs a signing certificate, paid) · Infra · M · added 2026-12-11
 
 ## 🟡 Hold
 
 ## 🟣 Done
+### 0.6.0 · build 2026.12.11-7
+- [x] CAM-022 · Recordings panel docks left, right or bottom, or hides; slide-up panel on iPhone; remembered per device · UI · M
+- [x] CAM-023 · Recordings toolbar: pages (1 / N), Find (name, trigger, camera, day, kept), Select with bulk Delete and Keep; Keep skips auto-delete; Newer / Older in the player · UI · M
+- [x] CAM-024 · All On / All Off buttons for every camera · UI · S
+
 ### 0.5.0 · build 2026.12.11-6
 - [x] CAM-020 · Windows setup program (.exe): Node.js and ffmpeg included, Windows service, firewall rule, Start menu, upgrade keeps data, uninstaller · Infra · L
 
