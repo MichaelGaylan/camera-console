@@ -1,0 +1,154 @@
+// Camera Console server: web page + API for your cameras.
+import express from 'express';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { config, saveConfig, clips, saveClips, recentEvents, cameraDefaults, setPassword, checkPassword, DATA } from './store.js';
+import { Camera } from './camera.js';
+import * as brand from './brand.js';
+
+const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+const app = express();
+app.disable('x-powered-by');
+app.use(express.json({ limit: '200kb' }));
+
+// ---- Live updates to open pages (Server-Sent Events) ----
+const listeners = new Set();
+const hub = {
+  config,
+  push(type, data) { const msg = `event: ${type}\ndata: ${JSON.stringify(data)}\n\n`; for (const l of listeners) l.res.write(msg); },
+  addClip(c) { clips.unshift(c); saveClips(); hub.push('clip', c); },
+};
+const cams = new Map();
+for (const c of config.cams) cams.set(c.id, new Camera(c, hub));
+
+// ---- Sign in ----
+// Sign-ins survive a restart (kept in data/sessions.json), so phones don't have to sign in again.
+const SESS_FILE = path.join(DATA, 'sessions.json');
+const sessions = new Map(Object.entries((() => { try { return JSON.parse(fs.readFileSync(SESS_FILE, 'utf8')); } catch { return {}; } })()));
+const saveSessions = () => { for (const [t, e] of sessions) if (e < Date.now()) sessions.delete(t); fs.writeFile(SESS_FILE, JSON.stringify(Object.fromEntries(sessions)), () => {}); };
+const SESSION_MS = 30 * 24 * 3600 * 1000;
+const token = req => (req.headers.cookie || '').split(';').map(s => s.trim()).find(s => s.startsWith('cc_session='))?.slice(11);
+const signedIn = req => { const t = token(req), e = t && sessions.get(t); return !!e && e > Date.now(); };
+function startSession(res) {
+  const t = crypto.randomBytes(32).toString('hex'); sessions.set(t, Date.now() + SESSION_MS); saveSessions();
+  res.setHeader('Set-Cookie', `cc_session=${t}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${SESSION_MS / 1000}`);
+}
+app.get('/api/session', (req, res) => res.json({ signedIn: signedIn(req), needsSetup: !config.password, brand }));
+app.post('/api/setup', (req, res) => {
+  if (config.password) return res.status(403).json({ error: 'A password is already set.' });
+  const pw = String(req.body.password || ''); if (pw.length < 6) return res.status(400).json({ error: 'Use at least 6 characters.' });
+  setPassword(pw); startSession(res); res.json({ ok: true });
+});
+let lastFail = 0;
+app.post('/api/login', async (req, res) => {
+  if (Date.now() - lastFail < 1500) await new Promise(r => setTimeout(r, 1500)); // slow down guessing
+  if (!checkPassword(req.body.password)) { lastFail = Date.now(); return res.status(401).json({ error: 'Wrong password.' }); }
+  startSession(res); res.json({ ok: true });
+});
+app.post('/api/logout', (req, res) => { sessions.delete(token(req)); saveSessions(); res.setHeader('Set-Cookie', 'cc_session=; Path=/; Max-Age=0'); res.json({ ok: true }); });
+app.use(['/api', '/media'], (req, res, next) => signedIn(req) ? next() : res.status(401).json({ error: 'Please sign in.' }));
+
+// ---- Cameras ----
+const view = c => ({ ...cams.get(c.id)?.cfg ?? c });
+const num = (v, lo, hi, d) => { v = Number(v); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
+function clean(body, prev) {
+  const b = body || {}, m = b.motion || {}, a = b.alerts || {}, r = b.rec || {}, pm = prev.motion, pa = prev.alerts, pr = prev.rec;
+  const zones = Array.isArray(m.zones) ? m.zones.slice(0, 20).map(z => ({ x: num(z.x, 0, 1, 0), y: num(z.y, 0, 1, 0), w: num(z.w, 0, 1, 0), h: num(z.h, 0, 1, 0) })) : pm.zones;
+  const types = ['banner', 'chime', 'flash', 'log', 'webhook'];
+  const actions = Array.isArray(a.actions) ? a.actions.slice(0, 20).filter(x => types.includes(x.type)).map(x => ({ when: x.when === 'end' ? 'end' : 'alert', type: x.type, ...(x.p ? { p: String(x.p).slice(0, 500) } : {}) })) : pa.actions;
+  return {
+    id: prev.id, name: String(b.name ?? prev.name).slice(0, 60) || 'Camera', active: b.active ?? prev.active,
+    detectUrl: String(b.detectUrl ?? prev.detectUrl).trim(), recordUrl: String(b.recordUrl ?? prev.recordUrl).trim(), fps: num(b.fps, 0.2, 15, prev.fps),
+    motion: { detector: ['two', 'bg', 'none'].includes(m.detector) ? m.detector : pm.detector, min: num(m.min, 0, 100, pm.min), max: num(m.max, 0, 100, pm.max),
+      gain: num(m.gain, 1, 100, pm.gain), processMs: num(m.processMs, 100, 5000, pm.processMs), suppress: m.suppress ?? pm.suppress,
+      display: ['none', 'highlight', 'grid'].includes(m.display) ? m.display : pm.display, hold: num(m.hold, 0, 60, pm.hold), zones },
+    alerts: { enabled: a.enabled ?? pa.enabled, notify: a.notify ?? pa.notify, mode: a.mode === 'nomotion' ? 'nomotion' : (a.mode ? 'movement' : pa.mode),
+      interval: num(a.interval, 0, 86400, pa.interval), minDur: num(a.minDur, 0, 60, pa.minDur), actions },
+    rec: { mode: ['none', 'motion', 'alert', 'continuous'].includes(r.mode) ? r.mode : pr.mode, buffer: num(r.buffer, 0, 120, pr.buffer),
+      inactivity: num(r.inactivity, 0, 600, pr.inactivity), min: num(r.min, 0, 3600, pr.min), max: num(r.max, 10, 7200, pr.max),
+      calib: num(r.calib, 0, 300, pr.calib), audio: r.audio ?? pr.audio },
+  };
+}
+function persist() { config.cams = [...cams.values()].map(c => c.cfg); saveConfig(); }
+app.get('/api/cams', (req, res) => res.json([...cams.values()].map(c => c.cfg)));
+app.post('/api/cams', (req, res) => {
+  const cfg = clean(req.body, cameraDefaults(req.body?.name || 'New camera'));
+  cams.set(cfg.id, new Camera(cfg, hub)); persist(); res.json(cfg);
+});
+app.put('/api/cams/:id', (req, res) => {
+  const cam = cams.get(req.params.id); if (!cam) return res.status(404).json({ error: 'No such camera.' });
+  cam.apply(clean(req.body, cam.cfg)); persist(); res.json(cam.cfg);
+});
+app.delete('/api/cams/:id', (req, res) => {
+  const cam = cams.get(req.params.id); if (!cam) return res.status(404).end();
+  cam.close(); cams.delete(req.params.id); persist(); res.json({ ok: true });
+});
+app.post('/api/cams/:id/copy', (req, res) => {
+  const src = cams.get(req.params.id)?.cfg; if (!src) return res.status(404).end();
+  const p = req.body.parts || {}, copy = o => JSON.parse(JSON.stringify(o));
+  for (const id of req.body.to || []) {
+    const cam = cams.get(id); if (!cam || id === src.id) continue;
+    const next = copy(cam.cfg);
+    if (p.motion) next.motion = { ...copy(src.motion), zones: next.motion.zones };
+    if (p.zones) next.motion.zones = copy(src.motion.zones);
+    if (p.alerts) next.alerts = copy(src.alerts);
+    if (p.rec) next.rec = copy(src.rec);
+    cam.apply(next);
+  }
+  persist(); res.json({ ok: true });
+});
+app.get('/api/cams/:id/snapshot.jpg', (req, res) => {
+  const j = cams.get(req.params.id)?.jpeg; if (!j) return res.status(404).end();
+  res.set({ 'Content-Type': 'image/jpeg', 'Cache-Control': 'no-store' }).end(j);
+});
+
+// ---- Status stream: camera states every half second, plus alerts, log lines and new clips ----
+app.get('/api/stream', (req, res) => {
+  res.set({ 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
+  res.flushHeaders();
+  const l = { res, focus: String(req.query.cam || '') };
+  listeners.add(l);
+  const tick = () => res.write(`event: state\ndata: ${JSON.stringify([...cams.values()].map(c => c.snapshot(c.cfg.id === l.focus)))}\n\n`);
+  tick(); const t = setInterval(tick, 500);
+  req.on('close', () => { clearInterval(t); listeners.delete(l); });
+});
+
+// ---- Recordings and events ----
+app.get('/api/clips', (req, res) => res.json(clips.filter(c => !req.query.cam || c.cam === req.query.cam).slice(0, 500)));
+app.delete('/api/clips/:id', (req, res) => {
+  const i = clips.findIndex(c => c.id === req.params.id); if (i < 0) return res.status(404).end();
+  const [c] = clips.splice(i, 1); saveClips(); removeClipFiles(c); res.json({ ok: true });
+});
+app.get('/api/events', (req, res) => res.json(recentEvents().slice(0, 200)));
+app.get('/api/settings', (req, res) => res.json({ retentionDays: config.retentionDays, ffmpeg: config.ffmpeg, port: config.port }));
+app.put('/api/settings', (req, res) => {
+  config.retentionDays = num(req.body.retentionDays, 1, 3650, config.retentionDays);
+  if (req.body.ffmpeg) config.ffmpeg = String(req.body.ffmpeg).trim();
+  if (req.body.newPassword) {
+    if (!checkPassword(req.body.oldPassword)) return res.status(401).json({ error: 'Current password is wrong.' });
+    if (String(req.body.newPassword).length < 6) return res.status(400).json({ error: 'Use at least 6 characters.' });
+    setPassword(String(req.body.newPassword));
+  }
+  saveConfig(); res.json({ ok: true });
+});
+app.use('/media/clips', express.static(path.join(DATA, 'clips'), { maxAge: '1h' }));
+
+// Delete recordings older than the retention setting, once an hour.
+function removeClipFiles(c) { for (const f of [c.file, c.thumb]) if (f) fs.rm(path.join(DATA, 'clips', f), { force: true }, () => {}); }
+function retention() {
+  const cut = Date.now() - config.retentionDays * 86400000; let n = 0;
+  for (let i = clips.length - 1; i >= 0; i--) if (clips[i].start < cut) { removeClipFiles(clips[i]); clips.splice(i, 1); n++; }
+  if (n) saveClips();
+}
+retention(); setInterval(retention, 3600000);
+
+app.use(express.static(path.join(ROOT, 'public'), { index: 'index.html' }));
+const port = Number(process.env.PORT || config.port);
+app.listen(port, '0.0.0.0', () => {
+  console.log(`${brand.APP_NAME} ${brand.VERSION} is running.`);
+  console.log(`Open http://localhost:${port} on this computer, or http://<this computer's IP address>:${port} on your phone.`);
+});
+const shutdown = () => { for (const c of cams.values()) c.close(); process.exit(0); };
+process.on('SIGINT', shutdown); process.on('SIGTERM', shutdown);

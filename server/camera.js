@@ -1,0 +1,157 @@
+// One camera: reads frames with ffmpeg, detects motion, fires alerts, drives the recorder,
+// and reconnects by itself when the feed freezes or drops.
+import net from 'node:net';
+import { spawn } from 'node:child_process';
+import { SW, SH, buildMask, detect, packDiff } from './motion.js';
+import { Recorder, inputArgs } from './recorder.js';
+import { logEvent } from './store.js';
+
+const STALL_MS = 12000; // no frame for this long = frozen feed
+
+export class Camera {
+  constructor(cfg, hub) {
+    this.cfg = cfg; this.hub = hub; this.closed = false;
+    this.proc = null; this.server = null; this.backoff = 2000;
+    this.reset();
+    this.rec = new Recorder(this);
+    this.timer = setInterval(() => this.watchdog(), 2000);
+    this.start();
+  }
+  get ffmpegPath() { return this.hub.config.ffmpeg; }
+  reset() {
+    this.det = {}; this.maskInfo = buildMask(this.cfg.motion.zones);
+    this.status = 'starting'; this.jpeg = null; this.diff = null;
+    this.level = 0; this.inRange = false; this.motion = false; this.calib = true;
+    this.lastMo = 0; this.moStart = 0; this.lastAlert = 0; this.alertOn = false; this.recLastMo = 0;
+    this.lastFrame = 0; this.lastProc = 0; this.frameTimes = []; this.fps = 0;
+  }
+  log(text) { this.hub.push('log', logEvent(this.cfg.id, this.cfg.name, text)); }
+
+  start() {
+    if (this.closed) return;
+    if (!this.cfg.active) { this.status = 'off'; return; }
+    if (!this.cfg.detectUrl) { this.status = 'no address'; return; }
+    this.startedAt = Date.now(); this.lastFrame = 0; this.status = 'connecting';
+    let buf = Buffer.alloc(0);
+    const SOI = Buffer.from([0xff, 0xd8]), EOI = Buffer.from([0xff, 0xd9]);
+    const server = this.server = net.createServer(sock => {
+      sock.on('data', d => { // ffmpeg sends a run of JPEG pictures for the live view
+        buf = buf.length ? Buffer.concat([buf, d]) : d;
+        for (;;) {
+          const s = buf.indexOf(SOI); if (s < 0) { buf = Buffer.alloc(0); break; }
+          const e = buf.indexOf(EOI, s + 2); if (e < 0) { buf = buf.subarray(s); break; }
+          this.jpeg = Buffer.from(buf.subarray(s, e + 2)); buf = buf.subarray(e + 2);
+        }
+      });
+      sock.on('error', () => {});
+    });
+    server.listen(0, '127.0.0.1', () => {
+      if (this.server !== server) return server.close();
+      const fps = Math.max(0.2, Math.min(15, +this.cfg.fps || 5));
+      const args = ['-hide_banner', '-loglevel', 'error', ...inputArgs(this.cfg.detectUrl), '-an',
+        '-filter_complex', `[0:v]fps=${fps},split=2[a][b];[a]scale=${SW}:${SH},format=gray[g];[b]scale=640:360,setsar=1[j]`,
+        '-map', '[g]', '-f', 'rawvideo', 'pipe:1',
+        '-map', '[j]', '-c:v', 'mjpeg', '-q:v', '7', '-f', 'image2pipe', `tcp://127.0.0.1:${server.address().port}`];
+      const p = this.proc = spawn(this.ffmpegPath, args, { stdio: ['ignore', 'pipe', 'pipe'] });
+      let raw = Buffer.alloc(0), err = '';
+      const size = SW * SH;
+      p.stdout.on('data', d => {
+        raw = raw.length ? Buffer.concat([raw, d]) : d;
+        while (raw.length >= size) { const f = raw.subarray(0, size); raw = raw.subarray(size); this.onFrame(new Uint8Array(f)); }
+      });
+      p.stderr.on('data', d => { err = (err + d).slice(-500); });
+      p.on('error', e => { this.status = 'error'; this.log('Could not start ffmpeg: ' + e.message + '. Check the ffmpeg setting.'); });
+      p.on('exit', () => {
+        if (this.proc !== p) return;
+        this.proc = null; server.close(); if (this.server === server) this.server = null;
+        if (this.closed || !this.cfg.active) return;
+        this.status = 'reconnecting';
+        this.log('Lost the camera feed' + (err.trim() ? ' (' + err.trim().split('\n').pop() + ')' : '') + `, reconnecting in ${this.backoff / 1000}s`);
+        setTimeout(() => { if (!this.proc && !this.closed) this.start(); }, this.backoff);
+        this.backoff = Math.min(30000, this.backoff * 2);
+      });
+    });
+  }
+  stop() {
+    const p = this.proc; this.proc = null; if (p) p.kill('SIGKILL');
+    if (this.server) { this.server.close(); this.server = null; }
+  }
+  watchdog() {
+    if (!this.proc || this.closed) return;
+    const since = Date.now() - (this.lastFrame || this.startedAt);
+    if (since > STALL_MS) { this.log('Camera feed froze, reconnecting'); this.proc.kill('SIGKILL'); }
+  }
+
+  onFrame(gray) {
+    const now = Date.now(), c = this.cfg, M = c.motion;
+    if (!this.lastFrame) { this.log('Connected'); this.backoff = 2000; }
+    this.lastFrame = now; this.status = 'live';
+    this.frameTimes.push(now); while (this.frameTimes[0] < now - 5000) this.frameTimes.shift();
+    this.fps = this.frameTimes.length > 1 ? (this.frameTimes.length - 1) / ((now - this.frameTimes[0]) / 1000) : 0;
+    if (now - this.lastProc < M.processMs) return;
+    this.lastProc = now;
+    const r = detect(this.det, gray, M, this.maskInfo);
+    this.level = r.level; this.diff = r.diff;
+    this.calib = now - this.startedAt < c.rec.calib * 1000;
+    this.inRange = !this.calib && M.detector !== 'none' && r.level >= M.min && r.level <= M.max;
+    if (this.inRange) { this.lastMo = now; if (!this.motion) { this.motion = true; this.moStart = now; } }
+    else if (this.motion && now - this.lastMo > M.hold * 1000 + M.processMs * 1.2) this.motion = false;
+    this.alerts(now); this.recording(now);
+  }
+
+  alerts(now) {
+    const A = this.cfg.alerts; if (!A.enabled || this.calib) return;
+    if (A.mode === 'movement') {
+      if (this.motion && now - this.moStart >= A.minDur * 1000 && now - this.lastAlert >= A.interval * 1000) {
+        this.lastAlert = now; this.alertOn = true; this.fire('alert', 'motion level ' + Math.round(this.level));
+      }
+      if (this.alertOn && !this.motion) { this.alertOn = false; this.fire('end', 'no more motion'); }
+    } else {
+      const quiet = now - Math.max(this.lastMo, this.startedAt);
+      if (quiet >= A.interval * 1000 && now - this.lastAlert >= A.interval * 1000) { this.lastAlert = now; this.fire('alert', `no movement for ${A.interval}s`); }
+    }
+  }
+  fire(when, why) {
+    const c = this.cfg, acts = c.alerts.actions.filter(a => a.when === when);
+    if (when === 'alert' && c.rec.mode === 'alert') this.beginRec('alert');
+    const label = (when === 'alert' ? 'Alert: ' : 'Alert ended: ') + why;
+    this.hub.push('alert', { cam: c.id, name: c.name, when, why, notify: c.alerts.notify, actions: acts.map(a => a.type) });
+    for (const a of acts) {
+      if (a.type === 'log') this.log(label);
+      if (a.type === 'webhook' && a.p) {
+        fetch(a.p, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ camera: c.name, cameraId: c.id, event: when, reason: why, level: Math.round(this.level), time: new Date().toISOString() }),
+          signal: AbortSignal.timeout(8000) }).catch(e => this.log('Web address call failed: ' + e.message));
+      }
+    }
+  }
+  beginRec(why) { if (this.rec.begin(why, this.jpeg)) { this.recLastMo = Date.now(); this.log('Recording started (' + why + ')'); } }
+  recording(now) {
+    const R = this.cfg.rec;
+    if (R.mode === 'none') { if (this.rec.active) this.rec.end(); return; }
+    if (!this.rec.active && !this.calib && (R.mode === 'continuous' || (R.mode === 'motion' && this.motion))) this.beginRec(R.mode);
+    const a = this.rec.active; if (!a) return;
+    if (this.motion) this.recLastMo = now;
+    const dur = (now - a.from) / 1000;
+    if (dur >= R.max || (R.mode !== 'continuous' && dur >= R.min && now - this.recLastMo >= R.inactivity * 1000)) this.rec.end();
+  }
+  clipSaved(clip) { this.hub.addClip(clip); this.log(`Saved a ${Math.floor(clip.dur / 60)}:${String(clip.dur % 60).padStart(2, '0')} recording`); }
+
+  // Apply new settings; restart only the parts that need it.
+  apply(next) {
+    const prev = this.cfg; this.cfg = next;
+    const feed = ['active', 'detectUrl', 'fps'].some(k => prev[k] !== next[k]);
+    const recChange = prev.recordUrl !== next.recordUrl || prev.active !== next.active || prev.rec.mode !== next.rec.mode || prev.rec.audio !== next.rec.audio;
+    this.maskInfo = buildMask(next.motion.zones);
+    if (prev.motion.detector !== next.motion.detector || prev.motion.suppress !== next.motion.suppress) this.det = {};
+    if (feed) { this.stop(); this.reset(); this.start(); }
+    if (recChange) this.rec.restart();
+  }
+  snapshot(withDiff) {
+    return { id: this.cfg.id, status: this.status, fps: +this.fps.toFixed(1), level: Math.round(this.level), inRange: this.inRange,
+      motion: this.motion, calib: this.calib && this.status === 'live',
+      calibLeft: Math.max(0, Math.ceil(this.cfg.rec.calib - (Date.now() - (this.startedAt || 0)) / 1000)),
+      rec: this.rec.recording(), diff: withDiff && this.diff ? packDiff(this.diff, this.maskInfo.mask) : undefined };
+  }
+  close() { this.closed = true; clearInterval(this.timer); this.stop(); this.rec.close(); }
+}

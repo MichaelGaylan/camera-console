@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Camera Console</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+/* VOICE: a classic desktop control panel: plain labels, numbers you can trust.
+   IDEA: the Windows-forms camera software it replaces: grey surface of feeds, tabbed settings dialog.
+   PICTURE: the live camera wall itself; in the editor, the camera frame with drawn zones and a motion meter.
+   COLOUR and TYPE: Windows light grey, white tab pages, blue selection, green motion, red recording; Segoe UI.
+   LAYOUT: feeds left on a grey surface, recordings panel right; the dialog stacks on a phone. */
+:root{color-scheme:light;--bg:#f0f0f0;--line:#adadad;--ink:#000;--mute:#555;--go:#1f9d3a;--rec:#e81123;--hi:#0078d7;--warn:#c47e00;--surf:#8f8f8f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Segoe UI",Tahoma,Arial,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;min-height:28px;border-radius:3px;border:1px solid #adadad;background:linear-gradient(#fdfdfd,#e4e4e4);padding:3px 12px}
+button:hover{border-color:var(--hi);background:#e5f1fb}button:active{background:#cce4f7}button.pri{border:2px solid var(--hi)}
+button:disabled{color:#8a8a8a;background:#f4f4f4;border-color:#cfcfcf;cursor:default}
+button.lnk{border:0;background:none;color:#0066cc;text-decoration:underline;padding:3px 6px}
+:focus-visible{outline:1px dotted #000;outline-offset:1px}
+input[type=text],input[type=number],input[type=url],select{background:#fff;border:1px solid #7a7a7a;border-radius:0;padding:3px 5px;min-height:26px;width:100%}
+.mute{color:var(--mute)}.small{font-size:13px}
+[hidden]{display:none!important}
+@media(max-width:600px){button{min-height:40px}input[type=text],input[type=number],input[type=url],select{font-size:16px;min-height:36px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:5px 10px;border-bottom:1px solid #c5c5c5;background:linear-gradient(#fff,#e7ecf3);position:sticky;top:0;z-index:5;min-height:41px}
+.brand{font-weight:600;font-size:15px;display:flex;align-items:center;gap:7px;padding-right:12px;border-right:1px solid #c8c8c8}
+.brand i{width:10px;height:10px;border-radius:50%;background:var(--go)}
+nav{display:flex;gap:2px;flex-wrap:wrap}
+nav button{background:none;border-color:transparent}nav button[aria-current=true]{background:#cce4f7;border-color:#99c9ef}
+.stat{margin-left:auto;display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--mute)}
+.stat b{color:#000;font-weight:600}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--rec);margin-right:4px;vertical-align:0}
+.live{display:grid;grid-template-columns:minmax(0,1fr) 320px;min-height:calc(100vh - 41px)}
+.wall{padding:8px;background:var(--surf)}
+.note{font-size:13px;color:#fff;margin:0 0 8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px}
+.tile{position:relative;background:#000;border:1px solid #333;border-radius:0;overflow:hidden;cursor:pointer;padding:0;min-height:0;text-align:left}
+.tile:hover{background:#000;border-color:#fff}
+.tile canvas{display:block;width:100%;aspect-ratio:16/9}
+.tile .bar{display:flex;align-items:center;gap:6px;padding:2px 6px;background:#3a3a3a;color:#fff;font-size:12px}
+.tile .nm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tile .fps{color:#c8c8c8}
+.tile .lv{width:48px;height:5px;background:#222;overflow:hidden}.tile .lv span{display:block;height:100%;background:var(--go);width:0}
+.tile .badge{position:absolute;top:6px;right:6px;font-size:11px;font-weight:600;padding:1px 6px;border-radius:2px;background:#000b;color:#fff}
+.tile .badge:empty{display:none}.tile .badge.r{background:var(--rec)}
+.tile.flash{animation:fl .5s 4 alternate}@keyframes fl{to{border-color:var(--rec);box-shadow:0 0 0 2px var(--rec)}}
+.tile.off canvas{opacity:.25}
+.rail{border-left:1px solid #a0a0a0;background:#fff;display:flex;flex-direction:column;max-height:calc(100vh - 41px);position:sticky;top:41px}
+.rail h2{font-size:14px;font-weight:600;margin:0;padding:5px 8px;display:flex;align-items:center;gap:8px;border-bottom:1px solid #d0d0d0;background:linear-gradient(#fff,#ececec)}
+.rail h2 select{margin-left:auto;width:auto;font-size:13px;min-height:24px;padding:1px 4px}
+.clips{overflow:auto;padding:6px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;flex:1;align-content:start}
+.clip{padding:0;border-radius:0;border:1px solid #c8c8c8;overflow:hidden;background:#fff;text-align:left;min-height:0}
+.clip:hover{background:#fff;border-color:var(--hi)}
+.clip img,.clip .ph{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#222}
+.clip div{font-size:12px;padding:2px 4px;color:#333}.clip div b{color:#000;font-weight:600}
+.clip.now div{color:#fff;background:var(--rec)}
+.empty{grid-column:1/-1;color:var(--mute);font-size:13px;padding:6px 2px}
+.log{border-top:1px solid #a0a0a0;max-height:34%;overflow:auto;font-size:12px}
+.log h2{position:sticky;top:0}.log #logList{padding:2px 8px 8px}.log p{margin:3px 0;color:#333}.log p b{color:#000;font-weight:600}
+@media(max-width:900px){.live{grid-template-columns:1fr}.rail{position:static;max-height:none;border-left:0;border-top:1px solid #a0a0a0}.clips{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));max-height:420px}}
+.page{max-width:820px;margin:16px auto;padding:clamp(18px,3vw,32px);background:#fff;border:1px solid #c5c5c5}
+.page h1{font-size:clamp(24px,4vw,30px);line-height:1.1;margin:0 0 10px;font-weight:600;text-wrap:balance}
+.page h2{font-size:17px;font-weight:600;margin:26px 0 6px;padding-bottom:4px;border-bottom:1px solid #e2e2e2}.page p,.page li{color:#222;max-width:68ch;font-size:15px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 18px;margin:14px 0}.kv dt{color:var(--mute)}.kv dd{margin:0}
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px;margin:12px 0}
+.flow div{background:#f7f7f7;border:1px solid #d0d0d0;padding:10px;font-size:13px}.flow b{display:block;font-size:14px}
+.ov{position:fixed;inset:0;background:#0005;z-index:20;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:max(2vh,8px) 8px}
+.sheet{background:var(--bg);border:1px solid #6d6d6d;width:min(1180px,100%);margin:auto 0;box-shadow:0 10px 30px #0005}
+.sh-head{display:flex;align-items:center;gap:8px;padding:0 0 0 10px;background:#fff;border-bottom:1px solid #e0e0e0;min-height:32px}
+.sh-head h2{margin:0;font-size:13px;font-weight:400;flex:1}
+.sh-head .x{border:0;border-radius:0;background:none;width:46px;min-height:32px;font-size:15px}.sh-head .x:hover{background:var(--rec);color:#fff}
+.ed{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:10px;padding:10px}
+.gb{border:1px solid #d5dfe5;padding:14px 10px 10px;position:relative;margin-top:8px}
+.gb::before{content:attr(data-legend);position:absolute;top:-10px;left:8px;background:var(--bg);padding:0 4px;font-size:13px}
+.pvbox{position:relative;background:#000;border:1px solid #888;overflow:hidden;touch-action:none}
+.pvbox canvas{display:block;width:100%;aspect-ratio:16/9;cursor:crosshair}
+.meter{margin:10px 0 4px;position:relative;height:16px;background:#fff;border:1px solid #aaa;overflow:hidden}
+.meter .band{position:absolute;top:0;bottom:0;background:#1f9d3a2e;border-left:2px solid var(--go);border-right:2px solid var(--go)}
+.meter .val{position:absolute;top:0;bottom:0;left:0;background:#9ec3e6}
+.meter .nd{position:absolute;top:0;bottom:0;width:2px;background:#000}
+.mtxt{font-size:13px;min-height:38px}.mtxt b{font-weight:600}
+.sims{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.sims button,.zrow button{font-size:13px}
+.zrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px;font-size:13px}
+.tabs{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:0;padding:8px 0 0;border-bottom:1px solid #adadad}
+.tabs button{border:1px solid #adadad;border-bottom:0;border-radius:0;background:#f0f0f0;min-height:24px;padding:2px 9px;margin-right:-1px;font-size:13px;white-space:nowrap;flex:none}
+.tabs button:hover{background:#e5f1fb}.tabs button[aria-selected=true]{background:#fff;position:relative;top:1px;padding-bottom:3px;z-index:1}
+.tabs button.later{color:#8a8a8a;background:#f0f0f0}
+.pane{background:#fff;border:1px solid #adadad;border-top:0;padding:12px;display:grid;gap:10px;align-content:start}
+.pane::before{content:attr(data-legend);font-weight:600;padding-bottom:4px;border-bottom:1px solid #e3e3e3}
+.f{display:grid;grid-template-columns:140px minmax(0,1fr);gap:6px 10px;align-items:center}
+.f>label,.f>.lb{font-size:14px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.chk{display:flex;align-items:center;gap:6px;min-height:26px}.chk input{width:15px;height:15px}
+.rad{display:flex;flex-wrap:wrap;gap:4px 16px}.rad label{display:flex;align-items:center;gap:5px;min-height:26px;cursor:pointer}
+.hint{font-size:12px;color:var(--mute);margin:-4px 0 0 150px}
+.dual{position:relative;height:26px}
+.dual input{position:absolute;inset:0;width:100%;pointer-events:none;appearance:none;-webkit-appearance:none;background:none;margin:0}
+.dual input::-webkit-slider-thumb{pointer-events:auto;-webkit-appearance:none;width:11px;height:20px;border-radius:2px;background:linear-gradient(#fdfdfd,#d9d9d9);border:1px solid #777}
+.dual input::-moz-range-thumb{pointer-events:auto;width:9px;height:18px;border-radius:2px;background:#e8e8e8;border:1px solid #777}
+.dual .tr{position:absolute;left:0;right:0;top:11px;height:4px;background:#e3e3e3;border:1px solid #bbb}.dual .tr span{position:absolute;top:0;bottom:0;background:var(--go)}
+input[type=range]{accent-color:var(--hi);width:100%}
+.acts{border:1px solid #828790;background:#fff;min-height:90px}
+.act{display:flex;align-items:center;gap:8px;padding:3px 6px;font-size:13px}.act:nth-child(odd){background:#f5f5f5}
+.act span{flex:1}.act button{min-height:24px;padding:1px 8px;font-size:12px}
+.addr{display:grid;grid-template-columns:120px 1fr auto;gap:6px}
+.sh-foot{display:flex;gap:6px;justify-content:flex-end;align-items:center;padding:8px 10px;border-top:1px solid #dcdcdc;flex-wrap:wrap}
+.sh-foot>.mute{margin-right:auto;font-size:12px}
+.sh-foot .wide{min-width:76px}
+@media(max-width:900px){.ed{grid-template-columns:1fr}}
+@media(max-width:520px){.f{grid-template-columns:1fr}.hint{margin-left:0}.addr{grid-template-columns:1fr 1fr}.addr button{grid-column:1/-1}.tabs button{min-height:36px}}
+.mini{width:min(560px,100%)}.mini .body{padding:12px;display:grid;gap:8px}
+.cks{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:0 10px}
+#pb{display:block;width:100%;aspect-ratio:16/9;background:#000}
+.toasts{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);display:grid;gap:6px;z-index:30;width:min(400px,92vw)}
+.toast{background:#fff;border:1px solid #888;border-left:4px solid var(--rec);border-radius:2px;padding:8px 12px;font-size:14px;box-shadow:0 4px 14px #0004}
+.login{max-width:380px;margin:12vh auto;background:#fff;border:1px solid #c5c5c5;padding:22px;display:grid;gap:10px}
+.login h1{font-size:22px;margin:0;font-weight:600}.login .err{color:var(--rec);min-height:20px;font-size:13px}
+.tile img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#111}
+.tile .st{position:absolute;inset:0 0 auto 0;aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;color:#ddd;font-size:13px;text-align:center;padding:10px}
+.pvbox img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#111}
+.pvbox canvas{position:absolute;inset:0;width:100%;height:100%}
+.warnrow{font-size:13px;color:var(--rec)}
+.wall .empty-wall{background:#fff;border:1px solid #666;padding:20px;max-width:520px}
+video{display:block;width:100%;background:#000;max-height:70vh}
+.del{color:var(--rec)}
+code{background:#f3f3f3;padding:0 3px;overflow-wrap:anywhere;font-size:13px}
+</style>
+</head>
+<body>
+
+<div id="auth" class="login" hidden>
+  <h1 id="authTitle">Sign in</h1>
+  <p class="mute small" id="authText" style="margin:0"></p>
+  <form id="authForm" style="display:grid;gap:8px">
+    <input type="password" id="pw" autocomplete="current-password" placeholder="Password" aria-label="Password">
+    <input type="password" id="pw2" autocomplete="new-password" placeholder="Type it again" aria-label="Repeat password" hidden>
+    <button class="pri" type="submit" id="authBtn">Sign in</button>
+    <div class="err" id="authErr" role="alert"></div>
+  </form>
+</div>
+
+<div id="app" hidden>
+<header class="top">
+  <div class="brand"><i></i><span id="appName">Camera Console</span></div>
+  <nav aria-label="Sections">
+    <button id="addBtn">Add camera</button>
+    <button data-view="live" aria-current="true">Live</button>
+    <button id="setBtn">Settings</button>
+    <button data-view="about">About</button>
+    <button data-view="info">Info</button>
+    <button id="outBtn">Sign out</button>
+  </nav>
+  <div class="stat" id="stat"></div>
+</header>
+
+<main id="v-live" class="live">
+  <section class="wall" aria-label="Live cameras">
+    <p class="note" id="conn">Tap a camera to open its settings.</p>
+    <div class="grid" id="grid"></div>
+  </section>
+  <aside class="rail" aria-label="Recordings and events">
+    <h2>Recordings <select id="clipCam" aria-label="Filter recordings by camera"></select></h2>
+    <div class="clips" id="clips"></div>
+    <div class="log"><h2>Events</h2><div id="logList"></div></div>
+  </aside>
+</main>
+
+<section id="v-about" class="page" hidden>
+  <h1>About this console</h1>
+  <p>Home camera software that replaces iSpy. It watches your cameras, reconnects by itself when a feed freezes, detects motion only inside the zones you draw, sends alerts, and records clips that include the moments before the motion. Open it from any browser on your home network, including your iPhone.</p>
+  <dl class="kv">
+    <dt>App</dt><dd id="abName"></dd><dt>Version</dt><dd id="abVer"></dd><dt>Build</dt><dd id="abBuild"></dd><dt>Credit</dt><dd id="abCredit"></dd>
+  </dl>
+  <h2>What's new</h2><ul id="news"></ul>
+</section>
+
+<section id="v-info" class="page" hidden>
+  <h1>How it works</h1>
+  <p>Every camera goes through the same chain. Each setting in the camera window controls one step.</p>
+  <div class="flow">
+    <div><b>1. Connect</b>The console reads the camera's small stream. If no picture arrives for 12 seconds, it reconnects by itself.</div>
+    <div><b>2. Compare</b>Each frame is shrunk and compared with the last one, or with a learned background.</div>
+    <div><b>3. Zones</b>Only changes inside your drawn zones count.</div>
+    <div><b>4. Level</b>The changed share of the zones, times the gain, gives a motion level from 0 to 100.</div>
+    <div><b>5. Decide</b>Motion counts only when the level is inside the trigger range.</div>
+    <div><b>6. Act</b>Alerts run their actions. Recording saves a clip, including the buffer from before.</div>
+  </div>
+  <h2>Camera addresses</h2>
+  <ul>
+    <li><b>Substream</b> (for live view and motion) is the camera's small, low-resolution stream. Using it keeps CPU use low.</li>
+    <li><b>Main stream</b> (for recording) is the full-quality stream. It's saved exactly as the camera sends it, with no re-encoding. If you leave it empty, the substream is recorded.</li>
+    <li>Addresses usually look like <code>rtsp://user:password@192.168.1.50:554/...</code>. The ending depends on the brand. Look up your model at ispyconnect.com/cameras, which lists stream addresses for most brands.</li>
+  </ul>
+  <h2>Motion detection</h2>
+  <ul>
+    <li><b>Zones:</b> drag on the camera picture to draw a box. With no boxes, the whole picture counts. Tap a box, then <b>Delete selected zone</b>.</li>
+    <li><b>Trigger range:</b> the low end ignores small things like leaves. The high end ignores huge changes like headlights or the lights going off.</li>
+    <li><b>Gain:</b> raise it if a person walking through a zone doesn't reach the low end of the range. Watch the motion meter while someone walks through.</li>
+    <li><b>Check every:</b> how often frames are compared. Lower catches more but uses more CPU.</li>
+  </ul>
+  <h2>Alerts and recording</h2>
+  <ul>
+    <li><b>Alert interval:</b> after one alert, the camera waits this long before alerting again.</li>
+    <li><b>Buffer before:</b> seconds kept from before the trigger. Clips are joined from 5-second pieces, so a clip may start up to 5 seconds earlier.</li>
+    <li><b>Keep after motion</b>, <b>Min</b> and <b>Max</b> control how long each clip runs.</li>
+    <li><b>Calibration delay:</b> motion is ignored this long after a camera connects or reconnects, so reconnects don't cause false alerts.</li>
+    <li><b>Call a web address:</b> sends the alert as JSON to an address you choose, for connecting to other services.</li>
+    <li>Recordings older than the number of days in <b>Settings</b> are deleted automatically.</li>
+  </ul>
+</section>
+
+<div class="ov" id="edOv" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="edTitle">
+    <div class="sh-head"><h2 id="edTitle">Edit Camera</h2><button class="x" id="edClose" aria-label="Close settings">✕</button></div>
+    <div class="ed">
+      <div class="pv gb" data-legend="Detection zones">
+        <div class="pvbox"><img id="pvImg" alt=""><canvas id="pv" width="640" height="360" aria-label="Camera picture. Drag to draw a motion zone."></canvas></div>
+        <div class="meter" aria-hidden="true"><div class="val" id="mVal"></div><div class="band" id="mBand"></div><div class="nd" id="mNd"></div></div>
+        <div class="mtxt" id="mTxt" aria-live="polite"></div>
+        <div class="zrow"><span id="zInfo" class="mute"></span><button id="zDel" hidden>Delete selected zone</button><button id="zClr">Clear all zones</button></div>
+        <p class="small mute" style="margin:8px 0 0">Tip: have someone walk through a zone and watch the meter. Adjust the gain until they land inside the green band.</p>
+      </div>
+      <div>
+        <div class="tabs" role="tablist" id="tabs">
+          <button role="tab" data-tab="camera">Camera</button>
+          <button role="tab" data-tab="motion">Motion detection</button>
+          <button role="tab" data-tab="alerts">Alerts</button>
+          <button role="tab" data-tab="recording">Recording</button>
+        </div>
+        <div class="pane" data-pane="camera" data-legend="Video source">
+          <div class="f"><label for="cName">Name</label><input type="text" id="cName" data-k="name"></div>
+          <div class="f"><span class="lb">Status</span><label class="chk"><input type="checkbox" data-k="active">Camera active</label></div>
+          <div class="f"><label for="cDet">Substream address</label><input type="text" id="cDet" data-k="detectUrl" placeholder="rtsp://user:pass@192.168.1.50:554/stream2" autocapitalize="off" spellcheck="false"></div>
+          <p class="hint">Small stream, used for live view and motion detection.</p>
+          <div class="f"><label for="cRec">Main stream address</label><input type="text" id="cRec" data-k="recordUrl" placeholder="rtsp://user:pass@192.168.1.50:554/stream1" autocapitalize="off" spellcheck="false"></div>
+          <p class="hint">Full-quality stream, used for recordings. Leave empty to record the substream.</p>
+          <div class="f"><label for="cFps">Frame rate (fps)</label><input type="number" id="cFps" min="0.2" max="15" step="0.1" data-k="fps"></div>
+          <p class="hint">For live view and motion only. Recordings keep the camera's own frame rate. 5 is a good start.</p>
+          <div class="f"><span class="lb">Camera status</span><span id="cStatus" class="small"></span></div>
+          <div><button class="del" id="cDel">Delete this camera…</button></div>
+        </div>
+        <div class="pane" data-pane="motion" data-legend="Detector">
+          <div class="f"><label for="mDet">Detector</label><select id="mDet" data-k="motion.detector"><option value="two">Two frames</option><option value="bg">Background model</option><option value="none">Off</option></select></div>
+          <div class="f"><span class="lb">Trigger range</span><div>
+            <div class="dual"><div class="tr"><span id="dTr"></span></div><input type="range" min="0" max="100" data-k="motion.min" aria-label="Trigger range low"><input type="range" min="0" max="100" data-k="motion.max" aria-label="Trigger range high"></div>
+            <div class="pair"><input type="number" min="0" max="100" data-k="motion.min" aria-label="Low"><input type="number" min="0" max="100" data-k="motion.max" aria-label="High"></div></div></div>
+          <div class="f"><label for="mGain">Gain <b id="gainV"></b></label><input type="range" id="mGain" min="1" max="100" step="1" data-k="motion.gain"></div>
+          <div class="f"><label for="mPe">Check every (ms)</label><input type="number" id="mPe" min="100" max="5000" step="50" data-k="motion.processMs"></div>
+          <div class="f"><span class="lb">Noise</span><label class="chk"><input type="checkbox" data-k="motion.suppress">Suppress camera noise</label></div>
+          <div class="f"><label for="mDs">Show</label><select id="mDs" data-k="motion.display"><option value="none">Nothing</option><option value="highlight">Changed pixels</option><option value="grid">Motion grid</option></select></div>
+          <div class="f"><label for="mHold">Hold motion (s)</label><input type="number" id="mHold" min="0" max="60" data-k="motion.hold"></div>
+          <p class="hint">Keeps motion "on" this long after the last movement. 0 turns it off.</p>
+        </div>
+        <div class="pane" data-pane="alerts" data-legend="Alerts">
+          <div class="pair"><label class="chk"><input type="checkbox" data-k="alerts.enabled">Alerts enabled</label><label class="chk"><input type="checkbox" data-k="alerts.notify">Show banners</label></div>
+          <div class="f"><label for="aMode">Alert when</label><select id="aMode" data-k="alerts.mode"><option value="movement">Movement is detected</option><option value="nomotion">No movement for the interval</option></select></div>
+          <div class="f"><label for="aInt">Alert interval (s)</label><input type="number" id="aInt" min="0" max="86400" data-k="alerts.interval"></div>
+          <div class="f"><label for="aMin">Motion must last (s)</label><input type="number" id="aMin" min="0" max="60" step="0.5" data-k="alerts.minDur"></div>
+          <div><div class="lb mute" style="margin-bottom:6px">Actions</div>
+            <div class="acts" id="acts"></div>
+            <div class="addr" style="margin-top:8px">
+              <select id="aWhen" aria-label="When"><option value="alert">On alert</option><option value="end">When alert ends</option></select>
+              <select id="aType" aria-label="Action"><option value="banner">Show a banner</option><option value="chime">Play a chime</option><option value="flash">Flash the camera tile</option><option value="log">Write to event log</option><option value="webhook">Call a web address</option></select>
+              <button id="aAdd">Add</button>
+              <input type="text" id="aParam" placeholder="Web address (https://…)" hidden style="grid-column:1/-1" autocapitalize="off" spellcheck="false">
+            </div>
+            <p class="small mute">Banners, chimes and flashes show on any open console page. Email and phone notifications are planned for later.</p></div>
+        </div>
+        <div class="pane" data-pane="recording" data-legend="Recording mode">
+          <div class="rad" role="radiogroup" aria-label="Recording mode">
+            <label><input type="radio" name="rm" value="none" data-k="rec.mode">No recording</label>
+            <label><input type="radio" name="rm" value="motion" data-k="rec.mode">On motion</label>
+            <label><input type="radio" name="rm" value="alert" data-k="rec.mode">On alert</label>
+            <label><input type="radio" name="rm" value="continuous" data-k="rec.mode">Continuous</label></div>
+          <div class="f"><label>Buffer before (s)</label><input type="number" min="0" max="120" data-k="rec.buffer"></div>
+          <div class="f"><label>Keep after motion (s)</label><input type="number" min="0" max="600" data-k="rec.inactivity"></div>
+          <div class="f"><span class="lb">Clip length (s)</span><div class="pair">
+            <label class="small mute">Min<input type="number" min="0" max="3600" data-k="rec.min"></label>
+            <label class="small mute">Max<input type="number" min="10" max="7200" data-k="rec.max"></label></div></div>
+          <div class="f"><label>Calibration delay (s)</label><input type="number" min="0" max="300" data-k="rec.calib"></div>
+          <div class="f"><span class="lb">Sound</span><label class="chk"><input type="checkbox" data-k="rec.audio">Record the camera's audio</label></div>
+          <p class="hint">Video is copied straight from the camera, never re-encoded, so recording uses very little CPU.</p>
+        </div>
+      </div>
+    </div>
+    <div class="sh-foot"><span class="mute" id="saveState">Changes save as you go.</span><button class="lnk" id="copyBtn">Copy To…</button><button class="wide" id="edBack">Back</button><button class="wide" id="edNext">Next</button><button class="wide pri" id="edDone">Finish</button></div>
+  </div>
+</div>
+
+<div class="ov" id="cpOv" hidden><div class="sheet mini" role="dialog" aria-modal="true" aria-labelledby="cpT">
+  <div class="sh-head"><h2 id="cpT">Copy settings to other cameras</h2></div>
+  <div class="body"><div class="mute small">Copy what:</div>
+    <div class="cks"><label class="chk"><input type="checkbox" id="cpM" checked>Motion settings</label><label class="chk"><input type="checkbox" id="cpZ">Zones</label><label class="chk"><input type="checkbox" id="cpA" checked>Alerts</label><label class="chk"><input type="checkbox" id="cpR" checked>Recording</label></div>
+    <div class="mute small">To these cameras:</div><div class="cks" id="cpList"></div></div>
+  <div class="sh-foot"><button id="cpX">Cancel</button><button class="pri" id="cpGo">Copy</button></div></div></div>
+
+<div class="ov" id="addOv" hidden><div class="sheet mini" role="dialog" aria-modal="true" aria-labelledby="addT">
+  <div class="sh-head"><h2 id="addT">Add camera</h2><button class="x" id="addX" aria-label="Close">✕</button></div>
+  <form class="body" id="addForm">
+    <label>Name<input type="text" id="addName" placeholder="Front Porch" required></label>
+    <label>Substream address<input type="text" id="addDet" placeholder="rtsp://user:pass@192.168.1.50:554/stream2" autocapitalize="off" spellcheck="false"></label>
+    <label>Main stream address (optional)<input type="text" id="addRec" placeholder="rtsp://user:pass@192.168.1.50:554/stream1" autocapitalize="off" spellcheck="false"></label>
+    <p class="small mute" style="margin:0">You can copy the address from iSpy: open the camera's settings there, then the source "…" button. See Info for help with addresses.</p>
+    <div class="sh-foot" style="padding:8px 0 0;border:0"><button type="button" id="addCancel">Cancel</button><button class="pri" type="submit">Add</button></div>
+  </form></div></div>
+
+<div class="ov" id="setOv" hidden><div class="sheet mini" role="dialog" aria-modal="true" aria-labelledby="setT">
+  <div class="sh-head"><h2 id="setT">Settings</h2><button class="x" id="setX" aria-label="Close">✕</button></div>
+  <form class="body" id="setForm">
+    <label>Keep recordings for (days)<input type="number" id="sRet" min="1" max="3650"></label>
+    <label>ffmpeg program<input type="text" id="sFf" autocapitalize="off" spellcheck="false"></label>
+    <p class="small mute" style="margin:0">Leave as <code>ffmpeg</code> if it's installed normally. Otherwise give the full path, like <code>C:\ffmpeg\bin\ffmpeg.exe</code>. Restart the console after changing it.</p>
+    <div class="mute small" style="margin-top:6px">Change password (optional)</div>
+    <input type="password" id="sOld" placeholder="Current password" autocomplete="current-password" aria-label="Current password">
+    <input type="password" id="sNew" placeholder="New password" autocomplete="new-password" aria-label="New password">
+    <div class="warnrow" id="setErr" role="alert"></div>
+    <div class="sh-foot" style="padding:8px 0 0;border:0"><button type="button" id="setCancel">Cancel</button><button class="pri" type="submit">Save</button></div>
+  </form></div></div>
+
+<div class="ov" id="pbOv" hidden><div class="sheet" style="width:min(900px,100%)" role="dialog" aria-modal="true" aria-labelledby="pbT">
+  <div class="sh-head"><h2 id="pbT">Recording</h2><button class="x" id="pbX" aria-label="Close">✕</button></div>
+  <video id="pbV" controls playsinline></video>
+  <div class="sh-foot"><span class="mute" id="pbInfo"></span><button class="del" id="pbDel">Delete recording</button></div></div></div>
+</div>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clock=d=>new Date(d).toLocaleTimeString([], {hour:'numeric',minute:'2-digit',second:'2-digit'});
+const day=d=>new Date(d).toLocaleDateString([], {weekday:'short',month:'short',day:'numeric'});
+const mmss=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const SW=80,SH=45;
+async function api(url,opt={}){
+  const r=await fetch(url,{...opt,headers:{'Content-Type':'application/json'},body:opt.body&&JSON.stringify(opt.body)});
+  if(r.status===401&&!url.includes('/login')&&!url.includes('/setup')){showAuth(false);throw new Error('signed out')}
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('Error '+r.status));return j;
+}
+function toast(txt){const el=document.createElement('div');el.className='toast';el.textContent=txt;$('#toasts').prepend(el);setTimeout(()=>el.remove(),5000);while($('#toasts').children.length>3)$('#toasts').lastChild.remove()}
+
+// ---- Sign in / first-time setup ----
+let setup=false;
+function showAuth(needsSetup){
+  setup=needsSetup;$('#app').hidden=true;$('#auth').hidden=false;stopStream();
+  $('#authTitle').textContent=needsSetup?'Choose a password':'Sign in';
+  $('#authText').textContent=needsSetup?'First time here. Pick a password for this console. You will use it on every device, including your phone.':'Enter the console password.';
+  $('#pw2').hidden=!needsSetup;$('#authBtn').textContent=needsSetup?'Save and start':'Sign in';$('#pw').autocomplete=needsSetup?'new-password':'current-password';$('#pw').focus();
+}
+$('#authForm').onsubmit=async e=>{e.preventDefault();$('#authErr').textContent='';
+  const pw=$('#pw').value;if(setup&&pw!==$('#pw2').value){$('#authErr').textContent='The two passwords don\'t match.';return}
+  try{await api(setup?'/api/setup':'/api/login',{method:'POST',body:{password:pw}});$('#pw').value=$('#pw2').value='';boot()}catch(err){$('#authErr').textContent=err.message}};
+$('#outBtn').onclick=async()=>{await api('/api/logout',{method:'POST'}).catch(()=>{});showAuth(false)};
+
+// ---- State ----
+let cams=[],state={},clips=[],events=[],ed=null,tab='camera',es=null;
+async function boot(){
+  const s=await fetch('/api/session').then(r=>r.json());const b=s.brand;
+  $('#appName').textContent=b.APP_NAME;document.title=b.APP_NAME;$('#abName').textContent=b.APP_NAME;$('#abVer').textContent=b.VERSION;$('#abBuild').textContent=b.BUILD;
+  $('#abCredit').textContent='© '+new Date().getFullYear()+' '+b.CREDIT_NAME;$('#news').innerHTML=b.NEWS.map(n=>`<li><b>${esc(n[0])}</b>: ${esc(n[1])}</li>`).join('');
+  if(!s.signedIn)return showAuth(s.needsSetup);
+  $('#auth').hidden=true;$('#app').hidden=false;
+  [cams,clips,events]=await Promise.all([api('/api/cams'),api('/api/clips'),api('/api/events')]);
+  renderWall();renderClips();renderLog();startStream();
+}
+
+// ---- Live status stream ----
+function startStream(){
+  stopStream();es=new EventSource('/api/stream'+(ed?'?cam='+encodeURIComponent(ed.id):''));
+  es.addEventListener('state',e=>{for(const s of JSON.parse(e.data))state[s.id]=s;$('#conn').textContent='Tap a camera to open its settings.';updateTiles();stats();if(ed)drawPv()});
+  es.addEventListener('log',e=>{events.unshift(JSON.parse(e.data));events.length=Math.min(events.length,200);renderLog()});
+  es.addEventListener('clip',e=>{clips.unshift(JSON.parse(e.data));renderClips()});
+  es.addEventListener('alert',e=>onAlert(JSON.parse(e.data)));
+  es.onerror=()=>{$('#conn').textContent='Lost connection to the console. Retrying…'};
+}
+function stopStream(){if(es){es.close();es=null}}
+let actx=null;
+document.addEventListener('pointerdown',()=>{try{actx=actx||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}},{once:true});
+function chime(){try{if(!actx)return;const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=880;g.gain.setValueAtTime(.15,actx.currentTime);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+.6);o.connect(g).connect(actx.destination);o.start();o.stop(actx.currentTime+.6)}catch(e){}}
+function onAlert(a){
+  if(a.actions.includes('banner')&&a.notify)toast((a.when==='alert'?'Alert: ':'Alert ended: ')+a.name+' · '+a.why);
+  if(a.actions.includes('chime'))chime();
+  if(a.actions.includes('flash')){const t=$(`.tile[data-id="${CSS.escape(a.cam)}"]`);if(t){t.classList.remove('flash');void t.offsetWidth;t.classList.add('flash')}}
+}
+
+// ---- Camera wall: each tile reloads its snapshot as soon as the last one arrives ----
+function pump(img,id,gap){
+  const go=()=>{if(!img.isConnected)return;img.src='/api/cams/'+encodeURIComponent(id)+'/snapshot.jpg?t='+Date.now()};
+  img.onload=()=>setTimeout(go,gap);img.onerror=()=>setTimeout(go,2000);go();
+}
+const STATUS={live:'',connecting:'Connecting…',reconnecting:'Reconnecting…',starting:'Starting…',off:'Camera off','no address':'No stream address yet. Open settings to add one.',error:'ffmpeg problem. See Events.'};
+function renderWall(){
+  $('#grid').innerHTML=cams.length?cams.map(c=>`<button class="tile" data-id="${esc(c.id)}"><img alt=""><span class="st"></span><span class="badge"></span><canvas hidden></canvas><div class="bar"><span class="nm">${esc(c.name)}</span><span class="small fps"></span><span class="lv"><span></span></span></div></button>`).join('')
+    :'<div class="empty-wall"><b>No cameras yet.</b><p>Click <b>Add camera</b> at the top and paste the camera\'s stream address. You can copy it from iSpy.</p></div>';
+  $$('.tile').forEach(t=>{pump(t.querySelector('img'),t.dataset.id,250);t.onclick=()=>openEd(t.dataset.id)});
+  $('#clipCam').innerHTML='<option value="">All cameras</option>'+cams.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+  updateTiles();
+}
+function updateTiles(){
+  for(const t of $$('.tile')){const c=cams.find(x=>x.id===t.dataset.id),s=state[t.dataset.id];if(!c||!s)continue;
+    const msg=STATUS[s.status]??s.status;t.querySelector('.st').textContent=msg;t.querySelector('.st').hidden=!msg;
+    t.classList.toggle('off',s.status!=='live');
+    t.querySelector('.fps').textContent=s.status==='live'?(s.calib?'calibrating':s.fps.toFixed(1)+' fps'):'';
+    t.querySelector('.lv span').style.cssText=`width:${s.level}%;background:${s.inRange?'var(--go)':s.level>c.motion.max?'var(--warn)':'#7d8792'}`;
+    const b=t.querySelector('.badge');if(s.rec){b.className='badge r';b.textContent='REC '+mmss((Date.now()-s.rec.since)/1000)}else{b.className='badge';b.textContent=s.motion?'Motion':''}}
+}
+function stats(){const v=Object.values(state),live=v.filter(s=>s.status==='live').length,rec=v.filter(s=>s.rec).length;
+  $('#stat').innerHTML=`<span><b>${live}</b> of ${cams.length} cameras live</span><span>${rec?'<span class="dot"></span>':''}<b>${rec}</b> recording</span><span><b>${clips.length}</b> clips</span>`}
+
+// ---- Recordings and events ----
+$('#clipCam').onchange=renderClips;
+function renderClips(){
+  const f=$('#clipCam').value,list=clips.filter(k=>!f||k.cam===f).slice(0,300);let lastDay='';
+  $('#clips').innerHTML=list.map((k,i)=>{const d=day(k.start),hd=d!==lastDay?`<div class="empty" style="padding:4px 0 0;font-weight:600;color:#000">${esc(d)}</div>`:'';lastDay=d;
+    return hd+`<button class="clip" data-c="${esc(k.id)}">${k.thumb?`<img alt="" loading="lazy" src="/media/clips/${esc(k.thumb)}">`:'<span class="ph"></span>'}<div><b>${clock(k.start)}</b> (${mmss(k.dur)}) · ${esc(k.name)}</div></button>`}).join('')
+    ||'<p class="empty">No recordings yet. Clips appear here when motion or an alert starts recording.</p>';
+}
+$('#clips').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b)openPb(clips.find(k=>k.id===b.dataset.c))});
+function renderLog(){$('#logList').innerHTML=events.slice(0,80).map(l=>`<p>${clock(l.t)} <b>${esc(l.name)}</b> ${esc(l.text)}</p>`).join('')||'<p>No events yet.</p>'}
+
+// ---- Camera editor ----
+const getP=(o,k)=>k.split('.').reduce((a,b)=>a[b],o);
+const setP=(o,k,v)=>{const p=k.split('.'),l=p.pop();p.reduce((a,b)=>a[b],o)[l]=v};
+let zSel=-1,drag=null,saveT=null;
+function openEd(id){const c=cams.find(x=>x.id===id);if(!c)return;ed=JSON.parse(JSON.stringify(c));zSel=-1;fill();showTab(tab);$('#edOv').hidden=false;startStream();pump($('#pvImg'),id,150);$('#edClose').focus()}
+async function closeEd(){await flush();ed=null;$('#pvImg').onload=null;$('#edOv').hidden=true;renderWall();startStream()}
+function fill(){
+  $('#edTitle').textContent='Edit Camera ('+ed.name+')';
+  $$('#edOv [data-k]').forEach(el=>{const v=getP(ed,el.dataset.k);if(el.type==='checkbox')el.checked=!!v;else if(el.type==='radio')el.checked=el.value===v;else el.value=v??''});
+  syncDual();renderActs();zoneInfo();
+}
+function syncDual(){$('#dTr').style.cssText=`left:${ed.motion.min}%;right:${100-ed.motion.max}%`;$('#gainV').textContent=ed.motion.gain}
+function queueSave(){$('#saveState').textContent='Saving…';clearTimeout(saveT);saveT=setTimeout(flush,600)}
+async function flush(){if(!saveT||!ed)return;clearTimeout(saveT);saveT=null;
+  try{const saved=await api('/api/cams/'+encodeURIComponent(ed.id),{method:'PUT',body:ed});const i=cams.findIndex(c=>c.id===saved.id);if(i>=0)cams[i]=saved;$('#saveState').textContent='Saved.'}
+  catch(e){$('#saveState').textContent='Could not save: '+e.message}}
+$('#edOv').addEventListener('input',e=>{
+  const el=e.target,k=el.dataset&&el.dataset.k;if(!k||!ed)return;
+  let v=el.type==='checkbox'?el.checked:(el.type==='number'||el.type==='range')?parseFloat(el.value):el.value;
+  if(typeof v==='number'&&isNaN(v))return;if(el.type==='radio'&&!el.checked)return;
+  if(k==='motion.min')v=Math.min(v,ed.motion.max);if(k==='motion.max')v=Math.max(v,ed.motion.min);
+  setP(ed,k,v);$$(`#edOv [data-k="${k}"]`).forEach(o=>{if(o!==el&&o.type!=='radio')o.value=v});
+  if(k==='name')$('#edTitle').textContent='Edit Camera ('+v+')';syncDual();queueSave();
+});
+const ORDER=['camera','motion','alerts','recording'];
+function showTab(t){tab=t;$$('#tabs [data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));$$('.pane').forEach(p=>p.hidden=p.dataset.pane!==t);const i=ORDER.indexOf(t);$('#edBack').disabled=i<=0;$('#edNext').disabled=i>=3}
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)showTab(b.dataset.tab)});
+$('#edBack').onclick=()=>showTab(ORDER[Math.max(0,ORDER.indexOf(tab)-1)]);$('#edNext').onclick=()=>showTab(ORDER[Math.min(3,ORDER.indexOf(tab)+1)]);
+$('#edClose').onclick=closeEd;$('#edDone').onclick=closeEd;
+$('#cDel').onclick=()=>{const b=$('#cDel');if(b.dataset.sure){api('/api/cams/'+encodeURIComponent(ed.id),{method:'DELETE'}).then(()=>{cams=cams.filter(c=>c.id!==ed.id);saveT=null;b.textContent='Delete this camera…';delete b.dataset.sure;closeEd();toast('Camera deleted')})}
+  else{b.dataset.sure=1;b.textContent='Click again to delete. Its recordings stay.';setTimeout(()=>{delete b.dataset.sure;b.textContent='Delete this camera…'},4000)}};
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;for(const id of ['#pbOv','#cpOv','#addOv','#setOv'])if(!$(id).hidden){if(id==='#pbOv')closePb();else $(id).hidden=true;return}if(ed)closeEd()});
+
+const pv=$('#pv'),px=pv.getContext('2d');
+function drawPv(){
+  if(!ed)return;const s=state[ed.id]||{level:0},M=ed.motion;px.clearRect(0,0,640,360);
+  if(s.diff&&M.display!=='none'){const bits=Uint8Array.from(atob(s.diff),ch=>ch.charCodeAt(0)),on=i=>bits[i>>3]>>(i&7)&1;
+    if(M.display==='highlight'){px.fillStyle='#ff3b3bb0';for(let i=0;i<SW*SH;i++)if(on(i))px.fillRect((i%SW)*8,Math.floor(i/SW)*8,8,8)}
+    else{px.strokeStyle='#ffffff33';for(let a=0;a<16;a++)for(let b=0;b<9;b++){let n=0;for(let y=b*5;y<b*5+5;y++)for(let x=a*5;x<a*5+5;x++)n+=on(y*SW+x);if(n>2){px.fillStyle=`rgba(255,59,59,${Math.min(.7,n/18)})`;px.fillRect(a*40,b*40,40,40)}px.strokeRect(a*40,b*40,40,40)}}}
+  const zs=drag?M.zones.concat([drag.r]):M.zones;
+  zs.forEach((z,i)=>{px.fillStyle=i===zSel?'#6cb8ff40':'#ffffff38';px.strokeStyle=i===zSel?'#6cb8ff':'#ffffffcc';px.lineWidth=2;px.fillRect(z.x*640,z.y*360,z.w*640,z.h*360);px.strokeRect(z.x*640,z.y*360,z.w*640,z.h*360)});
+  if(!M.zones.length&&!drag){px.fillStyle='#000a';px.fillRect(8,326,300,26);px.fillStyle='#fff';px.font='600 14px "Segoe UI",Tahoma,sans-serif';px.fillText('No zones: the whole picture counts',16,344)}
+  $('#mBand').style.cssText=`left:${M.min}%;width:${M.max-M.min}%`;$('#mVal').style.width=s.level+'%';$('#mNd').style.left=`calc(${s.level}% - 1px)`;
+  const L=s.level;let msg;
+  if(s.status&&s.status!=='live')msg=esc(STATUS[s.status]||s.status);
+  else if(s.calib)msg=`<b>Calibrating</b> for ${s.calibLeft} more seconds after connecting. Motion is ignored until then.`;
+  else if(M.detector==='none')msg='Motion detection is off.';
+  else if(s.inRange)msg=`Motion level <b>${L}</b>: inside the ${M.min}–${M.max} range, so this <b>counts as motion</b>.`;
+  else if(L>M.max)msg=`Motion level <b>${L}</b>: above ${M.max}, ignored. Big jumps like this are usually light changes or the camera shaking.`;
+  else msg=`Motion level <b>${L}</b>: below ${M.min}, too small to count.`;
+  if(s.rec)msg+=` <span style="color:var(--rec)">● Recording ${mmss((Date.now()-s.rec.since)/1000)}</span>`;
+  if($('#mTxt').dataset.m!==msg){$('#mTxt').innerHTML=msg;$('#mTxt').dataset.m=msg}
+  $('#cStatus').textContent=s.status==='live'?`Live, ${s.fps} fps`:(STATUS[s.status]||s.status||'');
+}
+function pos(e){const r=pv.getBoundingClientRect();return{u:Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)),v:Math.min(1,Math.max(0,(e.clientY-r.top)/r.height))}}
+pv.addEventListener('pointerdown',e=>{const p=pos(e),z=ed.motion.zones;drag={a:p,r:{x:p.u,y:p.v,w:0,h:0},hit:z.findIndex(r=>p.u>=r.x&&p.u<=r.x+r.w&&p.v>=r.y&&p.v<=r.y+r.h)};pv.setPointerCapture(e.pointerId)});
+pv.addEventListener('pointermove',e=>{if(!drag)return;const p=pos(e);drag.r={x:Math.min(p.u,drag.a.u),y:Math.min(p.v,drag.a.v),w:Math.abs(p.u-drag.a.u),h:Math.abs(p.v-drag.a.v)};drawPv()});
+pv.addEventListener('pointerup',()=>{if(!drag)return;const r=drag.r;if(r.w>.02&&r.h>.02){ed.motion.zones.push(r);zSel=ed.motion.zones.length-1;queueSave()}else zSel=drag.hit;drag=null;zoneInfo();drawPv()});
+pv.addEventListener('pointercancel',()=>{drag=null});
+function zoneInfo(){const n=ed.motion.zones.length;$('#zInfo').textContent=n?`${n} zone${n>1?'s':''}. Drag to add, tap one to select.`:'Drag on the picture to draw a zone.';$('#zDel').hidden=zSel<0}
+$('#zDel').onclick=()=>{if(zSel>=0){ed.motion.zones.splice(zSel,1);zSel=-1;queueSave();zoneInfo();drawPv()}};
+$('#zClr').onclick=()=>{ed.motion.zones=[];zSel=-1;queueSave();zoneInfo();drawPv()};
+
+const ACTS={banner:'Show a banner',chime:'Play a chime',flash:'Flash the camera tile',log:'Write to event log',webhook:'Call a web address'};
+function renderActs(){const A=ed.alerts.actions;
+  $('#acts').innerHTML=A.length?A.map((a,i)=>`<div class="act"><span>${a.when==='alert'?'On alert':'When alert ends'}: ${esc(ACTS[a.type]||a.type)}${a.p?' · '+esc(a.p):''}</span><button data-rm="${i}" aria-label="Remove action">Remove</button></div>`).join(''):'<p class="mute small" style="margin:6px">No actions. Alerts still count, but nothing happens.</p>'}
+$('#acts').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(b){ed.alerts.actions.splice(+b.dataset.rm,1);queueSave();renderActs()}});
+$('#aType').onchange=()=>{$('#aParam').hidden=$('#aType').value!=='webhook'};
+$('#aAdd').onclick=()=>{const a={when:$('#aWhen').value,type:$('#aType').value};if(a.type==='webhook'){const p=$('#aParam').value.trim();if(!/^https?:\/\//.test(p)){$('#aParam').focus();toast('Enter a web address starting with http:// or https://');return}a.p=p}
+  ed.alerts.actions.push(a);$('#aParam').value='';queueSave();renderActs()};
+
+// ---- Copy To ----
+$('#copyBtn').onclick=()=>{$('#cpList').innerHTML=cams.filter(c=>c.id!==ed.id).map(c=>`<label class="chk"><input type="checkbox" value="${esc(c.id)}">${esc(c.name)}</label>`).join('')||'<span class="mute small">No other cameras yet.</span>';$('#cpOv').hidden=false};
+$('#cpX').onclick=()=>$('#cpOv').hidden=true;
+$('#cpGo').onclick=async()=>{await flush();const to=$$('#cpList input:checked').map(i=>i.value);
+  try{await api('/api/cams/'+encodeURIComponent(ed.id)+'/copy',{method:'POST',body:{to,parts:{motion:$('#cpM').checked,zones:$('#cpZ').checked,alerts:$('#cpA').checked,rec:$('#cpR').checked}}});cams=await api('/api/cams');toast(`Copied to ${to.length} camera${to.length===1?'':'s'}`)}catch(e){toast(e.message)}
+  $('#cpOv').hidden=true};
+
+// ---- Add camera, settings ----
+$('#addBtn').onclick=()=>{$('#addForm').reset();$('#addOv').hidden=false;$('#addName').focus()};
+$('#addX').onclick=$('#addCancel').onclick=()=>$('#addOv').hidden=true;
+$('#addForm').onsubmit=async e=>{e.preventDefault();
+  try{const c=await api('/api/cams',{method:'POST',body:{name:$('#addName').value.trim(),detectUrl:$('#addDet').value.trim(),recordUrl:$('#addRec').value.trim()}});
+    cams.push(c);$('#addOv').hidden=true;renderWall();tab='motion';openEd(c.id)}catch(err){toast(err.message)}};
+$('#setBtn').onclick=async()=>{const s=await api('/api/settings');$('#sRet').value=s.retentionDays;$('#sFf').value=s.ffmpeg;$('#sOld').value=$('#sNew').value='';$('#setErr').textContent='';$('#setOv').hidden=false};
+$('#setX').onclick=$('#setCancel').onclick=()=>$('#setOv').hidden=true;
+$('#setForm').onsubmit=async e=>{e.preventDefault();
+  try{await api('/api/settings',{method:'PUT',body:{retentionDays:+$('#sRet').value,ffmpeg:$('#sFf').value,oldPassword:$('#sOld').value,newPassword:$('#sNew').value}});$('#setOv').hidden=true;toast('Settings saved')}
+  catch(err){$('#setErr').textContent=err.message}};
+
+// ---- Playback ----
+let pbClip=null;
+function openPb(k){if(!k)return;pbClip=k;$('#pbT').textContent=k.name+' · '+day(k.start)+' '+clock(k.start);$('#pbV').src='/media/clips/'+k.file;
+  $('#pbInfo').textContent=`${mmss(k.dur)} long, started by ${k.why}. About ${k.pre} seconds are from before the trigger.`;$('#pbOv').hidden=false;$('#pbV').play().catch(()=>{})}
+function closePb(){$('#pbV').pause();$('#pbV').removeAttribute('src');$('#pbV').load();$('#pbOv').hidden=true;pbClip=null}
+$('#pbX').onclick=closePb;
+$('#pbDel').onclick=async()=>{if(!pbClip)return;const b=$('#pbDel');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Click again to delete';setTimeout(()=>{delete b.dataset.sure;b.textContent='Delete recording'},4000);return}
+  delete b.dataset.sure;b.textContent='Delete recording';const id=pbClip.id;closePb();await api('/api/clips/'+encodeURIComponent(id),{method:'DELETE'}).catch(e=>toast(e.message));clips=clips.filter(c=>c.id!==id);renderClips()};
+
+// ---- Views ----
+function view(v){$$('nav [data-view]').forEach(b=>b.setAttribute('aria-current',b.dataset.view===v));$('#v-live').hidden=v!=='live';$('#v-about').hidden=v!=='about';$('#v-info').hidden=v!=='info';window.scrollTo(0,0)}
+$$('nav [data-view]').forEach(b=>b.onclick=()=>view(b.dataset.view));
+boot().catch(e=>{document.body.insertAdjacentHTML('afterbegin',`<p class="warnrow" style="padding:10px">Could not reach the console: ${esc(e.message)}</p>`)});
+}
+</script>
+</body>
+</html>

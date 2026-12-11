@@ -1,0 +1,67 @@
+// Settings, event log and clip list, kept as plain files in the data folder.
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+
+export const DATA = path.resolve(process.env.CC_DATA || path.join(process.cwd(), 'data'));
+fs.mkdirSync(DATA, { recursive: true });
+const CONFIG = path.join(DATA, 'config.json');
+const CLIPS = path.join(DATA, 'clips.json');
+const EVENTS = path.join(DATA, 'events.jsonl');
+
+export function cameraDefaults(name = 'New camera') {
+  return {
+    id: 'cam-' + crypto.randomBytes(4).toString('hex'),
+    name, active: true, detectUrl: '', recordUrl: '', fps: 5,
+    motion: { detector: 'two', min: 10, max: 45, gain: 37, processMs: 750, suppress: true, display: 'none', hold: 0,
+      zones: [{ x: 0.03, y: 0.5, w: 0.94, h: 0.4 }] },
+    alerts: { enabled: true, notify: true, mode: 'movement', interval: 180, minDur: 0,
+      actions: [{ when: 'alert', type: 'banner' }, { when: 'alert', type: 'flash' }, { when: 'alert', type: 'log' }] },
+    rec: { mode: 'alert', buffer: 20, inactivity: 15, min: 45, max: 900, calib: 20, audio: true },
+  };
+}
+
+// Fill in any settings a camera is missing (for files saved by older versions).
+function withDefaults(c) {
+  const d = cameraDefaults(c.name);
+  return { ...d, ...c, motion: { ...d.motion, ...c.motion }, alerts: { ...d.alerts, ...c.alerts }, rec: { ...d.rec, ...c.rec } };
+}
+
+const read = (f, fallback) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return fallback; } };
+function writeSafe(f, obj) { const tmp = f + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(obj, null, 2)); fs.renameSync(tmp, f); }
+
+const cfg = read(CONFIG, {});
+export const config = {
+  port: cfg.port || 8080,
+  ffmpeg: cfg.ffmpeg || process.env.FFMPEG || 'ffmpeg',
+  retentionDays: cfg.retentionDays ?? 14,
+  password: cfg.password || null, // { salt, hash } — never the plain password
+  cams: (cfg.cams || []).map(withDefaults),
+};
+export const saveConfig = () => writeSafe(CONFIG, config);
+
+export const clips = read(CLIPS, []);
+export const saveClips = () => writeSafe(CLIPS, clips);
+
+const recent = [];
+export function logEvent(camId, camName, text) {
+  const e = { t: Date.now(), cam: camId, name: camName, text };
+  recent.unshift(e); if (recent.length > 300) recent.pop();
+  fs.appendFile(EVENTS, JSON.stringify(e) + '\n', () => {});
+  return e;
+}
+export const recentEvents = () => recent;
+// Load the tail of the event log at start.
+try { fs.readFileSync(EVENTS, 'utf8').trim().split('\n').slice(-300).reverse().forEach(l => { try { recent.push(JSON.parse(l)); } catch {} }); } catch {}
+
+// Passwords are stored as a salted scrypt hash.
+export function setPassword(pw) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  config.password = { salt, hash: crypto.scryptSync(pw, salt, 64).toString('hex') };
+  saveConfig();
+}
+export function checkPassword(pw) {
+  if (!config.password) return false;
+  const h = crypto.scryptSync(String(pw), config.password.salt, 64);
+  return crypto.timingSafeEqual(h, Buffer.from(config.password.hash, 'hex'));
+}

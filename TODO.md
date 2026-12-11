@@ -1,0 +1,31 @@
+# Camera Console — Build list
+
+## 🔴 Needs you
+- [ ] CAM-007 · Pick the app's name ("Camera Console" is a working name) · Docs · S · added 2026-12-11
+- [ ] CAM-014 · Install on the camera PC: follow docs/USER-GUIDE.md sections 1–2 · Infra · S · added 2026-12-11
+- [ ] CAM-015 · Copy each camera's stream address from iSpy (substream + main stream if it has one) · Data · S · added 2026-12-11
+
+## 🔵 Build list
+
+## 🟡 Hold
+- [ ] CAM-012 · Email alerts (needs an email account to send from) · UI · M · added 2026-12-11
+- [ ] CAM-013 · Phone push notifications · UI · M · added 2026-12-11
+
+## 🟣 Done
+### 0.3.0 · build 2026.12.11-3
+- [x] CAM-009 · Real camera service: ffmpeg reader, motion in zones, alerts, auto-reconnect on frozen feeds · Infra · L
+- [x] CAM-010 · Recording without re-encoding: rolling 5-second pieces, pre-record buffer, retention cleanup · Infra · L
+- [x] CAM-011 · Console page on the real server: sign-in, add/delete cameras, live tiles, settings, playback · UI · L
+
+### 0.2.0 · build 2026.12.11-2
+- [x] CAM-008 · Classic desktop look (Windows-forms style, small rounded buttons, Back/Next/Finish) · UI · M
+
+### 0.1.0 · build 2026.12.11-1
+- [x] CAM-001 · Live camera wall with FPS, motion meter and REC badge per camera · UI · M
+- [x] CAM-002 · Motion detection tab: drawn zones, trigger range, gain, detector, check interval, noise, live motion meter · UI · L
+- [x] CAM-003 · Alerts tab: movement / no-movement, interval, minimum duration, actions list · UI · M
+- [x] CAM-004 · Recording tab: modes, pre-record buffer, keep-after-motion, min/max length, calibration delay, encoder · UI · M
+- [x] CAM-005 · Recordings rail with thumbnails, playback, and event log · UI · M
+- [x] CAM-006 · Copy settings to other cameras; About and Info sections · UI · S
+
+## ⚪ Dropped
