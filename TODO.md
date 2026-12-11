@@ -10,6 +10,7 @@
 - [ ] CAM-038 · Tell Claude the model of each camera you want to talk through (Night Owl model numbers are on the label or in the Night Owl app), so we can check two-way audio support · Data · S · added 2026-12-11 — from 0.8.0, Add camera → Brand and model shows Talk support for each brand and Night Owl model
 
 ## 🔵 Build list
+- [ ] CAM-071 · More iSpy buttons in the panel's button box: Record on Detect, Record on Alert, Record Off, Record All, Stop Record, Alerts On, Alerts Off, Snapshot All (Apply Schedule comes with CAM-025) · UI · M · added 2026-12-11
 - [ ] CAM-055 · Connect outside AI servers (CodeProject.AI, Blue Onyx, Plate Recognizer with the customer's own key) · Infra · M · added 2026-12-11
 - [ ] CAM-056 · Home Assistant, MQTT and webhooks for AI events · Infra · M · added 2026-12-11
 - [ ] CAM-057 · AI alert descriptions and text search ("red truck in driveway") with the customer's own local or cloud AI · UI · M · added 2026-12-11
@@ -27,6 +28,8 @@
 ### 0.10.0 · build 2026.12.11-12
 - [x] CAM-067 · Pop-up windows move by the title bar, resize from any edge or corner, maximize (☐ or double-click), and reopen where you left them; phones unchanged · UI · M
 - [x] CAM-068 · H.265 clips played as a black picture in Chrome/Edge: player makes an H.264 viewing copy (recording untouched); new H.265 recordings are tagged hvc1 for Safari/Edge · Bug · M
+- [x] CAM-069 · Recordings panel resizes: drag its inner edge (wider = more clips per row; taller when docked at the bottom), remembered · UI · S
+- [x] CAM-070 · Drag bar above All On / All Off: pull up for more room for the buttons and Events, double-click to reset, remembered · UI · S
 
 ### 0.9.1 · build 2026.12.11-11
 - [x] CAM-063 · Web port off 8080 (iSpy's): default 8765, setup checks it's free and picks another, shows and remembers it; clear error if taken · Bug · M

@@ -157,6 +157,8 @@ The **Recordings** panel holds every saved clip as a picture with its start time
 
 **Where the panel sits.** On a computer, the three small buttons at the top of the panel dock it **left**, at the **bottom** or **right**. **✕** hides it, and the **Recordings** button at the top of the page brings it back. The console remembers your choice on each computer. On an iPhone, the panel slides up from the bottom: tap **Recordings** at the top of the page to open it, and **✕** (or tap the dimmed live view) to close it.
 
+**Make it bigger.** On a computer, drag the panel's inner edge (the one next to the cameras; it turns blue under the mouse). Docked left or right, a wider panel shows more clips in each row, like iSpy. Docked at the bottom, drag its top edge to make it taller. The small striped bar just above **All On / All Off** drags too: pull it up to give the buttons and the **Events** list more room, or down to see more clips. Double-click that bar to put it back to normal. Each size is remembered on that computer.
+
 **Toolbar:**
 
 - **◀ 1 / 3 ▶** pages through the clips, 60 at a time. ◀ goes to newer clips, ▶ to older ones.
