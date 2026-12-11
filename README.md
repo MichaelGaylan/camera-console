@@ -11,7 +11,7 @@ Home camera software for IP cameras, built to replace iSpy. It runs on the camer
 
 ## Install (Windows 11)
 
-Download `CameraConsole-Setup-<version>.exe` from the [latest release](https://github.com/MichaelGaylan/camera-console/releases/latest) and double-click it. It includes Node.js and ffmpeg, runs the console as a Windows service that starts with Windows, adds the firewall rule for Private networks, and keeps `data\` on upgrades. Then open http://localhost:8080. The full walkthrough is in [docs/USER-GUIDE.md](docs/USER-GUIDE.md), also available as a PDF in `docs/`.
+Download `CameraConsole-Setup-<version>.exe` from the [latest release](https://github.com/MichaelGaylan/camera-console/releases/latest) and double-click it. It includes Node.js and ffmpeg, runs the console as a Windows service that starts with Windows, adds the firewall rule for Private networks, and keeps `data\` on upgrades. Then open it from the Start menu (default http://localhost:8765; setup picks another port if that one is taken, and avoids iSpy's 8080). The full walkthrough is in [docs/USER-GUIDE.md](docs/USER-GUIDE.md), also available as a PDF in `docs/`.
 
 For development: `npm.cmd install` (plain `npm` is blocked by PowerShell's script policy), then `npm start` (needs Node.js 20+ and ffmpeg on the PATH), or double-click `start-camera-console.bat`.
 

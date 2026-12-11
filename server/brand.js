@@ -2,9 +2,10 @@
 // The brand is not legally cleared yet: change CREDIT_NAME (and APP_NAME) here only.
 export const APP_NAME = 'Camera Console';
 export const CREDIT_NAME = 'VYBEON';
-export const VERSION = '0.9.0';
-export const BUILD = '2026.12.11-10';
+export const VERSION = '0.9.1';
+export const BUILD = '2026.12.11-11';
 export const NEWS = [
+  ['0.9.1', 'No more clash with iSpy: the console now uses its own web port (8765, or a free one setup picks) instead of 8080. Start menu → Reset console password, for when you forget it. The sign-in page and About show the address to use on your phone.'],
   ['0.9.0', 'AI add-ons, all on this computer: alerts only when a person, vehicle or animal is really there; face recognition and number plate reading from your own lists, like Family; alerts for anyone unknown; and a gate or relay that opens for people on a list. New AI and people window and an AI tab on each camera.'],
   ['0.8.0', 'Add camera by brand and model (40 brands, Night Owl in detail), with a button that tries each address pattern on the camera, an ONVIF search of your network, and Import from iSpy to bring in all your iSpy cameras at once. Each brand says whether its cameras can talk (two-way audio) and how.'],
   ['0.7.0', 'Settings window with tabs like iSpy\'s: recordings folder, size limit and archive folder; your own wording for alert emails and pushes; alerts when a camera goes offline or comes back; trusted devices that skip the password; event log limits and download; colors; console name; full screen.'],

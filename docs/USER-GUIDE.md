@@ -1,6 +1,6 @@
 # Camera Console — User guide
 
-Version 0.9.0 · build 2026.12.11-10
+Version 0.9.1 · build 2026.12.11-11
 
 Camera Console replaces iSpy. It runs on your camera computer and you use it from any web browser on your home network, including your iPhone.
 
@@ -10,22 +10,26 @@ You only download one file. It has everything inside, so there is nothing else t
 
 1. **Download.** On the camera computer, sign in to GitHub and open [the latest release](https://github.com/MichaelGaylan/camera-console/releases/latest). Under **Assets**, click **CameraConsole-Setup-0.5.0.exe** (the number changes with each version).
 2. **Run it.** Double-click the downloaded file. If Windows shows **Windows protected your PC**, click **More info**, then **Run anyway**. When Windows asks "Do you want to allow this app to make changes", click **Yes**.
-3. **Click through.** Click **Next**, then **Install**, then **Finish**. The console opens in your browser.
+3. **Click through.** Click **Next** on each page, then **Install**, then **Finish**. The console opens in your browser.
+
+One page, **Web address**, shows the console's address, such as `http://localhost:8765`. Setup picks a number (the port) that no other program on the computer uses, so it never clashes with iSpy, which uses 8080. Leave it as it is. Upgrades keep the same address.
 
 Setup does all of this for you:
 
 - Installs to `C:\CameraConsole`, with Node.js and ffmpeg included.
 - Runs the console in the background as a Windows service. It starts by itself when the computer starts, even before anyone signs in, and restarts by itself if it ever stops. There is no black window to keep open.
 - Lets phones on your home network reach it (Windows Firewall, **Private** networks only).
-- Adds a **Camera Console** folder to the Start menu: **Open**, **Restart**, **Settings and recordings folder**, **User guide** and **Uninstall**, plus a desktop shortcut if you leave that box ticked.
+- Adds a **Camera Console** folder to the Start menu: **Open**, **Restart**, **Reset console password**, **Settings and recordings folder**, **User guide** and **Uninstall**, plus a desktop shortcut if you leave that box ticked.
 
 **If you installed it by hand before** (ZIP download, `npm install`, `start-camera-console.bat`): just run setup. It installs into the same `C:\CameraConsole` folder, keeps your `data` folder (settings, cameras, recordings), removes the old program files, and closes the old black window. If you made a Task Scheduler task for the .bat file, delete it: open Task Scheduler, find the task under **Task Scheduler Library**, right-click it and choose **Delete**. Node.js and ffmpeg from winget can stay, or you can remove them in **Settings → Apps**.
 
 ## 2. First sign-in
 
-Open `http://localhost:8080` on the camera computer. The first time, it asks you to choose a password. Use that same password on every device.
+On the camera computer, open Start menu → **Camera Console → Open Camera Console** (or the desktop shortcut). The first time, it asks you to choose a password. Use that same password on every device.
 
-To open it on your iPhone, find the computer's address: in PowerShell run `ipconfig` and look for **IPv4 Address** (for example `192.168.1.20`). Then open `http://192.168.1.20:8080` in Safari. You can use **Share → Add to Home Screen** to get an app icon.
+To open it on your iPhone, look under the password box, or at **About**: the console shows its phone address there, for example `http://192.168.1.20:8765`. Type that into Safari on a phone that's on the same Wi-Fi. You can use **Share → Add to Home Screen** to get an app icon.
+
+**Forgot the password?** On the camera computer, open Start menu → **Camera Console → Reset console password** and click **Yes**. A black window says "Password removed" and closes by itself. Open the console again and it asks you to choose a new password. Your cameras and settings stay. If you installed by hand before, the password you chose then is still the one in use.
 
 ## 3. Add a camera
 
@@ -189,7 +193,7 @@ Your own wording for alert emails and pushes. Click a tag to add it where the cu
 | [TIME], [DATE] | When it happened, in the camera computer's format |
 | [SERVER] | The console name from General |
 
-**Link to add** is optional: it's added to the end of each email, and tapping a push in the ntfy app opens it. The console's own address on your network, such as `http://192.168.1.10:8080`, is a good choice. **Reset to the standard wording** puts the original text back. The test buttons on the Email and Phone push tabs use this wording too.
+**Link to add** is optional: it's added to the end of each email, and tapping a push in the ntfy app opens it. The console's own address on your network, such as `http://192.168.1.10:8765`, is a good choice. **Reset to the standard wording** puts the original text back. The test buttons on the Email and Phone push tabs use this wording too.
 
 ### Email
 
@@ -309,6 +313,7 @@ If a camera stops sending pictures for the time set in **Settings → Connection
 Nothing to set up: the console starts with Windows by itself.
 
 - **Restart:** Start menu → **Camera Console → Restart**, then click **Yes**. Use this after changing the ffmpeg setting, or if something seems stuck.
+- **Forgot the password:** Start menu → **Camera Console → Reset console password**, then click **Yes**. See section 2.
 - **Stop for a while:** press Windows+R, type `services.msc`, find **Camera Console**, right-click it and choose **Stop**. It starts again with the next restart of the computer, or choose **Start** there.
 
 ## 10. Where things are kept
@@ -328,6 +333,8 @@ What the console prints is in `C:\CameraConsole\logs`, which helps when somethin
 ## 11. Running alongside iSpy
 
 Each camera now gets two connections, one for the substream and one for the main stream. Some cameras allow only a few connections at once. If a camera keeps reconnecting while iSpy is also open, close iSpy.
+
+iSpy's own web page uses port 8080 (`http://localhost:8080` shows "iSpy is running"). The console uses a different port, 8765 unless setup had to pick another, so both can run at once.
 
 ## 12. Upgrading and uninstalling
 

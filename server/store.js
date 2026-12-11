@@ -7,6 +7,9 @@ import { withNotifyDefaults } from './notify.js';
 import { withGlobalDefaults } from './settings.js';
 import { camAiDefaults } from './ai/defaults.js';
 
+// 8080 is avoided on purpose: iSpy's own web server uses it, and both run side by side
+// during the switchover. The Windows installer picks a free port, starting here.
+export const DEFAULT_PORT = 8765;
 export const DATA = path.resolve(process.env.CC_DATA || path.join(process.cwd(), 'data'));
 fs.mkdirSync(DATA, { recursive: true });
 const CONFIG = path.join(DATA, 'config.json');
@@ -37,7 +40,7 @@ function writeSafe(f, obj) { const tmp = f + '.tmp'; fs.writeFileSync(tmp, JSON.
 
 const cfg = read(CONFIG, {});
 export const config = {
-  port: cfg.port || 8080,
+  port: cfg.port || DEFAULT_PORT, // the Windows service sets PORT, which wins (see index.js)
   ffmpeg: cfg.ffmpeg || 'ffmpeg', // as shown in Settings; plain 'ffmpeg' means the built-in copy (see ffmpegPath)
   retentionDays: cfg.retentionDays ?? 14,
   password: cfg.password || null, // { salt, hash } — never the plain password

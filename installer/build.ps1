@@ -68,6 +68,7 @@ Copy-Item (Get-Checked 'https://github.com/winsw/winsw/releases/download/v2.12.0
   'b5066b7bbdfba1293e5d15cda3caaea88fbeab35bd5b38c41c913d492aadfc4f' 'WinSW.NET461.exe') "$Stage\service\service.exe"
 $xml = (Get-Content "$PSScriptRoot\service.xml" -Raw).Replace('{{ID}}', $brand.dir).Replace('{{NAME}}', [Security.SecurityElement]::Escape($brand.name))
 Set-Content "$Stage\service\service.xml" $xml -Encoding UTF8
+Copy-Item "$PSScriptRoot\reset-password.cmd" "$Stage\service\"
 
 # ---- The app itself, with only the packages it needs to run ----
 New-Item -ItemType Directory -Force "$Stage\app" | Out-Null
