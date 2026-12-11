@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import http from 'node:http';
 import { execFileSync } from 'node:child_process';
-import { catalog, fill, addressesFor, isLocalHost, guessSub, parseIspy, tryAddress, portOpen } from '../server/catalog.js';
+import { catalog, fill, addressesFor, isLocalHost, guessSub, parseIspy, tryAddress, readTry, portOpen } from '../server/catalog.js';
 import { security, streams, withAuth } from '../server/onvif.js';
 
 test('every brand points at patterns and sources that exist, and every pattern fills in', () => {
@@ -108,7 +108,20 @@ test('ONVIF: ask a camera for its stream addresses (fake camera)', async () => {
   assert.equal(withAuth('rtsp://u:p@1.2.3.4/x', 'a', 'b'), 'rtsp://u:p@1.2.3.4/x');
 });
 
-test('trying addresses: a real stream works, a closed port is reported', async () => {
+test('reading the answer from ffmpeg when trying an address', () => {
+  assert.deepEqual(readTry(0, '  Stream #0:0: Video: h264 (High), yuv420p(progressive), 2560x1440, 15 fps'), { ok: true, codec: 'h264', width: 2560, height: 1440 });
+  assert.equal(readTry(1, '[rtsp @ 0x1] method DESCRIBE failed: 401 Unauthorized').error, 'wrong user or password');
+  assert.equal(readTry(1, '[rtsp @ 0x1] method DESCRIBE failed: 404 Not Found').error, 'no such stream');
+  assert.equal(readTry(1, 'Connection to tcp://x:554 failed: Connection refused').error, 'connection refused');
+  assert.equal(readTry(null, '').error, 'no answer');
+});
+
+test('a closed port is reported', async () => assert.equal(await portOpen('127.0.0.1', 9), false));
+
+// Needs ffmpeg on the PATH. The Windows build runs tests before it downloads ffmpeg, so there this one is skipped;
+// the test above covers how the answer is read.
+let hasFfmpeg = true; try { execFileSync('ffmpeg', ['-version'], { stdio: 'ignore' }); } catch { hasFfmpeg = false; }
+test('trying addresses with ffmpeg: a real stream works, a missing one is reported', { skip: !hasFfmpeg && 'ffmpeg is not installed here' }, async () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'cc-cat-')), clip = path.join(tmp, 'c.ts');
   execFileSync('ffmpeg', ['-loglevel', 'error', '-f', 'lavfi', '-i', 'testsrc=size=320x180:rate=5', '-t', '1', '-c:v', 'mpeg2video', clip]);
   const srv = http.createServer((req, res) => req.url === '/c.ts' ? fs.createReadStream(clip).pipe(res) : (res.statusCode = 404, res.end()));
@@ -119,5 +132,4 @@ test('trying addresses: a real stream works, a closed port is reported', async (
     const bad = await tryAddress('ffmpeg', `http://127.0.0.1:${srv.address().port}/none.ts`);
     assert.equal(bad.ok, false); assert.equal(bad.error, 'no such stream');
   } finally { srv.close(); }
-  assert.equal(await portOpen('127.0.0.1', 9), false);
 });

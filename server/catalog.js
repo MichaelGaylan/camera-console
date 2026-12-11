@@ -65,13 +65,15 @@ export function tryAddress(ffmpeg, url, ms = 9000) {
     const t = setTimeout(() => p.kill('SIGKILL'), ms);
     p.stderr.on('data', d => { if (err.length < 20000) err += d; });
     p.on('error', () => { clearTimeout(t); res({ ok: false, error: 'ffmpeg not found' }); });
-    p.on('close', code => {
-      clearTimeout(t);
-      const v = /Video: (\w+)[^\n]*?, (\d{2,5})x(\d{2,5})/.exec(err);
-      if (code === 0 && v) return res({ ok: true, codec: v[1], width: +v[2], height: +v[3] });
-      res({ ok: false, error: /401|Unauthorized/i.test(err) ? 'wrong user or password' : /404|Not Found/i.test(err) ? 'no such stream' : /refused/i.test(err) ? 'connection refused' : code === null ? 'no answer' : 'no picture' });
-    });
+    p.on('close', code => { clearTimeout(t); res(readTry(code, err)); });
   });
+}
+
+// What ffmpeg's exit code and messages say about the address.
+export function readTry(code, err) {
+  const v = /Video: (\w+)[^\n]*?, (\d{2,5})x(\d{2,5})/.exec(err);
+  if (code === 0 && v) return { ok: true, codec: v[1], width: +v[2], height: +v[3] };
+  return { ok: false, error: /401|Unauthorized/i.test(err) ? 'wrong user or password' : /404|Not Found/i.test(err) ? 'no such stream' : /refused/i.test(err) ? 'connection refused' : code === null ? 'no answer' : 'no picture' };
 }
 
 // Try every pattern for a brand: skip ports that are closed, then try main and sub streams.
