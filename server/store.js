@@ -5,6 +5,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { withNotifyDefaults } from './notify.js';
 import { withGlobalDefaults } from './settings.js';
+import { camAiDefaults } from './ai/defaults.js';
 
 export const DATA = path.resolve(process.env.CC_DATA || path.join(process.cwd(), 'data'));
 fs.mkdirSync(DATA, { recursive: true });
@@ -21,13 +22,14 @@ export function cameraDefaults(name = 'New camera') {
     alerts: { enabled: true, notify: true, mode: 'movement', interval: 180, minDur: 0,
       actions: [{ when: 'alert', type: 'banner' }, { when: 'alert', type: 'flash' }, { when: 'alert', type: 'log' }] },
     rec: { mode: 'alert', buffer: 20, inactivity: 15, min: 45, max: 900, calib: 20, audio: true },
+    ai: camAiDefaults(),
   };
 }
 
 // Fill in any settings a camera is missing (for files saved by older versions).
 function withDefaults(c) {
   const d = cameraDefaults(c.name);
-  return { ...d, ...c, motion: { ...d.motion, ...c.motion }, alerts: { ...d.alerts, ...c.alerts }, rec: { ...d.rec, ...c.rec } };
+  return { ...d, ...c, motion: { ...d.motion, ...c.motion }, alerts: { ...d.alerts, ...c.alerts }, rec: { ...d.rec, ...c.rec }, ai: { ...d.ai, ...c.ai } };
 }
 
 const read = (f, fallback) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return fallback; } };

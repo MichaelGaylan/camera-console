@@ -1,0 +1,34 @@
+# AI add-ons: how they work and what they're built on
+
+Plan and market research: https://claude.ai/artifact/2nzSKiM922G42xnwFmFRfx
+
+## Flow
+
+1. Motion trips in a camera's zones, and the alert would fire.
+2. If the camera's AI tab is on, `Camera.aiLook()` asks `AddOns.check()` (server/addons.js) instead of alerting.
+3. The AI worker thread (server/ai/worker.js → engine.js) finds people, vehicles and animals in the live picture,
+   then faces inside each person and plates inside each vehicle (optionally from one main-stream frame).
+4. Only things touching a motion zone count. `decide()` matches faces and plates to people on the camera's known lists:
+   - nothing on the camera's list: no alert, look again in 2 s while motion goes on;
+   - everyone and everything known: "When known (AI)" actions run (gate relay etc.), no alert in "unknown" mode;
+   - anything unknown: the alert fires with a reason like "Gaylan, unknown person".
+5. If the AI fails or takes too long (6 s, 10 s with a main-stream frame), the plain motion alert fires.
+
+## Models (downloaded once into data/models, checked by SHA-256)
+
+| Job | Model | License | Notes |
+|---|---|---|---|
+| People, vehicles, animals | YOLOX-S (Megvii), COCO | Apache-2.0 | Not Ultralytics YOLO (AGPL) |
+| Finding faces | YuNet 2023mar (OpenCV Zoo) | MIT | |
+| Telling faces apart | SFace 2021dec (OpenCV Zoo) | Apache-2.0 | Not InsightFace (non-commercial) |
+| Finding plates | open-image-models yolo-v9-t-384 | MIT package; weights not stated | Confirm with the author before selling, or replace (CAM-061) |
+| Reading plates | fast-plate-ocr cct-xs-v2-global | MIT | |
+| Running them | onnxruntime-node | MIT | Installer keeps only the win32-x64 binaries |
+| JPEG decode/encode | jpeg-js | BSD-3-Clause | |
+
+## Privacy defaults
+
+- Face recognition is off until the owner ticks the notice (Illinois BIPA, Texas CUBI, Washington, Portland).
+- Face prints, face pictures and plates live in `data/ai.json` and `data/faces` only, never in config.json and never sent out.
+- Faces and plates that match nobody are deleted after "Keep sightings" days (30); **Delete all face data** wipes prints and pictures.
+- The gate opens only when everything seen is known. Faces and plates can be fooled, so the guide calls it a convenience, not a lock.

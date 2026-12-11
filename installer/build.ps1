@@ -75,6 +75,9 @@ Copy-Item "$Root\server", "$Root\public" "$Stage\app\" -Recurse
 Copy-Item "$Root\package.json", "$Root\package-lock.json" "$Stage\app\"
 Push-Location "$Stage\app"
 try { npm ci --omit=dev --no-audit --no-fund; if ($LASTEXITCODE) { throw 'npm ci failed' } } finally { Pop-Location }
+# The AI runtime ships for every system (about 600 MB); keep only 64-bit Windows (about 60 MB).
+Get-ChildItem "$Stage\app\node_modules\onnxruntime-node\bin\*\*" -Directory | Where-Object { $_.Name -ne 'win32' } | Remove-Item -Recurse -Force
+Get-ChildItem "$Stage\app\node_modules\onnxruntime-node\bin\*\win32\*" -Directory | Where-Object { $_.Name -ne 'x64' } | Remove-Item -Recurse -Force
 Copy-Item "$Root\docs\USER-GUIDE.pdf" "$Stage\USER-GUIDE.pdf"
 
 # ---- Compile the setup program with Inno Setup 6 ----

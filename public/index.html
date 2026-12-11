@@ -144,6 +144,8 @@ input[type=range]{accent-color:var(--hi);width:100%}
 .add .row{display:flex;flex-wrap:wrap;gap:6px}#aFields{border-top:1px solid #adadad;margin-top:8px}
 .res{border:1px solid #d5d5d5;background:#fafafa;padding:6px 8px;margin:4px 0;display:grid;gap:4px}.res code{word-break:break-all;font-size:12px}.ok{color:var(--go);font-weight:600}.bad{color:var(--rec)}.talk{border-left:3px solid var(--hi);padding:4px 8px;background:#f3f8fd}
 .mini{width:min(560px,100%)}.mini .body{padding:12px;display:grid;gap:8px}
+.seen{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.seen figure{margin:0;border:1px solid #c8c8c8;padding:4px;display:grid;gap:4px;font-size:12px}.seen img{width:100%;aspect-ratio:1;object-fit:contain;background:#eee}
+.pp{border:1px solid #c8c8c8;padding:6px;display:grid;gap:6px;margin-bottom:6px}.pp .faces{display:flex;flex-wrap:wrap;gap:4px}.pp .faces span{position:relative}.pp .faces img{width:56px;height:56px;display:block}.pp .faces button{position:absolute;top:0;right:0;min-height:18px;padding:0 4px;font-size:11px}
 .cks{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:0 10px}
 #pb{display:block;width:100%;aspect-ratio:16/9;background:#000}
 .toasts{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);display:grid;gap:6px;z-index:30;width:min(400px,92vw)}
@@ -190,6 +192,7 @@ code{background:#f3f3f3;padding:0 3px;overflow-wrap:anywhere;font-size:13px}
     <button id="addBtn">Add camera</button>
     <button data-view="live" aria-current="true">Live</button>
     <button id="recBtn" aria-controls="rail" aria-expanded="false" hidden>Recordings</button>
+    <button id="aiBtn" title="AI add-ons: people, vehicles, faces and number plates">AI and people</button>
     <button id="setBtn">Settings</button>
     <button id="fsBtn" hidden title="Show the camera wall on the whole screen (Esc to leave)">Full screen</button>
     <button data-view="about">About</button>
@@ -293,6 +296,7 @@ code{background:#f3f3f3;padding:0 3px;overflow-wrap:anywhere;font-size:13px}
           <button role="tab" data-tab="motion">Motion detection</button>
           <button role="tab" data-tab="alerts">Alerts</button>
           <button role="tab" data-tab="recording">Recording</button>
+          <button role="tab" data-tab="ai">AI</button>
         </div>
         <div class="pane" data-pane="camera" data-legend="Video source">
           <div class="f"><label for="cName">Name</label><input type="text" id="cName" data-k="name"></div>
@@ -326,8 +330,8 @@ code{background:#f3f3f3;padding:0 3px;overflow-wrap:anywhere;font-size:13px}
           <div><div class="lb mute" style="margin-bottom:6px">Actions</div>
             <div class="acts" id="acts"></div>
             <div class="addr" style="margin-top:8px">
-              <select id="aWhen" aria-label="When"><option value="alert">On alert</option><option value="end">When alert ends</option></select>
-              <select id="aType" aria-label="Action"><option value="banner">Show a banner</option><option value="chime">Play a chime</option><option value="flash">Flash the camera tile</option><option value="log">Write to event log</option><option value="email">Send an email</option><option value="push">Send a phone push</option><option value="webhook">Call a web address</option></select>
+              <select id="aWhen" aria-label="When"><option value="alert">On alert</option><option value="end">When alert ends</option><option value="known">When known (AI)</option></select>
+              <select id="aType" aria-label="Action"><option value="banner">Show a banner</option><option value="chime">Play a chime</option><option value="flash">Flash the camera tile</option><option value="log">Write to event log</option><option value="email">Send an email</option><option value="push">Send a phone push</option><option value="webhook">Call a web address</option><option value="relay">Switch a relay or gate (web address)</option></select>
               <button id="aAdd">Add</button>
               <input type="text" id="aParam" placeholder="Web address (https://…)" hidden style="grid-column:1/-1" autocapitalize="off" spellcheck="false">
             </div>
@@ -347,6 +351,23 @@ code{background:#f3f3f3;padding:0 3px;overflow-wrap:anywhere;font-size:13px}
           <div class="f"><label>Calibration delay (s)</label><input type="number" min="0" max="300" data-k="rec.calib"></div>
           <div class="f"><span class="lb">Sound</span><label class="chk"><input type="checkbox" data-k="rec.audio">Record the camera's audio</label></div>
           <p class="hint">Video is copied straight from the camera, never re-encoded, so recording uses very little CPU.</p>
+        </div>
+        <div class="pane" data-pane="ai" data-legend="AI check (add-on)">
+          <label class="chk"><input type="checkbox" data-k="ai.on">Let AI look before alerting</label>
+          <p class="small mute" id="aiCamState" style="margin:0"></p>
+          <div class="f"><span class="lb">Look for</span><div class="cks" id="aiLook">
+            <label class="chk"><input type="checkbox" value="person">People</label><label class="chk"><input type="checkbox" value="vehicle">Vehicles</label><label class="chk"><input type="checkbox" value="animal">Animals</label></div></div>
+          <p class="hint">Motion with none of these in a zone (shadows, rain, trees) doesn't alert.</p>
+          <div class="f"><label for="aiAlertOn">Alert when</label><select id="aiAlertOn" data-k="ai.alertOn"><option value="seen">Any of these is seen</option><option value="unknown">Someone not on the lists below is seen</option></select></div>
+          <div class="f"><span class="lb">Known here</span><div class="cks" id="aiKnown"></div></div>
+          <p class="hint">People and vehicles on these lists count as known on this camera. Edit the lists in <b>AI and people</b>.</p>
+          <div class="f"><span class="lb">Recognise</span><div class="cks"><label class="chk"><input type="checkbox" data-k="ai.faces">Faces</label><label class="chk"><input type="checkbox" data-k="ai.plates">Number plates</label></div></div>
+          <div class="f"><span class="lb">Picture</span><label class="chk"><input type="checkbox" data-k="ai.hiRes">Use the main stream for faces and plates</label></div>
+          <p class="hint">Sharper, so faces and plates further away are read, but each check takes 1 to 3 seconds longer.</p>
+          <div class="f"><label for="aiMin">Minimum sureness</label><input type="number" id="aiMin" min="0.2" max="0.95" step="0.05" data-k="ai.minScore"></div>
+          <p class="hint">0.5 is a good start. Raise it if the AI mistakes things for people; lower it if it misses them.</p>
+          <div class="zrow"><button type="button" id="aiTest">Test now</button><span id="aiTestOut" class="small"></span></div>
+          <p class="small mute" style="margin:0">To open a gate or switch a light for known people: <b>Alerts</b> tab → <b>When someone known is seen</b> → <b>Switch a relay or gate</b>.</p>
         </div>
       </div>
     </div>
@@ -410,6 +431,57 @@ code{background:#f3f3f3;padding:0 3px;overflow-wrap:anywhere;font-size:13px}
   </div>
   <div class="sh-foot" style="padding:8px 0 0;border:0"><button type="button" id="addCancel">Cancel</button><button class="pri" type="submit" id="addGo">Add</button></div>
   </form></div></div>
+
+<div class="ov" id="aiOv" hidden><div class="sheet mini" role="dialog" aria-modal="true" aria-labelledby="aiT">
+  <div class="sh-head"><h2 id="aiT">AI and people</h2><button class="x" id="aiX" aria-label="Close">✕</button></div>
+  <div class="body"><div>
+    <div class="tabs" role="tablist" id="iTabs" style="padding-top:0">
+      <button type="button" role="tab" data-it="setup" aria-selected="true">Setup</button>
+      <button type="button" role="tab" data-it="people">People</button>
+      <button type="button" role="tab" data-it="lists">Lists</button>
+      <button type="button" role="tab" data-it="seen">Seen recently</button>
+    </div>
+    <div class="pane" data-ipane="setup" data-legend="AI add-ons">
+      <label class="chk"><input type="checkbox" id="aiOn">Turn on AI: spot people, vehicles and animals</label>
+      <p class="hint" style="margin-left:0">Runs on this computer only, and only when motion is detected. Then open each camera's <b>AI</b> tab to choose what it looks for.</p>
+      <label class="chk"><input type="checkbox" id="aiPlates">Read number plates</label>
+      <label class="chk"><input type="checkbox" id="aiFaces">Recognise faces</label>
+      <div id="aiNotice" class="small" hidden style="border:1px solid #c9a500;background:#fffbe6;padding:8px">
+        <b>Before you turn on face recognition</b>
+        <p style="margin:6px 0">Face recognition stores a "face print" of the people you add. Some places require notice or written consent before recording face prints, for example Illinois, Texas and Washington, and Portland, Oregon limits it. Put up a sign that cameras with face recognition are in use, only add people who agreed, and don't point cameras at neighbours' property or public footpaths. Face prints and pictures stay on this computer; you can delete them all at any time below.</p>
+        <label class="chk"><input type="checkbox" id="aiConsent">I've read this and will use face recognition lawfully</label>
+      </div>
+      <div class="f"><label for="aiKeep">Keep sightings (days)</label><input type="number" id="aiKeep" min="1" max="365"></div>
+      <p class="hint">Faces and plates of people not on your lists are deleted after this many days.</p>
+      <div class="f"><label for="aiMatch">Face match strictness</label><input type="number" id="aiMatch" min="0.3" max="0.8" step="0.05"></div>
+      <p class="hint">0.45 is a good start. Higher means fewer wrong matches but more "unknown" for family.</p>
+      <div class="mute small">Models (downloaded once, then work offline)</div>
+      <div class="acts" id="aiModels" style="min-height:0"></div>
+      <div class="zrow"><button type="button" id="aiDl">Download now</button><span id="aiDlState" class="small"></span></div>
+      <div><button type="button" class="del" id="aiWipe">Delete all face data…</button></div>
+    </div>
+    <div class="pane" data-ipane="people" data-legend="People and their vehicles" hidden>
+      <div id="pplList"></div>
+      <div class="mute small">Add someone</div>
+      <div class="f"><label for="pName">Name</label><input type="text" id="pName" maxlength="60" placeholder="Like Gaylan"></div>
+      <div class="f"><span class="lb">On lists</span><div class="cks" id="pGroups"></div></div>
+      <div class="f"><label for="pPlates">Number plates</label><input type="text" id="pPlates" placeholder="ABC1234, XYZ987" autocapitalize="characters" spellcheck="false"></div>
+      <div><button type="button" class="pri" id="pAdd">Add person</button></div>
+      <p class="small mute" style="margin:0">Then use <b>Add face photo</b> on the person: 3 to 5 clear photos looking at the camera work best, or add faces the cameras saw from <b>Seen recently</b>.</p>
+    </div>
+    <div class="pane" data-ipane="lists" data-legend="Lists" hidden>
+      <p class="small mute" style="margin:0">Make a list for each group, like Family, Neighbours or Gate access. Each camera chooses which lists count as known on its AI tab.</p>
+      <div id="grpList" style="display:grid;gap:6px"></div>
+      <div class="zrow"><button type="button" id="grpAdd">Add a list</button><button type="button" class="pri" id="grpSave">Save lists</button></div>
+    </div>
+    <div class="pane" data-ipane="seen" data-legend="Faces and plates nobody was matched to" hidden>
+      <p class="small mute" style="margin:0">Pick a person and click <b>Add</b> to teach the AI. Everything here is deleted after the keep time in Setup.</p>
+      <div id="seenList" class="seen"></div>
+    </div>
+    <div class="warnrow" id="aiErr" role="alert"></div>
+  </div></div>
+  <div class="sh-foot"><button type="button" id="aiClose">Close</button><button type="button" class="pri" id="aiSave">Save</button></div>
+</div></div>
 
 <div class="ov" id="setOv" hidden><div class="sheet mini" role="dialog" aria-modal="true" aria-labelledby="setT">
   <div class="sh-head"><h2 id="setT">Settings</h2><button class="x" id="setX" aria-label="Close">✕</button></div>
@@ -581,7 +653,7 @@ let actx=null;
 document.addEventListener('pointerdown',()=>{try{actx=actx||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}},{once:true});
 function chime(){try{if(!actx)return;const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=880;g.gain.setValueAtTime(.15,actx.currentTime);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+.6);o.connect(g).connect(actx.destination);o.start();o.stop(actx.currentTime+.6)}catch(e){}}
 function onAlert(a){
-  if(a.actions.includes('banner')&&a.notify)toast((a.when==='alert'?'Alert: ':'Alert ended: ')+a.name+' · '+a.why);
+  if(a.actions.includes('banner')&&a.notify)toast((a.when==='alert'?'Alert: ':a.when==='known'?'Known: ':'Alert ended: ')+a.name+' · '+a.why);
   if(a.actions.includes('chime'))chime();
   if(a.actions.includes('flash')){const t=$(`.tile[data-id="${CSS.escape(a.cam)}"]`);if(t){t.classList.remove('flash');void t.offsetWidth;t.classList.add('flash')}}
 }
@@ -690,7 +762,7 @@ async function closeEd(){await flush();ed=null;$('#pvImg').onload=null;$('#edOv'
 function fill(){
   $('#edTitle').textContent='Edit Camera ('+ed.name+')';
   $$('#edOv [data-k]').forEach(el=>{const v=getP(ed,el.dataset.k);if(el.type==='checkbox')el.checked=!!v;else if(el.type==='radio')el.checked=el.value===v;else el.value=v??''});
-  syncDual();renderActs();zoneInfo();
+  syncDual();renderActs();zoneInfo();if(window.ccAi)window.ccAi.fillCam(ed);
 }
 function syncDual(){$('#dTr').style.cssText=`left:${ed.motion.min}%;right:${100-ed.motion.max}%`;$('#gainV').textContent=ed.motion.gain}
 function queueSave(){$('#saveState').textContent='Saving…';clearTimeout(saveT);saveT=setTimeout(flush,600)}
@@ -705,10 +777,10 @@ $('#edOv').addEventListener('input',e=>{
   setP(ed,k,v);$$(`#edOv [data-k="${k}"]`).forEach(o=>{if(o!==el&&o.type!=='radio')o.value=v});
   if(k==='name')$('#edTitle').textContent='Edit Camera ('+v+')';syncDual();queueSave();
 });
-const ORDER=['camera','motion','alerts','recording'];
-function showTab(t){tab=t;$$('#tabs [data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));$$('.pane').forEach(p=>p.hidden=p.dataset.pane!==t);const i=ORDER.indexOf(t);$('#edBack').disabled=i<=0;$('#edNext').disabled=i>=3}
+const ORDER=['camera','motion','alerts','recording','ai'];
+function showTab(t){tab=t;$$('#tabs [data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));$$('.pane').forEach(p=>p.hidden=p.dataset.pane!==t);const i=ORDER.indexOf(t);$('#edBack').disabled=i<=0;$('#edNext').disabled=i>=ORDER.length-1}
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)showTab(b.dataset.tab)});
-$('#edBack').onclick=()=>showTab(ORDER[Math.max(0,ORDER.indexOf(tab)-1)]);$('#edNext').onclick=()=>showTab(ORDER[Math.min(3,ORDER.indexOf(tab)+1)]);
+$('#edBack').onclick=()=>showTab(ORDER[Math.max(0,ORDER.indexOf(tab)-1)]);$('#edNext').onclick=()=>showTab(ORDER[Math.min(ORDER.length-1,ORDER.indexOf(tab)+1)]);
 $('#edClose').onclick=closeEd;$('#edDone').onclick=closeEd;
 $('#cDel').onclick=()=>{const b=$('#cDel');if(b.dataset.sure){api('/api/cams/'+encodeURIComponent(ed.id),{method:'DELETE'}).then(()=>{cams=cams.filter(c=>c.id!==ed.id);saveT=null;b.textContent='Delete this camera…';delete b.dataset.sure;closeEd();toast('Camera deleted')})}
   else{b.dataset.sure=1;b.textContent='Click again to delete. Its recordings stay.';setTimeout(()=>{delete b.dataset.sure;b.textContent='Delete this camera…'},4000)}};
@@ -744,12 +816,13 @@ function zoneInfo(){const n=ed.motion.zones.length;$('#zInfo').textContent=n?`${
 $('#zDel').onclick=()=>{if(zSel>=0){ed.motion.zones.splice(zSel,1);zSel=-1;queueSave();zoneInfo();drawPv()}};
 $('#zClr').onclick=()=>{ed.motion.zones=[];zSel=-1;queueSave();zoneInfo();drawPv()};
 
-const ACTS={banner:'Show a banner',chime:'Play a chime',flash:'Flash the camera tile',log:'Write to event log',email:'Send an email',push:'Send a phone push',webhook:'Call a web address'};
+const ACTS={banner:'Show a banner',chime:'Play a chime',flash:'Flash the camera tile',log:'Write to event log',email:'Send an email',push:'Send a phone push',webhook:'Call a web address',relay:'Switch a relay or gate'};
+const WHEN={alert:'On alert',end:'When alert ends',known:'When someone known is seen'};
 function renderActs(){const A=ed.alerts.actions;
-  $('#acts').innerHTML=A.length?A.map((a,i)=>`<div class="act"><span>${a.when==='alert'?'On alert':'When alert ends'}: ${esc(ACTS[a.type]||a.type)}${a.p?' · '+esc(a.p):''}</span><button data-rm="${i}" aria-label="Remove action">Remove</button></div>`).join(''):'<p class="mute small" style="margin:6px">No actions. Alerts still count, but nothing happens.</p>'}
+  $('#acts').innerHTML=A.length?A.map((a,i)=>`<div class="act"><span>${WHEN[a.when]||a.when}: ${esc(ACTS[a.type]||a.type)}${a.p?' · '+esc(a.p):''}</span><button data-rm="${i}" aria-label="Remove action">Remove</button></div>`).join(''):'<p class="mute small" style="margin:6px">No actions. Alerts still count, but nothing happens.</p>'}
 $('#acts').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(b){ed.alerts.actions.splice(+b.dataset.rm,1);queueSave();renderActs()}});
-$('#aType').onchange=()=>{$('#aParam').hidden=$('#aType').value!=='webhook'};
-$('#aAdd').onclick=()=>{const a={when:$('#aWhen').value,type:$('#aType').value};if(a.type==='webhook'){const p=$('#aParam').value.trim();if(!/^https?:\/\//.test(p)){$('#aParam').focus();toast('Enter a web address starting with http:// or https://');return}a.p=p}
+$('#aType').onchange=()=>{const t=$('#aType').value;$('#aParam').hidden=t!=='webhook'&&t!=='relay';$('#aParam').placeholder=t==='relay'?'Relay address, like http://192.168.1.60/relay/0?turn=on&timer=3':'Web address (https://…)'};
+$('#aAdd').onclick=()=>{const a={when:$('#aWhen').value,type:$('#aType').value};if(a.type==='webhook'||a.type==='relay'){const p=$('#aParam').value.trim();if(!/^https?:\/\//.test(p)){$('#aParam').focus();toast('Enter a web address starting with http:// or https://');return}a.p=p}
   ed.alerts.actions.push(a);$('#aParam').value='';queueSave();renderActs()};
 
 // ---- Copy To ----
@@ -837,9 +910,10 @@ function view(v){$$('nav [data-view]').forEach(b=>b.setAttribute('aria-current',
 $$('nav [data-view]').forEach(b=>b.onclick=()=>view(b.dataset.view));
 boot().catch(e=>{document.body.insertAdjacentHTML('afterbegin',`<p class="warnrow" style="padding:10px">Could not reach the console: ${esc(e.message)}</p>`)});
 // For the Add camera window (add-camera.js).
-window.cc={$,$$,esc,api,toast,addCam(c){cams.push(c);renderWall()},edit(id){tab='motion';openEd(id)}};
+window.cc={$,$$,esc,api,toast,addCam(c){cams.push(c);renderWall()},edit(id){tab='motion';openEd(id)},ed:()=>ed,queueSave,flush,cams:()=>cams,day,clock};
 }
 </script>
 <script src="add-camera.js"></script>
+<script src="ai.js"></script>
 </body>
 </html>
