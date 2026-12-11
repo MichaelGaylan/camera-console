@@ -4,7 +4,9 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { config, saveConfig, clips, saveClips, recentEvents, cameraDefaults, setPassword, checkPassword, trimEvents, EVENTS_FILE, DATA } from './store.js';
+import { config, saveConfig, clips, saveClips, recentEvents, cameraDefaults, setPassword, checkPassword, trimEvents, EVENTS_FILE, DATA, ffmpegPath } from './store.js';
+import { publicCatalog, addressesFor, findWorking, isLocalHost, parseIspy } from './catalog.js';
+import * as onvif from './onvif.js';
 import { Camera } from './camera.js';
 import * as brand from './brand.js';
 import { Notifier, publicNotify, cleanNotify } from './notify.js';
@@ -123,6 +125,35 @@ app.post('/api/cams/all', (req, res) => {
 app.get('/api/cams/:id/snapshot.jpg', (req, res) => {
   const j = cams.get(req.params.id)?.jpeg; if (!j) return res.status(404).end();
   res.set({ 'Content-Type': 'image/jpeg', 'Cache-Control': 'no-store' }).end(j);
+});
+
+// ---- Camera models: brand + model -> addresses, find a working address, ONVIF search, iSpy import ----
+app.get('/api/models', (req, res) => res.json(publicCatalog()));
+const modelQuery = b => ({ brand: String(b.brand || ''), model: b.model ?? '', ip: String(b.ip || '').trim().slice(0, 100), user: String(b.user || '').slice(0, 100),
+  pass: String(b.pass || '').slice(0, 200), ch: num(b.ch, 1, 64, 1), port: num(b.port, 0, 65535, 0) });
+app.post('/api/models/addresses', (req, res) => res.json(addressesFor(modelQuery(req.body))));
+let finding = false; // one search at a time: each one starts several ffmpeg runs
+app.post('/api/models/find', async (req, res) => {
+  const q = modelQuery(req.body);
+  if (!isLocalHost(q.ip)) return res.status(400).json({ error: 'Enter a home-network address, like 192.168.1.50.' });
+  if (finding) return res.status(429).json({ error: 'Already trying addresses. Wait for that to finish.' });
+  finding = true;
+  try { res.json(await findWorking(ffmpegPath(config.ffmpeg), q)); } catch (e) { res.status(500).json({ error: e.message }); } finally { finding = false; }
+});
+app.get('/api/onvif/discover', async (req, res) => res.json(await onvif.discover(3000)));
+app.post('/api/onvif/streams', async (req, res) => {
+  let u; try { u = new URL(String(req.body.xaddr || '')); } catch { return res.status(400).json({ error: 'Bad camera address.' }); }
+  if (!/^https?:$/.test(u.protocol) || !isLocalHost(u.hostname)) return res.status(400).json({ error: 'Only cameras on your home network can be asked.' });
+  const user = String(req.body.user || ''), pass = String(req.body.pass || '');
+  try {
+    const r = await onvif.streams(u.href, user, pass);
+    r.profiles = r.profiles.map(p => ({ ...p, uri: onvif.withAuth(p.uri, user, pass) }));
+    res.json(r);
+  } catch (e) { res.status(502).json({ error: e.name === 'TimeoutError' ? 'The camera did not answer.' : e.message }); }
+});
+app.post('/api/import/ispy', express.text({ limit: '5mb', type: 'text/plain' }), (req, res) => {
+  if (typeof req.body !== 'string' || !/<camera\b/i.test(req.body)) return res.status(400).json({ error: "That doesn't look like iSpy's camera list (objects.xml)." });
+  res.json({ cameras: parseIspy(req.body).slice(0, 200) });
 });
 
 // ---- Status stream: camera states every half second, plus alerts, log lines and new clips ----

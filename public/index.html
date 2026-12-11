@@ -141,6 +141,8 @@ input[type=range]{accent-color:var(--hi);width:100%}
 .sh-foot .wide{min-width:76px}
 @media(max-width:900px){.ed{grid-template-columns:1fr}}
 @media(max-width:520px){.f{grid-template-columns:1fr}.hint{margin-left:0}.addr{grid-template-columns:1fr 1fr}.addr button{grid-column:1/-1}.tabs button{min-height:36px}}
+.add .row{display:flex;flex-wrap:wrap;gap:6px}#aFields{border-top:1px solid #adadad;margin-top:8px}
+.res{border:1px solid #d5d5d5;background:#fafafa;padding:6px 8px;margin:4px 0;display:grid;gap:4px}.res code{word-break:break-all;font-size:12px}.ok{color:var(--go);font-weight:600}.bad{color:var(--rec)}.talk{border-left:3px solid var(--hi);padding:4px 8px;background:#f3f8fd}
 .mini{width:min(560px,100%)}.mini .body{padding:12px;display:grid;gap:8px}
 .cks{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:0 10px}
 #pb{display:block;width:100%;aspect-ratio:16/9;background:#000}
@@ -254,7 +256,7 @@ code{background:#f3f3f3;padding:0 3px;overflow-wrap:anywhere;font-size:13px}
   <ul>
     <li><b>Substream</b> (for live view and motion) is the camera's small, low-resolution stream. Using it keeps CPU use low.</li>
     <li><b>Main stream</b> (for recording) is the full-quality stream. It's saved exactly as the camera sends it, with no re-encoding. If you leave it empty, the substream is recorded.</li>
-    <li>Addresses usually look like <code>rtsp://user:password@192.168.1.50:554/...</code>. The ending depends on the brand. Look up your model at ispyconnect.com/cameras, which lists stream addresses for most brands.</li>
+    <li>Addresses usually look like <code>rtsp://user:password@192.168.1.50:554/...</code>. The ending depends on the brand. In <b>Add camera</b>, pick the brand and model and the console fills them in, or tries each pattern on the camera with <b>Find working address</b>. <b>Import from iSpy</b> brings in all your iSpy cameras at once.</li>
   </ul>
   <h2>Motion detection</h2>
   <ul>
@@ -359,14 +361,54 @@ code{background:#f3f3f3;padding:0 3px;overflow-wrap:anywhere;font-size:13px}
     <div class="mute small">To these cameras:</div><div class="cks" id="cpList"></div></div>
   <div class="sh-foot"><button id="cpX">Cancel</button><button class="pri" id="cpGo">Copy</button></div></div></div>
 
-<div class="ov" id="addOv" hidden><div class="sheet mini" role="dialog" aria-modal="true" aria-labelledby="addT">
+<div class="ov" id="addOv" hidden><div class="sheet mini add" role="dialog" aria-modal="true" aria-labelledby="addT">
   <div class="sh-head"><h2 id="addT">Add camera</h2><button class="x" id="addX" aria-label="Close">✕</button></div>
-  <form class="body" id="addForm">
-    <label>Name<input type="text" id="addName" placeholder="Front Porch" required></label>
-    <label>Substream address<input type="text" id="addDet" placeholder="rtsp://user:pass@192.168.1.50:554/stream2" autocapitalize="off" spellcheck="false"></label>
-    <label>Main stream address (optional)<input type="text" id="addRec" placeholder="rtsp://user:pass@192.168.1.50:554/stream1" autocapitalize="off" spellcheck="false"></label>
-    <p class="small mute" style="margin:0">You can copy the address from iSpy: open the camera's settings there, then the source "…" button. See Info for help with addresses.</p>
-    <div class="sh-foot" style="padding:8px 0 0;border:0"><button type="button" id="addCancel">Cancel</button><button class="pri" type="submit">Add</button></div>
+  <form class="body" id="addForm" autocomplete="off"><div>
+    <div class="tabs" role="tablist" id="aTabs" style="padding-top:0">
+      <button type="button" role="tab" data-at="model" aria-selected="true">Brand and model</button>
+      <button type="button" role="tab" data-at="search">Search my network</button>
+      <button type="button" role="tab" data-at="paste">Paste addresses</button>
+      <button type="button" role="tab" data-at="ispy">Import from iSpy</button>
+    </div>
+    <div class="pane" data-apane="model" data-legend="Pick the brand and model">
+      <div class="f"><label for="amBrand">Brand</label><select id="amBrand"></select></div>
+      <div class="f" id="amModelRow"><label for="amModel">Model</label><select id="amModel"></select></div>
+      <div class="f"><label for="amIp">IP address</label><input type="text" id="amIp" placeholder="192.168.1.50" inputmode="decimal" autocapitalize="off" spellcheck="false"></div>
+      <div class="f"><label for="amUser">User</label><input type="text" id="amUser" placeholder="admin" autocapitalize="off" spellcheck="false"></div>
+      <div class="f"><label for="amPass">Password</label><input type="password" id="amPass" autocomplete="new-password"></div>
+      <div class="f"><label for="amCh">Channel</label><input type="number" id="amCh" min="1" max="64" value="1"></div>
+      <div class="f"><label for="amPort">Port</label><input type="number" id="amPort" min="1" max="65535" placeholder="usual port"></div>
+      <div class="small" id="amInfo"></div>
+      <div class="row"><button type="button" id="amFill">Fill in addresses</button><button type="button" id="amFind">Find working address</button></div>
+      <div id="amOut" class="small"></div>
+    </div>
+    <div class="pane" data-apane="search" data-legend="Search my network (ONVIF)" hidden>
+      <p class="small mute" style="margin:0">Finds cameras on your home network that answer ONVIF, then asks the camera for its own stream addresses. Many cameras need ONVIF turned on first, and Night Owl recorders usually don't answer.</p>
+      <div class="row"><button type="button" id="asGo">Search</button></div>
+      <div id="asList" class="small"></div>
+      <div id="asAuth" hidden>
+        <div class="f"><label for="asUser">User</label><input type="text" id="asUser" placeholder="admin" autocapitalize="off" spellcheck="false"></div>
+        <div class="f"><label for="asPass">Password</label><input type="password" id="asPass" autocomplete="new-password"></div>
+        <div class="row"><button type="button" id="asGet">Get addresses</button></div>
+      </div>
+      <div id="asOut" class="small"></div>
+    </div>
+    <div class="pane" data-apane="paste" data-legend="Paste addresses" hidden>
+      <p class="small mute" style="margin:0">You can copy the address from iSpy: open the camera's settings there, then the source "…" button. See Info for help with addresses.</p>
+    </div>
+    <div class="pane" data-apane="ispy" data-legend="Import from iSpy" hidden>
+      <p class="small mute" style="margin:0">Pick iSpy's camera list, <code>objects.xml</code>. It's usually in <code>%APPDATA%\iSpy\XML</code>: paste that into the file picker's address bar. The file holds camera passwords: it is read here and not kept.</p>
+      <input type="file" id="aiFile" accept=".xml,text/xml">
+      <div id="aiList" class="small"></div>
+      <div class="row" id="aiGoRow" hidden><button type="button" class="pri" id="aiGo">Add checked cameras</button></div>
+    </div>
+    <div id="aFields" class="pane" data-legend="This camera">
+      <div class="f"><label for="addName">Name</label><input type="text" id="addName" placeholder="Front Porch"></div>
+      <div class="f"><label for="addDet">Substream address</label><input type="text" id="addDet" placeholder="rtsp://user:pass@192.168.1.50:554/stream2" autocapitalize="off" spellcheck="false"></div>
+      <div class="f"><label for="addRec">Main stream address</label><input type="text" id="addRec" placeholder="optional: rtsp://user:pass@192.168.1.50:554/stream1" autocapitalize="off" spellcheck="false"></div>
+    </div>
+  </div>
+  <div class="sh-foot" style="padding:8px 0 0;border:0"><button type="button" id="addCancel">Cancel</button><button class="pri" type="submit" id="addGo">Add</button></div>
   </form></div></div>
 
 <div class="ov" id="setOv" hidden><div class="sheet mini" role="dialog" aria-modal="true" aria-labelledby="setT">
@@ -552,7 +594,7 @@ function pump(img,id,gap){
 const STATUS={live:'',connecting:'Connecting…',reconnecting:'Reconnecting…',starting:'Starting…',off:'Camera off','no address':'No stream address yet. Open settings to add one.',error:'ffmpeg problem. See Events.'};
 function renderWall(){
   $('#grid').innerHTML=cams.length?cams.map(c=>`<button class="tile" data-id="${esc(c.id)}"><img alt=""><span class="st"></span><span class="badge"></span><canvas hidden></canvas><div class="bar"><span class="nm">${esc(c.name)}</span><span class="small fps"></span><span class="lv"><span></span></span></div></button>`).join('')
-    :'<div class="empty-wall"><b>No cameras yet.</b><p>Click <b>Add camera</b> at the top and paste the camera\'s stream address. You can copy it from iSpy.</p></div>';
+    :'<div class="empty-wall"><b>No cameras yet.</b><p>Click <b>Add camera</b> at the top. You can import all your cameras from iSpy, or pick the brand and model.</p></div>';
   $$('.tile').forEach(t=>{pump(t.querySelector('img'),t.dataset.id,250);t.onclick=()=>openEd(t.dataset.id)});
   $('#clipCam').innerHTML='<option value="">All cameras</option>'+cams.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');$('#clipCam').value=cf.cam;
   updateTiles();
@@ -718,11 +760,6 @@ $('#cpGo').onclick=async()=>{await flush();const to=$$('#cpList input:checked').
   $('#cpOv').hidden=true};
 
 // ---- Add camera, settings ----
-$('#addBtn').onclick=()=>{$('#addForm').reset();$('#addOv').hidden=false;$('#addName').focus()};
-$('#addX').onclick=$('#addCancel').onclick=()=>$('#addOv').hidden=true;
-$('#addForm').onsubmit=async e=>{e.preventDefault();
-  try{const c=await api('/api/cams',{method:'POST',body:{name:$('#addName').value.trim(),detectUrl:$('#addDet').value.trim(),recordUrl:$('#addRec').value.trim()}});
-    cams.push(c);$('#addOv').hidden=true;renderWall();tab='motion';openEd(c.id)}catch(err){toast(err.message)}};
 function sTab(t){$$('#sTabs [data-st]').forEach(b=>b.setAttribute('aria-selected',b.dataset.st===t));$$('[data-spane]').forEach(p=>p.hidden=p.dataset.spane!==t)}
 $('#sTabs').addEventListener('click',e=>{const b=e.target.closest('[data-st]');if(b)sTab(b.dataset.st)});
 function fillNotify(n){const E=n.email,P=n.push;
@@ -799,7 +836,10 @@ $('#pbDel').onclick=async()=>{if(!pbClip)return;const b=$('#pbDel');if(!b.datase
 function view(v){$$('nav [data-view]').forEach(b=>b.setAttribute('aria-current',b.dataset.view===v));$('#v-live').hidden=v!=='live';$('#v-about').hidden=v!=='about';$('#v-info').hidden=v!=='info';window.scrollTo(0,0)}
 $$('nav [data-view]').forEach(b=>b.onclick=()=>view(b.dataset.view));
 boot().catch(e=>{document.body.insertAdjacentHTML('afterbegin',`<p class="warnrow" style="padding:10px">Could not reach the console: ${esc(e.message)}</p>`)});
+// For the Add camera window (add-camera.js).
+window.cc={$,$$,esc,api,toast,addCam(c){cams.push(c);renderWall()},edit(id){tab='motion';openEd(id)}};
 }
 </script>
+<script src="add-camera.js"></script>
 </body>
 </html>
