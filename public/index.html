@@ -11,7 +11,7 @@
    PICTURE: the live camera wall itself; in the editor, the camera frame with drawn zones and a motion meter.
    COLOUR and TYPE: Windows light grey, white tab pages, blue selection, green motion, red recording; Segoe UI.
    LAYOUT: feeds left on a grey surface, recordings panel right; the dialog stacks on a phone. */
-:root{color-scheme:light;--bg:#f0f0f0;--line:#adadad;--ink:#000;--mute:#555;--go:#1f9d3a;--rec:#e81123;--hi:#0078d7;--warn:#c47e00;--surf:#8f8f8f}
+:root{color-scheme:light;--mo:#ff3b3b;--al:#e81123;--zn:#ffffff;--bg:#f0f0f0;--line:#adadad;--ink:#000;--mute:#555;--go:#1f9d3a;--rec:#e81123;--hi:#0078d7;--warn:#c47e00;--surf:#8f8f8f}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Segoe UI",Tahoma,Arial,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
 button,input,select{font:inherit;color:inherit}
@@ -50,7 +50,7 @@ nav button{background:none;border-color:transparent}nav button[aria-current=true
 .tile .lv{width:48px;height:5px;background:#222;overflow:hidden}.tile .lv span{display:block;height:100%;background:var(--go);width:0}
 .tile .badge{position:absolute;top:6px;right:6px;font-size:11px;font-weight:600;padding:1px 6px;border-radius:2px;background:#000b;color:#fff}
 .tile .badge:empty{display:none}.tile .badge.r{background:var(--rec)}
-.tile.flash{animation:fl .5s 4 alternate}@keyframes fl{to{border-color:var(--rec);box-shadow:0 0 0 2px var(--rec)}}
+.tile.flash{animation:fl .5s 4 alternate}@keyframes fl{to{border-color:var(--al);box-shadow:0 0 0 2px var(--al)}}
 .tile.off canvas{opacity:.25}
 .rail{border-left:1px solid #a0a0a0;background:#fff;display:flex;flex-direction:column;max-height:calc(100vh - 41px);position:sticky;top:41px;z-index:4}
 .rail h2{font-size:14px;font-weight:600;margin:0;padding:5px 8px;display:flex;align-items:center;gap:8px;border-bottom:1px solid #d0d0d0;background:linear-gradient(#fff,#ececec)}
@@ -156,6 +156,15 @@ input[type=range]{accent-color:var(--hi);width:100%}
 .wall .empty-wall{background:#fff;border:1px solid #666;padding:20px;max-width:520px}
 video{display:block;width:100%;background:#000;max-height:70vh}
 .del{color:var(--rec)}
+#setOv .sheet{width:min(760px,100%)}
+#sTabs{flex-wrap:wrap;overflow:visible}#sTabs button{margin-bottom:-1px}
+.pane textarea{font:inherit;font-size:13px;width:100%;min-height:58px;background:#fff;border:1px solid #7a7a7a;border-radius:0;padding:3px 5px;resize:vertical}
+.tags{font-size:12px;display:flex;flex-wrap:wrap;gap:4px}.tags button{min-height:22px;padding:0 6px;font-size:12px;font-family:Consolas,monospace}
+.cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.cols label{display:flex;align-items:center;gap:8px;border:1px solid #c8c8c8;background:#fff;padding:4px 8px;min-height:36px;font-size:13px}
+.cols input[type=color]{width:42px;height:26px;padding:0;border:1px solid #7a7a7a;background:#fff;flex:none}
+.wall:fullscreen{overflow:auto}
+@media(max-width:600px){.pane textarea{font-size:16px}#sTabs button{min-height:34px;flex:1 1 auto}}
 code{background:#f3f3f3;padding:0 3px;overflow-wrap:anywhere;font-size:13px}
 </style>
 </head>
@@ -180,6 +189,7 @@ code{background:#f3f3f3;padding:0 3px;overflow-wrap:anywhere;font-size:13px}
     <button data-view="live" aria-current="true">Live</button>
     <button id="recBtn" aria-controls="rail" aria-expanded="false" hidden>Recordings</button>
     <button id="setBtn">Settings</button>
+    <button id="fsBtn" hidden title="Show the camera wall on the whole screen (Esc to leave)">Full screen</button>
     <button data-view="about">About</button>
     <button data-view="info">Info</button>
     <button id="outBtn">Sign out</button>
@@ -364,16 +374,44 @@ code{background:#f3f3f3;padding:0 3px;overflow-wrap:anywhere;font-size:13px}
   <form class="body" id="setForm"><div>
     <div class="tabs" role="tablist" id="sTabs" style="padding-top:0">
       <button type="button" role="tab" data-st="general" aria-selected="true">General</button>
+      <button type="button" role="tab" data-st="storage">Storage</button>
+      <button type="button" role="tab" data-st="messaging">Messaging</button>
       <button type="button" role="tab" data-st="email">Email</button>
       <button type="button" role="tab" data-st="push">Phone push</button>
+      <button type="button" role="tab" data-st="conn">Connection alerts</button>
+      <button type="button" role="tab" data-st="access">IP access</button>
+      <button type="button" role="tab" data-st="logging">Logging</button>
+      <button type="button" role="tab" data-st="colors">Colors</button>
     </div>
     <div class="pane" data-spane="general" data-legend="General">
-      <label>Keep recordings for (days)<input type="number" id="sRet" min="1" max="3650"></label>
-      <label>ffmpeg program<input type="text" id="sFf" autocapitalize="off" spellcheck="false"></label>
-      <p class="small mute" style="margin:0">Leave as <code>ffmpeg</code> to use the copy that came with the setup program. To use a different one, give its full path, like <code>C:\ffmpeg\bin\ffmpeg.exe</code>. Restart the console after changing it (Start menu → Restart).</p>
+      <div class="f"><label for="gName">Console name</label><input type="text" id="gName" maxlength="60" placeholder="Camera Console"></div>
+      <p class="hint">Shown in the page title and at the end of alert emails. Use it to tell computers apart, like "Home cameras".</p>
+      <div class="f"><label for="sRet">Keep recordings for (days)</label><input type="number" id="sRet" min="1" max="3650"></div>
+      <div class="f"><label for="sFf">ffmpeg program</label><input type="text" id="sFf" autocapitalize="off" spellcheck="false"></div>
+      <p class="hint">Leave as <code>ffmpeg</code> to use the copy that came with the setup program. Restart the console after changing it (Start menu → Restart).</p>
       <div class="mute small" style="margin-top:6px">Change password (optional)</div>
       <input type="password" id="sOld" placeholder="Current password" autocomplete="current-password" aria-label="Current password">
       <input type="password" id="sNew" placeholder="New password" autocomplete="new-password" aria-label="New password">
+    </div>
+    <div class="pane" data-spane="storage" data-legend="Storage" hidden>
+      <div class="f"><label for="stMedia">Recordings folder</label><input type="text" id="stMedia" autocapitalize="off" spellcheck="false"></div>
+      <p class="hint">Where new recordings are saved, like <code>E:\Webserver\Media\Camera Console</code>. Leave empty for the folder that came with setup. Recordings already saved stay where they are and still play.</p>
+      <div class="f"><label for="stMax">Size limit (GB)</label><input type="number" id="stMax" min="0" max="100000"></div>
+      <p class="hint">When the recordings take more than this, the oldest are deleted (kept clips never are). 0 means no limit; recordings are still deleted after the days in General.</p>
+      <div class="f"><label for="stArch">Archive folder</label><input type="text" id="stArch" autocapitalize="off" spellcheck="false" placeholder="Optional, like E:\Archive"></div>
+      <p class="hint">Recordings you mark <b>Keep</b> are also copied here right away, sorted into a folder per camera and day. Archive copies are never deleted by the console. Use a folder outside the recordings folder.</p>
+      <p class="small mute" style="margin:0">The console checks that it can write to each folder when you save. Use a drive on this computer; network drives usually don't work for the background service.</p>
+    </div>
+    <div class="pane" data-spane="messaging" data-legend="Alert messages" hidden>
+      <div class="f"><span class="lb">Tags</span><div class="tags" id="msgTags"></div></div>
+      <p class="hint">Click a tag to add it where the cursor is. [EVENT] is Alert, Alert ended, Camera offline or Camera back online.</p>
+      <div class="f"><label for="mSub">Email subject</label><input type="text" id="mSub" maxlength="200"></div>
+      <div class="f"><label for="mBody">Email body</label><textarea id="mBody" maxlength="2000"></textarea></div>
+      <div class="f"><label for="mPT">Push title</label><input type="text" id="mPT" maxlength="200"></div>
+      <div class="f"><label for="mPB">Push message</label><textarea id="mPB" maxlength="2000"></textarea></div>
+      <div class="f"><label for="mLink">Link to add</label><input type="url" id="mLink" placeholder="http://192.168.1.10:8080" autocapitalize="off" spellcheck="false"></div>
+      <p class="hint">Optional. Added to the end of emails; tapping a push opens it. The console's address on your network is a good choice.</p>
+      <div><button type="button" class="lnk" id="mReset">Reset to the standard wording</button></div>
     </div>
     <div class="pane" data-spane="email" data-legend="Email alerts" hidden>
       <p class="small mute" style="margin:0">Sends alert emails from a mail account you own. For Gmail, use server <code>smtp.gmail.com</code>, port 587, your Gmail address, and an <b>app password</b> (not your normal password).</p>
@@ -398,6 +436,36 @@ code{background:#f3f3f3;padding:0 3px;overflow-wrap:anywhere;font-size:13px}
       <div class="f"><label for="pMax">Most per hour</label><input type="number" id="pMax" min="1" max="500"></div>
       <label class="chk"><input type="checkbox" id="pSnap">Include a snapshot from the camera</label>
       <div><button type="button" id="pTest">Save and send a test push</button></div>
+    </div>
+    <div class="pane" data-spane="conn" data-legend="Connection alerts" hidden>
+      <div class="f"><label for="cnOff">Camera offline after (s)</label><input type="number" id="cnOff" min="10" max="86400"></div>
+      <p class="hint">When an active camera has sent no picture for this long, the console tells you once.</p>
+      <div class="f"><span class="lb">Tell me by</span><div class="rad"><label class="chk"><input type="checkbox" id="cnEmail">Email</label><label class="chk"><input type="checkbox" id="cnPush">Phone push</label></div></div>
+      <div class="f"><span class="lb"></span><label class="chk"><input type="checkbox" id="cnBack">Also tell me when it's back online</label></div>
+      <p class="hint">A banner and an Events line appear either way. Uses the wording from Messaging and the hourly limits from Email and Phone push.</p>
+      <div class="f"><label for="cnFreeze">Frozen feed after (s)</label><input type="number" id="cnFreeze" min="5" max="300"></div>
+      <p class="hint">If no picture arrives for this long, the console reconnects to the camera. 12 is the standard; raise it for slow Wi-Fi cameras.</p>
+    </div>
+    <div class="pane" data-spane="access" data-legend="IP access" hidden>
+      <label for="acList">Addresses allowed in without the password (comma separated)</label>
+      <textarea id="acList" placeholder="localhost, 192.168.1.20" autocapitalize="off" spellcheck="false"></textarea>
+      <p class="small mute" style="margin:0">Exact addresses (<code>192.168.1.20</code>), a wildcard (<code>192.168.1.*</code>) or a range (<code>192.168.1.0/24</code>). <code>localhost</code> means the camera computer itself. Anyone using a listed device gets full access, so list only devices you trust, and give your phone a fixed address in your router first.</p>
+      <p class="small" style="margin:0">This device's address: <b id="acMine"></b></p>
+    </div>
+    <div class="pane" data-spane="logging" data-legend="Logging" hidden>
+      <label class="chk"><input type="checkbox" id="lgOn">Save the event log to a file</label>
+      <div class="f"><label for="lgDays">Keep logs for (days)</label><input type="number" id="lgDays" min="1" max="3650"></div>
+      <div class="f"><label for="lgKB">Largest log size (KB)</label><input type="number" id="lgKB" min="50" max="1048576"></div>
+      <p class="hint">Older lines are removed first. The Events panel always shows the latest events, even with the file off.</p>
+      <div><button type="button" id="lgDl">Download the event log</button></div>
+    </div>
+    <div class="pane" data-spane="colors" data-legend="Colors" hidden>
+      <div class="cols">
+        <label><input type="color" id="coMotion">Motion (changed pixels)</label>
+        <label><input type="color" id="coAlert">Alert (tile flash)</label>
+        <label><input type="color" id="coZone">Detection zones</label>
+      </div>
+      <div><button type="button" class="lnk" id="coReset">Reset colors</button></div>
     </div>
     </div><div class="warnrow" id="setErr" role="alert"></div>
     <div class="sh-foot" style="padding:8px 0 0;border:0"><button type="button" id="setCancel">Cancel</button><button class="pri" type="submit">Save</button></div>
@@ -440,13 +508,19 @@ $('#authForm').onsubmit=async e=>{e.preventDefault();$('#authErr').textContent='
 $('#outBtn').onclick=async()=>{await api('/api/logout',{method:'POST'}).catch(()=>{});showAuth(false)};
 
 // ---- State ----
+let APP='Camera Console',COL={motion:'#ff3b3b',alert:'#e81123',zone:'#ffffff'};
+const hexA=(h,a)=>{const n=parseInt(String(h).slice(1),16);return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`};
+function applyColors(c){if(!c)return;COL={...COL,...c};const st=document.documentElement.style;st.setProperty('--mo',COL.motion);st.setProperty('--al',COL.alert);st.setProperty('--zn',COL.zone);if(ed)drawPv()}
+function showName(n){$('#appName').textContent=n||APP;document.title=n?n+' · '+APP:APP}
+// Full screen for the camera wall (desktop browsers; iPhone Safari doesn't allow it for pages).
+if(document.fullscreenEnabled){$('#fsBtn').hidden=false;$('#fsBtn').onclick=()=>{view('live');$('.wall').requestFullscreen().catch(e=>toast('Full screen is not available: '+e.message))}}
 let cams=[],state={},clips=[],cp={total:0,page:1,pages:1,all:0},events=[],ed=null,tab='camera',es=null;
 async function boot(){
   const s=await fetch('/api/session').then(r=>r.json());const b=s.brand;
   $('#appName').textContent=b.APP_NAME;document.title=b.APP_NAME;$('#abName').textContent=b.APP_NAME;$('#abVer').textContent=b.VERSION;$('#abBuild').textContent=b.BUILD;
   $('#abCredit').textContent='© '+new Date().getFullYear()+' '+b.CREDIT_NAME;$('#news').innerHTML=b.NEWS.map(n=>`<li><b>${esc(n[0])}</b>: ${esc(n[1])}</li>`).join('');
   if(!s.signedIn)return showAuth(s.needsSetup);
-  $('#auth').hidden=true;$('#app').hidden=false;
+  $('#auth').hidden=true;$('#app').hidden=false;APP=b.APP_NAME;showName(s.name);applyColors(s.colors);$('#outBtn').hidden=!!s.trusted;
   [cams,events]=await Promise.all([api('/api/cams'),api('/api/events')]);
   renderWall();renderLog();setDock(dock);await loadClips();startStream();
 }
@@ -596,16 +670,16 @@ $('#edBack').onclick=()=>showTab(ORDER[Math.max(0,ORDER.indexOf(tab)-1)]);$('#ed
 $('#edClose').onclick=closeEd;$('#edDone').onclick=closeEd;
 $('#cDel').onclick=()=>{const b=$('#cDel');if(b.dataset.sure){api('/api/cams/'+encodeURIComponent(ed.id),{method:'DELETE'}).then(()=>{cams=cams.filter(c=>c.id!==ed.id);saveT=null;b.textContent='Delete this camera…';delete b.dataset.sure;closeEd();toast('Camera deleted')})}
   else{b.dataset.sure=1;b.textContent='Click again to delete. Its recordings stay.';setTimeout(()=>{delete b.dataset.sure;b.textContent='Delete this camera…'},4000)}};
-document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;for(const id of ['#pbOv','#cpOv','#addOv','#setOv'])if(!$(id).hidden){if(id==='#pbOv')closePb();else $(id).hidden=true;return}if(ed)closeEd();else if($('#v-live').classList.contains('open'))sheet(false)});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;for(const id of ['#pbOv','#cpOv','#addOv','#setOv'])if(!$(id).hidden){if(id==='#pbOv')closePb();else if(id==='#setOv')closeSet();else $(id).hidden=true;return}if(ed)closeEd();else if($('#v-live').classList.contains('open'))sheet(false)});
 
 const pv=$('#pv'),px=pv.getContext('2d');
 function drawPv(){
   if(!ed)return;const s=state[ed.id]||{level:0},M=ed.motion;px.clearRect(0,0,640,360);
   if(s.diff&&M.display!=='none'){const bits=Uint8Array.from(atob(s.diff),ch=>ch.charCodeAt(0)),on=i=>bits[i>>3]>>(i&7)&1;
-    if(M.display==='highlight'){px.fillStyle='#ff3b3bb0';for(let i=0;i<SW*SH;i++)if(on(i))px.fillRect((i%SW)*8,Math.floor(i/SW)*8,8,8)}
-    else{px.strokeStyle='#ffffff33';for(let a=0;a<16;a++)for(let b=0;b<9;b++){let n=0;for(let y=b*5;y<b*5+5;y++)for(let x=a*5;x<a*5+5;x++)n+=on(y*SW+x);if(n>2){px.fillStyle=`rgba(255,59,59,${Math.min(.7,n/18)})`;px.fillRect(a*40,b*40,40,40)}px.strokeRect(a*40,b*40,40,40)}}}
+    if(M.display==='highlight'){px.fillStyle=hexA(COL.motion,.7);for(let i=0;i<SW*SH;i++)if(on(i))px.fillRect((i%SW)*8,Math.floor(i/SW)*8,8,8)}
+    else{px.strokeStyle='#ffffff33';for(let a=0;a<16;a++)for(let b=0;b<9;b++){let n=0;for(let y=b*5;y<b*5+5;y++)for(let x=a*5;x<a*5+5;x++)n+=on(y*SW+x);if(n>2){px.fillStyle=hexA(COL.motion,Math.min(.7,n/18));px.fillRect(a*40,b*40,40,40)}px.strokeRect(a*40,b*40,40,40)}}}
   const zs=drag?M.zones.concat([drag.r]):M.zones;
-  zs.forEach((z,i)=>{px.fillStyle=i===zSel?'#6cb8ff40':'#ffffff38';px.strokeStyle=i===zSel?'#6cb8ff':'#ffffffcc';px.lineWidth=2;px.fillRect(z.x*640,z.y*360,z.w*640,z.h*360);px.strokeRect(z.x*640,z.y*360,z.w*640,z.h*360)});
+  zs.forEach((z,i)=>{px.fillStyle=i===zSel?'#6cb8ff40':hexA(COL.zone,.22);px.strokeStyle=i===zSel?'#6cb8ff':hexA(COL.zone,.8);px.lineWidth=2;px.fillRect(z.x*640,z.y*360,z.w*640,z.h*360);px.strokeRect(z.x*640,z.y*360,z.w*640,z.h*360)});
   if(!M.zones.length&&!drag){px.fillStyle='#000a';px.fillRect(8,326,300,26);px.fillStyle='#fff';px.font='600 14px "Segoe UI",Tahoma,sans-serif';px.fillText('No zones: the whole picture counts',16,344)}
   $('#mBand').style.cssText=`left:${M.min}%;width:${M.max-M.min}%`;$('#mVal').style.width=s.level+'%';$('#mNd').style.left=`calc(${s.level}% - 1px)`;
   const L=s.level;let msg;
@@ -656,13 +730,45 @@ function fillNotify(n){const E=n.email,P=n.push;
   $('#ePassClr').hidden=!E.passSet;$('#ePassC').checked=false;$('#eFrom').value=E.from;$('#eTo').value=E.to;$('#eMax').value=E.perHour;$('#eSnap').checked=E.snapshot;
   $('#pTopic').value=P.topic;$('#pServer').value=P.server;$('#pTok').value='';$('#pTok').placeholder=P.tokenSet?'Saved. Type to replace.':'Only for a private server';
   $('#pTokClr').hidden=!P.tokenSet;$('#pTokC').checked=false;$('#pPri').value=P.priority;$('#pMax').value=P.perHour;$('#pSnap').checked=P.snapshot}
-$('#setBtn').onclick=async()=>{const s=await api('/api/settings');$('#sRet').value=s.retentionDays;$('#sFf').value=s.ffmpeg;$('#sOld').value=$('#sNew').value='';fillNotify(s.notify);sTab('general');$('#setErr').textContent='';$('#setOv').hidden=false};
-$('#setX').onclick=$('#setCancel').onclick=()=>$('#setOv').hidden=true;
+// Console-wide settings: General, Storage, Messaging, Connection alerts, IP access, Logging, Colors.
+const MSG_STD={emailSubject:'[CAMERA]: [EVENT]',emailBody:'[EVENT] on [CAMERA]: [REASON]\n[DATE] [TIME]',pushTitle:'[CAMERA]: [EVENT]',pushBody:'[REASON]\n[DATE] [TIME]'};
+const COL_STD={motion:'#ff3b3b',alert:'#e81123',zone:'#ffffff'};
+function fillGlobal(s){
+  $('#gName').value=s.general.name;$('#gName').placeholder=APP;
+  const st=s.storage;$('#stMedia').value=st.mediaDir;$('#stMedia').placeholder=s.defaultMediaDir;$('#stMax').value=st.maxGB;$('#stArch').value=st.archiveDir;
+  const m=s.messages;$('#mSub').value=m.emailSubject;$('#mBody').value=m.emailBody;$('#mPT').value=m.pushTitle;$('#mPB').value=m.pushBody;$('#mLink').value=m.link;
+  $('#msgTags').innerHTML=s.tags.map(t=>`<button type="button" data-tag="${esc(t)}">${esc(t)}</button>`).join('');
+  const c=s.conn;$('#cnOff').value=c.offlineAfter;$('#cnEmail').checked=c.email;$('#cnPush').checked=c.push;$('#cnBack').checked=c.back;$('#cnFreeze').value=c.freezeSec;
+  $('#acList').value=s.access.trusted;$('#acMine').textContent=s.ip||'unknown';
+  const l=s.logging;$('#lgOn').checked=l.enabled;$('#lgDays').value=l.keepDays;$('#lgKB').value=l.maxKB;
+  $('#coMotion').value=s.colors.motion;$('#coAlert').value=s.colors.alert;$('#coZone').value=s.colors.zone;
+}
+const globalBody=()=>({general:{name:$('#gName').value},
+  storage:{mediaDir:$('#stMedia').value,maxGB:+$('#stMax').value,archiveDir:$('#stArch').value},
+  messages:{emailSubject:$('#mSub').value,emailBody:$('#mBody').value,pushTitle:$('#mPT').value,pushBody:$('#mPB').value,link:$('#mLink').value},
+  conn:{offlineAfter:+$('#cnOff').value,email:$('#cnEmail').checked,push:$('#cnPush').checked,back:$('#cnBack').checked,freezeSec:+$('#cnFreeze').value},
+  access:{trusted:$('#acList').value},
+  logging:{enabled:$('#lgOn').checked,keepDays:+$('#lgDays').value,maxKB:+$('#lgKB').value},
+  colors:{motion:$('#coMotion').value,alert:$('#coAlert').value,zone:$('#coZone').value}});
+// Click a tag to put it into the last message box you were typing in.
+let lastMsgBox=null;
+for(const id of ['#mSub','#mBody','#mPT','#mPB'])$(id).addEventListener('focus',e=>lastMsgBox=e.target);
+$('#msgTags').addEventListener('pointerdown',e=>{if(e.target.closest('[data-tag]'))e.preventDefault()}); // keep the cursor in the box
+$('#msgTags').addEventListener('click',e=>{const b=e.target.closest('[data-tag]');if(!b)return;const el=lastMsgBox||$('#mBody');
+  const a=el.selectionStart??el.value.length,z=el.selectionEnd??a;el.value=el.value.slice(0,a)+b.dataset.tag+el.value.slice(z);el.focus();el.setSelectionRange(a+b.dataset.tag.length,a+b.dataset.tag.length)});
+$('#mReset').onclick=()=>{$('#mSub').value=MSG_STD.emailSubject;$('#mBody').value=MSG_STD.emailBody;$('#mPT').value=MSG_STD.pushTitle;$('#mPB').value=MSG_STD.pushBody};
+$('#coReset').onclick=()=>{$('#coMotion').value=COL_STD.motion;$('#coAlert').value=COL_STD.alert;$('#coZone').value=COL_STD.zone;applyColors(COL_STD)};
+for(const id of ['#coMotion','#coAlert','#coZone'])$(id).addEventListener('input',()=>applyColors(globalBody().colors)); // preview live
+$('#lgDl').onclick=()=>{location.href='/api/events/log.txt'};
+let savedColors=null;
+$('#setBtn').onclick=async()=>{const s=await api('/api/settings');$('#sRet').value=s.retentionDays;$('#sFf').value=s.ffmpeg;$('#sOld').value=$('#sNew').value='';fillNotify(s.notify);fillGlobal(s);savedColors=s.colors;sTab('general');$('#setErr').textContent='';$('#setOv').hidden=false};
+function closeSet(){$('#setOv').hidden=true;if(savedColors)applyColors(savedColors)}
+$('#setX').onclick=$('#setCancel').onclick=closeSet;
 const notifyBody=()=>({email:{host:$('#eHost').value,port:+$('#ePort').value,secure:$('#eSec').checked,user:$('#eUser').value,pass:$('#ePass').value,clearPass:$('#ePassC').checked,
   from:$('#eFrom').value,to:$('#eTo').value,perHour:+$('#eMax').value,snapshot:$('#eSnap').checked},
   push:{topic:$('#pTopic').value,server:$('#pServer').value,token:$('#pTok').value,clearToken:$('#pTokC').checked,priority:+$('#pPri').value,perHour:+$('#pMax').value,snapshot:$('#pSnap').checked}});
-async function saveSettings(){const r=await api('/api/settings',{method:'PUT',body:{retentionDays:+$('#sRet').value,ffmpeg:$('#sFf').value,oldPassword:$('#sOld').value,newPassword:$('#sNew').value,notify:notifyBody()}});
-  $('#sOld').value=$('#sNew').value='';fillNotify(r.notify)}
+async function saveSettings(){const r=await api('/api/settings',{method:'PUT',body:{retentionDays:+$('#sRet').value,ffmpeg:$('#sFf').value,oldPassword:$('#sOld').value,newPassword:$('#sNew').value,notify:notifyBody(),...globalBody()}});
+  $('#sOld').value=$('#sNew').value='';fillNotify(r.notify);fillGlobal(r);savedColors=r.colors;applyColors(r.colors);showName(r.general.name)}
 $('#setForm').onsubmit=async e=>{e.preventDefault();
   try{await saveSettings();$('#setOv').hidden=true;toast('Settings saved')}
   catch(err){$('#setErr').textContent=err.message}};

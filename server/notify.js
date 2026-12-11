@@ -74,13 +74,13 @@ export class Notifier {
     return this.mailer;
   }
 
-  // msg: { title, text, jpeg?, when }
+  // msg: { title, text, jpeg?, when, click?, server? }
   async email(msg) {
     const e = this.get().email;
     if (!this.emailReady()) throw new Error('Email is not set up. Open Settings → Email.');
     await this.transport().sendMail({
       from: e.from || e.user, to: e.to, subject: msg.title,
-      text: msg.text + '\n\n— ' + brand.APP_NAME,
+      text: msg.text + '\n\n— ' + (msg.server || brand.APP_NAME),
       attachments: e.snapshot && msg.jpeg ? [{ filename: 'snapshot.jpg', content: msg.jpeg, contentType: 'image/jpeg' }] : [],
     });
   }
@@ -91,6 +91,7 @@ export class Notifier {
     const headers = { Title: hdr(msg.title), Priority: String(msg.when === 'end' ? Math.min(3, p.priority) : p.priority),
       Tags: msg.when === 'end' ? 'white_check_mark' : 'rotating_light' };
     if (p.token) headers.Authorization = 'Bearer ' + p.token;
+    if (msg.click && /^https?:\/\/[\x21-\x7e]+$/i.test(msg.click)) headers.Click = msg.click; // tapping the push opens this link
     let body;
     if (p.snapshot && msg.jpeg) { headers.Filename = 'snapshot.jpg'; headers.Message = hdr(msg.text); body = msg.jpeg; }
     else body = msg.text;
