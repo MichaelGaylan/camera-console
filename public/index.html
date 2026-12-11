@@ -161,6 +161,25 @@ input[type=range]{accent-color:var(--hi);width:100%}
 video{display:block;width:100%;background:#000;max-height:70vh}
 .del{color:var(--rec)}
 #setOv .sheet{width:min(760px,100%)}
+/* Windows you can move and resize (CAM-067): drag the title bar, drag an edge or corner,
+   double-click the title bar or press the square button to fill the screen. Phones keep the plain stacked view. */
+.sh-head .mx{border:0;border-radius:0;background:none;width:46px;min-height:32px;font-size:14px;color:#222}.sh-head .mx:hover{background:#e5e5e5}
+.rz{position:absolute;z-index:2;display:none}
+.rz.n,.rz.s{left:6px;right:6px;height:6px;cursor:ns-resize}.rz.n{top:-3px}.rz.s{bottom:-3px}
+.rz.e,.rz.w{top:6px;bottom:6px;width:6px;cursor:ew-resize}.rz.e{right:-3px}.rz.w{left:-3px}
+.rz.ne,.rz.nw,.rz.se,.rz.sw{width:12px;height:12px}.rz.ne{top:-3px;right:-3px;cursor:nesw-resize}.rz.sw{bottom:-3px;left:-3px;cursor:nesw-resize}
+.rz.nw{top:-3px;left:-3px;cursor:nwse-resize}.rz.se{bottom:-3px;right:-3px;cursor:nwse-resize}
+.grip{position:absolute;right:1px;bottom:1px;width:12px;height:12px;pointer-events:none;display:none;
+  background:linear-gradient(135deg,transparent 0 55%,#9a9a9a 55% 62%,transparent 62% 72%,#9a9a9a 72% 79%,transparent 79% 88%,#9a9a9a 88%)}
+@media(min-width:700px) and (pointer:fine){.sheet{position:relative}.rz,.grip{display:block}.sh-head{user-select:none;-webkit-user-select:none}}
+@media not all and (min-width:700px) and (pointer:fine){.sh-head .mx{display:none}}
+.sheet.float{position:fixed;margin:0;max-width:none;display:flex;flex-direction:column}
+.sheet.float>*{flex:none}
+.sheet.float>:not(.sh-head):not(.sh-foot):not(.rz):not(.grip){flex:1 1 auto;min-height:0;overflow:auto}
+.sheet.float.max{left:0!important;top:0!important;width:100vw!important;height:100vh!important;border:0}
+.sheet.max .rz,.sheet.max .grip{display:none}
+#pbOv .sheet{width:min(900px,100%)}
+#pbOv .sheet.float video{max-height:none;height:100%;overflow:hidden;object-fit:contain}
 #sTabs{flex-wrap:wrap;overflow:visible}#sTabs button{margin-bottom:-1px}
 .pane textarea{font:inherit;font-size:13px;width:100%;min-height:58px;background:#fff;border:1px solid #7a7a7a;border-radius:0;padding:3px 5px;resize:vertical}
 .tags{font-size:12px;display:flex;flex-wrap:wrap;gap:4px}.tags button{min-height:22px;padding:0 6px;font-size:12px;font-family:Consolas,monospace}
@@ -587,7 +606,7 @@ code{background:#f3f3f3;padding:0 3px;overflow-wrap:anywhere;font-size:13px}
     <div class="sh-foot" style="padding:8px 0 0;border:0"><button type="button" id="setCancel">Cancel</button><button class="pri" type="submit">Save</button></div>
   </form></div></div>
 
-<div class="ov" id="pbOv" hidden><div class="sheet" style="width:min(900px,100%)" role="dialog" aria-modal="true" aria-labelledby="pbT">
+<div class="ov" id="pbOv" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="pbT">
   <div class="sh-head"><h2 id="pbT">Recording</h2><button class="x" id="pbX" aria-label="Close">✕</button></div>
   <video id="pbV" controls playsinline></video>
   <div class="sh-foot"><span class="mute" id="pbInfo"></span><button id="pbNewer" title="Newer clip">◀ Newer</button><button id="pbOlder" title="Older clip">Older ▶</button><button id="pbKeep" aria-pressed="false" title="Kept clips are never deleted automatically">Keep</button><button class="del" id="pbDel">Delete recording</button></div></div></div>
@@ -892,8 +911,18 @@ for(const [btn,kind,label] of [['#eTest','email','Test email'],['#pTest','push',
 
 // ---- Playback: Newer / Older step through the list, across pages ----
 let pbClip=null;
-function openPb(k){if(!k)return;pbClip=k;$('#pbT').textContent=k.name+' · '+day(k.start)+' '+clock(k.start);$('#pbV').src='/media/clips/'+k.file;
-  $('#pbInfo').textContent=`${mmss(k.dur)} long, started by ${k.why}. About ${k.pre} seconds are from before the trigger.`;$('#pbOv').hidden=false;$('#pbV').play().catch(()=>{});pbButtons()}
+// H.265 clips: Chrome/Edge on most PCs play the sound and time bar over a black picture.
+// Then switch to a viewing copy the console makes in H.264 (CAM-068). The recording itself is untouched.
+const hevcOk=()=>!!$('#pbV').canPlayType('video/mp4; codecs="hvc1.1.6.L120.90"');
+function pbInfo(){if(pbClip)$('#pbInfo').textContent=`${mmss(pbClip.dur)} long, started by ${pbClip.why}. About ${pbClip.pre} seconds are from before the trigger.`+(pbClip.copy?' Showing a viewing copy (this browser can\'t show H.265).':'')}
+function pbCopy(k){if(pbClip!==k||k.copy)return;k.copy=true;const v=$('#pbV'),at=v.currentTime||0;
+  $('#pbInfo').textContent='This clip is H.265, which this browser can\'t show. Making a viewing copy, this can take a few seconds…';
+  v.src='/media/play/'+k.file;v.onloadedmetadata=()=>{v.onloadedmetadata=null;if(at)v.currentTime=at;pbInfo()};v.play().catch(()=>{})}
+function openPb(k){if(!k)return;pbClip=k;delete k.copy;$('#pbT').textContent=k.name+' · '+day(k.start)+' '+clock(k.start);const v=$('#pbV');
+  v.onloadedmetadata=()=>{if(!v.videoWidth)pbCopy(k)};v.onerror=()=>{if(pbClip===k&&!k.copy)pbCopy(k);else if(pbClip===k)$('#pbInfo').textContent='This clip could not be played.'};
+  pbInfo();$('#pbOv').hidden=false;
+  if(!hevcOk())api('/api/clips/codec/'+k.file).then(r=>{if(r.codec==='hevc')pbCopy(k)}).catch(()=>{});
+  v.src='/media/clips/'+k.file;v.play().catch(()=>{});pbButtons()}
 function pbButtons(){const i=clips.findIndex(c=>c.id===pbClip?.id);
   $('#pbNewer').disabled=i<=0&&cp.page<=1;$('#pbOlder').disabled=i>=clips.length-1&&cp.page>=cp.pages;
   $('#pbKeep').setAttribute('aria-pressed',!!pbClip?.keep);$('#pbKeep').textContent=pbClip?.keep?'Kept ✓':'Keep'}
@@ -903,10 +932,50 @@ async function pbStep(dir){const i=clips.findIndex(c=>c.id===pbClip?.id),j=i+dir
 $('#pbNewer').onclick=()=>pbStep(-1);$('#pbOlder').onclick=()=>pbStep(1);
 $('#pbKeep').onclick=async()=>{if(!pbClip)return;const keep=!pbClip.keep;
   try{await api('/api/clips/keep',{method:'POST',body:{ids:[pbClip.id],keep}});pbClip.keep=keep||undefined;pbButtons();renderClips()}catch(err){toast(err.message)}};
-function closePb(){$('#pbV').pause();$('#pbV').removeAttribute('src');$('#pbV').load();$('#pbOv').hidden=true;pbClip=null}
+function closePb(){$('#pbV').onerror=$('#pbV').onloadedmetadata=null;$('#pbV').pause();$('#pbV').removeAttribute('src');$('#pbV').load();$('#pbOv').hidden=true;pbClip=null}
 $('#pbX').onclick=closePb;
 $('#pbDel').onclick=async()=>{if(!pbClip)return;const b=$('#pbDel');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Click again to delete';setTimeout(()=>{delete b.dataset.sure;b.textContent='Delete recording'},4000);return}
   delete b.dataset.sure;b.textContent='Delete recording';const id=pbClip.id;closePb();await api('/api/clips/'+encodeURIComponent(id),{method:'DELETE'}).catch(e=>toast(e.message));loadClips()};
+
+// ---- Windows: move by the title bar, resize from any edge, maximize (CAM-067) ----
+// Each pop-up window remembers where you left it (this browser only). Phones keep the stacked view.
+const canFloat=()=>matchMedia('(min-width:700px) and (pointer:fine)').matches;
+const winKey=sh=>'cc.win.'+sh.parentNode.id;
+const winRect=sh=>{const b=sh.style;return{x:parseFloat(b.left),y:parseFloat(b.top),w:parseFloat(b.width),h:parseFloat(b.height)}};
+function winSet(sh,r){const W=innerWidth,H=innerHeight,w=Math.max(320,Math.min(r.w,W)),h=Math.max(160,Math.min(r.h,H));
+  const x=Math.min(Math.max(r.x,80-w),W-80),y=Math.min(Math.max(r.y,0),H-34);
+  Object.assign(sh.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});sh.classList.add('float')}
+function winSave(sh){if(sh.classList.contains('float'))localStorage.setItem(winKey(sh),JSON.stringify({...winRect(sh),max:sh.classList.contains('max')}))}
+function winFloat(sh){if(!sh.classList.contains('float')){const r=sh.getBoundingClientRect();winSet(sh,{x:r.left,y:r.top,w:r.width,h:r.height})}}
+function winMaxBtn(sh){const b=sh.querySelector('.sh-head .mx'),on=sh.classList.contains('max');if(b){b.textContent=on?'❐':'☐';b.title=on?'Restore':'Maximize';b.setAttribute('aria-label',b.title)}}
+function winMax(sh,on=!sh.classList.contains('max')){winFloat(sh);sh.classList.toggle('max',on);winMaxBtn(sh);winSave(sh)}
+function winDrag(sh,e,edge){if(!canFloat()||e.button!==0)return;if(edge&&sh.classList.contains('max'))return;
+  e.preventDefault();const x0=e.clientX,y0=e.clientY;let s=null;document.documentElement.style.userSelect='none';
+  const mv=ev=>{const dx=ev.clientX-x0,dy=ev.clientY-y0;
+    if(!s){if(!edge&&Math.abs(dx)+Math.abs(dy)<4)return; // a click on the title bar is not a move
+      if(sh.classList.contains('max')){const r=winRect(sh);sh.classList.remove('max');winMaxBtn(sh); // drag a maximized window: it restores under the mouse
+        winSet(sh,{...r,x:x0-Math.min(r.w/2,x0-10),y:0})}
+      winFloat(sh);s=winRect(sh)}
+    let{x,y,w,h}=s;
+    if(!edge){x+=dx;y+=dy}
+    else{if(edge.includes('e'))w+=dx;if(edge.includes('s'))h+=dy;
+      if(edge.includes('w')){const nw=Math.max(320,w-dx);x+=w-nw;w=nw}if(edge.includes('n')){const nh=Math.max(160,h-dy);y+=h-nh;h=nh}}
+    winSet(sh,{x,y,w,h})};
+  const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);document.documentElement.style.userSelect='';if(s)winSave(sh)};
+  addEventListener('pointermove',mv);addEventListener('pointerup',up)}
+for(const sh of $$('.ov>.sheet')){const hd=sh.querySelector('.sh-head');if(!hd)continue;
+  for(const d of['n','s','e','w','ne','nw','se','sw']){const r=document.createElement('div');r.className='rz '+d;r.onpointerdown=e=>winDrag(sh,e,d);sh.append(r)}
+  sh.insertAdjacentHTML('beforeend','<div class="grip" aria-hidden="true"></div>');
+  const mx=document.createElement('button');mx.type='button';mx.className='mx';mx.onclick=()=>winMax(sh);
+  hd.insertBefore(mx,hd.querySelector('.x'));winMaxBtn(sh);
+  hd.addEventListener('pointerdown',e=>{if(!e.target.closest('button,input,select,a'))winDrag(sh,e,null)});
+  hd.addEventListener('dblclick',e=>{if(canFloat()&&!e.target.closest('button'))winMax(sh)});
+  // Put it back where it was each time it opens.
+  new MutationObserver(()=>{if(sh.parentNode.hidden||!canFloat())return;let r=null;try{r=JSON.parse(localStorage.getItem(winKey(sh)))}catch{}
+    if(r&&r.w){winSet(sh,r);sh.classList.toggle('max',!!r.max);winMaxBtn(sh)}}).observe(sh.parentNode,{attributes:true,attributeFilter:['hidden']})}
+addEventListener('resize',()=>{for(const sh of $$('.sheet.float')){
+  if(!canFloat()){sh.classList.remove('float','max');sh.removeAttribute('style');winMaxBtn(sh);continue}
+  if(!sh.classList.contains('max'))winSet(sh,winRect(sh))}});
 
 // ---- Views ----
 function view(v){$$('nav [data-view]').forEach(b=>b.setAttribute('aria-current',b.dataset.view===v));$('#v-live').hidden=v!=='live';$('#v-about').hidden=v!=='about';$('#v-info').hidden=v!=='info';window.scrollTo(0,0)}

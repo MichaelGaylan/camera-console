@@ -14,6 +14,7 @@ import { Notifier, publicNotify, cleanNotify } from './notify.js';
 import { AddOns, cleanCamAi, FACE_DIR } from './addons.js';
 import { cleanGlobal, compose, isTrusted, clientIp, MESSAGE_TAGS } from './settings.js';
 import { DEFAULT_MEDIA, clipPath, removeClipFiles, startStorageJobs, archiveKept } from './storage.js';
+import { playableCopy, videoCodec } from './playable.js';
 import { queryClips, keepClips, removeClips, expiredClips, cleanIds } from './clips.js';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
@@ -271,6 +272,21 @@ app.get('/media/clips/:cam/:file', (req, res) => {
   const f = clipPath(req.params.cam + '/' + req.params.file);
   if (!f) return res.status(404).end();
   res.sendFile(f, { maxAge: '1h' });
+});
+// What video a recording holds, so the playback window knows whether this browser can show it.
+app.get('/api/clips/codec/:cam/:file', async (req, res) => {
+  const f = clipPath(req.params.cam + '/' + req.params.file);
+  if (!f) return res.status(404).end();
+  res.json({ codec: await videoCodec(ffmpegPath(config.ffmpeg), f) });
+});
+// A viewing copy (H.264) of a recording this browser can't show, such as H.265 on Chrome/Edge (CAM-068).
+app.get('/media/play/:cam/:file', async (req, res) => {
+  const f = clipPath(req.params.cam + '/' + req.params.file);
+  if (!f) return res.status(404).end();
+  try {
+    const c = await playableCopy(ffmpegPath(config.ffmpeg), f);
+    res.type(c.type).sendFile(c.file, { maxAge: '1h' });
+  } catch (e) { res.status(500).type('text/plain').send(e.message); }
 });
 
 // Delete recordings older than the retention setting, once an hour.

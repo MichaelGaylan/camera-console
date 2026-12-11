@@ -24,6 +24,10 @@
 ## 🟡 Hold
 
 ## 🟣 Done
+### 0.10.0 · build 2026.12.11-12
+- [x] CAM-067 · Pop-up windows move by the title bar, resize from any edge or corner, maximize (☐ or double-click), and reopen where you left them; phones unchanged · UI · M
+- [x] CAM-068 · H.265 clips played as a black picture in Chrome/Edge: player makes an H.264 viewing copy (recording untouched); new H.265 recordings are tagged hvc1 for Safari/Edge · Bug · M
+
 ### 0.9.1 · build 2026.12.11-11
 - [x] CAM-063 · Web port off 8080 (iSpy's): default 8765, setup checks it's free and picks another, shows and remembers it; clear error if taken · Bug · M
 - [x] CAM-064 · Start menu → Reset console password (keeps cameras and settings) · Safety · S

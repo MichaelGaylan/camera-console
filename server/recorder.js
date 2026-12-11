@@ -6,6 +6,7 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { DATA } from './store.js';
 import { mediaRoot } from './storage.js';
+import { videoCodec } from './playable.js';
 
 const SEG = 5; // seconds per piece
 
@@ -94,8 +95,12 @@ export class Recorder {
     const list = path.join(this.segDir, ev.name + '.txt');
     fs.writeFileSync(list, segs.map(s => `file '${path.join(this.segDir, s.f).replace(/\\/g, '/').replace(/'/g, "'\\''")}'`).join('\n'));
     const out = path.join(ev.dir, ev.name + '.mp4');
+    // H.265 video is labelled 'hvc1' so Safari (iPhone) and Edge will play it; still a straight copy.
+    videoCodec(this.cam.ffmpegPath, path.join(this.segDir, segs[0].f)).then(codec => this.join(ev, segs, list, out, codec === 'hevc' ? ['-tag:v', 'hvc1'] : [], done));
+  }
+  join(ev, segs, list, out, tag, done) {
     const p = spawn(this.cam.ffmpegPath, ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', list,
-      '-c', 'copy', '-bsf:a', 'aac_adtstoasc', '-movflags', '+faststart', out], { stdio: ['ignore', 'ignore', 'pipe'] });
+      '-c', 'copy', ...tag, '-bsf:a', 'aac_adtstoasc', '-movflags', '+faststart', out], { stdio: ['ignore', 'ignore', 'pipe'] });
     let err = ''; p.stderr.on('data', d => { err = (err + d).slice(-400); });
     p.on('exit', code => {
       fs.rm(list, { force: true }, () => {}); done();
