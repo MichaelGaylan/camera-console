@@ -6,4 +6,6 @@ rem Stops the console, removes the password (cameras and settings stay), starts 
 "%~dp0service.exe" start >nul 2>&1
 echo.
 echo Open the console now: it will ask you to choose a new password.
-timeout /t 8
+rem Keep the message on screen for a few seconds (ping works even without a keyboard).
+ping -n 9 127.0.0.1 >nul
+exit /b 0

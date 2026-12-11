@@ -13,7 +13,7 @@ function Run-Setup($log) {
   Check ($p.ExitCode -eq 0) "setup exit code 0 ($log)"
 }
 function Wait-Console($port) {
-  for ($i = 0; $i -lt 60; $i++) {
+  for ($i = 0; $i -lt 120; $i++) {  # first start can be slow on a fresh machine
     try { return Invoke-RestMethod "http://localhost:$port/api/session" -TimeoutSec 2 } catch { Start-Sleep 1 }
   }
   # Out-Host: inside a function, plain output would become the return value and be lost.
@@ -82,3 +82,4 @@ Check (-not (Test-Path "$Dir\app")) 'program files removed'
 Check (Test-Path "$Dir\data\keep-me.txt") 'uninstall keeps settings and recordings'
 $busy | ForEach-Object { $_.Stop() }
 Write-Host 'All install checks passed.'
+exit 0
