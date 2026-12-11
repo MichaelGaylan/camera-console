@@ -16,7 +16,11 @@ function Wait-Console($port) {
   for ($i = 0; $i -lt 60; $i++) {
     try { return Invoke-RestMethod "http://localhost:$port/api/session" -TimeoutSec 2 } catch { Start-Sleep 1 }
   }
-  Get-ChildItem "$Dir\logs" -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "--- $($_.Name)"; Get-Content $_.FullName -Tail 40 }
+  # Out-Host: inside a function, plain output would become the return value and be lost.
+  Get-ChildItem "$Dir\logs" -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "--- $($_.Name)"; Get-Content $_.FullName -Tail 40 | Out-Host }
+  Write-Host '--- service.xml'; Get-Content "$Dir\service\service.xml" -ErrorAction SilentlyContinue | Out-Host
+  Write-Host '--- service'; Get-Service $brand.dir -ErrorAction SilentlyContinue | Format-List Name, Status, StartType | Out-Host
+  Write-Host '--- listening'; netstat -ano | Select-String 'LISTENING' | Select-String ':87|:80' | Out-Host
   throw "FAILED: the console did not answer on port $port"
 }
 
