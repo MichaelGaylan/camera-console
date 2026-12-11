@@ -4,7 +4,7 @@ import net from 'node:net';
 import { spawn } from 'node:child_process';
 import { SW, SH, buildMask, detect, packDiff } from './motion.js';
 import { Recorder, inputArgs } from './recorder.js';
-import { logEvent } from './store.js';
+import { logEvent, ffmpegPath } from './store.js';
 
 const STALL_MS = 12000; // no frame for this long = frozen feed
 
@@ -17,7 +17,7 @@ export class Camera {
     this.timer = setInterval(() => this.watchdog(), 2000);
     this.start();
   }
-  get ffmpegPath() { return this.hub.config.ffmpeg; }
+  get ffmpegPath() { return ffmpegPath(this.hub.config.ffmpeg); }
   reset() {
     this.det = {}; this.maskInfo = buildMask(this.cfg.motion.zones);
     this.status = 'starting'; this.jpeg = null; this.diff = null;

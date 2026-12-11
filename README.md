@@ -8,16 +8,15 @@ Home camera software for IP cameras, built to replace iSpy. It runs on the camer
 - Recording copies the camera's own video with no re-encoding, so CPU use stays low. Each clip includes a buffer from before the trigger.
 - Copy settings between cameras, automatic deletion of old recordings, and password sign-in.
 
-## Quick start (Windows 11)
+## Install (Windows 11)
 
-```powershell
-winget install OpenJS.NodeJS.LTS
-winget install Gyan.FFmpeg
-cd C:\CameraConsole
-npm.cmd install   # plain `npm` is blocked by PowerShell's script policy
-```
+Download `CameraConsole-Setup-<version>.exe` from the [latest release](https://github.com/MichaelGaylan/camera-console/releases/latest) and double-click it. It includes Node.js and ffmpeg, runs the console as a Windows service that starts with Windows, adds the firewall rule for Private networks, and keeps `data\` on upgrades. Then open http://localhost:8080. The full walkthrough is in [docs/USER-GUIDE.md](docs/USER-GUIDE.md), also available as a PDF in `docs/`.
 
-Then double-click `start-camera-console.bat` and open http://localhost:8080. The full walkthrough is in [docs/USER-GUIDE.md](docs/USER-GUIDE.md), also available as a PDF in `docs/`.
+For development: `npm.cmd install` (plain `npm` is blocked by PowerShell's script policy), then `npm start` (needs Node.js 20+ and ffmpeg on the PATH), or double-click `start-camera-console.bat`.
+
+## Building the setup program
+
+GitHub Actions (`.github/workflows/windows-installer.yml`) builds it on every push and pull request, then installs, upgrades and uninstalls it on a clean Windows machine to check it. On `main`, it publishes a release named after the version in `server/brand.js`, once per version, so bump the version to publish. To build by hand on Windows: `pwsh installer/build.ps1` (output in `build/out/`).
 
 ## Layout
 
@@ -32,6 +31,7 @@ Then double-click `start-camera-console.bat` and open http://localhost:8080. The
 | `server/brand.js` | App name, credit line, version, build. Change the brand here only. |
 | `public/index.html` | The console page |
 | `prototype/index.html` | The original look-and-feel prototype, with simulated cameras |
+| `installer/` | Windows setup program: build script, Inno Setup script, service settings, install test |
 | `test/` | `npm test` |
 
 ## Settings files

@@ -2,16 +2,20 @@
 
 ## 🔴 Needs you
 - [ ] CAM-007 · Pick the app's name ("Camera Console" is a working name) · Docs · S · added 2026-12-11
-- [ ] CAM-014 · Install on the camera PC: follow docs/USER-GUIDE.md sections 1–2 · Infra · S · added 2026-12-11
+- [ ] CAM-014 · Install on the camera PC: download and run the setup file (docs/USER-GUIDE.md sections 1–2) · Infra · S · added 2026-12-11
 - [ ] CAM-015 · Copy each camera's stream address from iSpy (substream + main stream if it has one) · Data · S · added 2026-12-11 — steps in docs/USER-GUIDE.md section 3
 - [ ] CAM-016 · Set up alert email: make a Gmail app password, enter it in Settings → Email, send a test · Infra · S · added 2026-12-11 — steps in docs/USER-GUIDE.md section 6
 - [ ] CAM-017 · Set up phone push: install ntfy on iPhone, subscribe to the topic in Settings → Phone push, send a test · Infra · S · added 2026-12-11 — steps in docs/USER-GUIDE.md section 6
 
 ## 🔵 Build list
+- [ ] CAM-021 · Code-sign the setup program so Windows stops showing "Windows protected your PC" (needs a signing certificate, paid) · Infra · M · added 2026-12-11
 
 ## 🟡 Hold
 
 ## 🟣 Done
+### 0.5.0 · build 2026.12.11-6
+- [x] CAM-020 · Windows setup program (.exe): Node.js and ffmpeg included, Windows service, firewall rule, Start menu, upgrade keeps data, uninstaller · Infra · L
+
 ### 0.4.1 · build 2026.12.11-5
 - [x] CAM-018 · Security update: Express 4.21.2 → 4.22.3 (fixes 4 npm audit warnings: body-parser, path-to-regexp, qs) · Safety · S
 - [x] CAM-019 · Install guide: unzip with PowerShell, use `npm.cmd install` · Docs · S

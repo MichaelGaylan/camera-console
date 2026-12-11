@@ -1,0 +1,73 @@
+# Builds the Windows setup program, tests installing, upgrading and uninstalling it on a
+# clean Windows machine, and on main publishes it as a GitHub Release (one per version).
+name: Windows installer
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: installer-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+
+      - name: Tests
+        run: |
+          npm ci --no-audit --no-fund
+          npm test
+
+      - name: Build setup program
+        id: build
+        shell: pwsh
+        run: ./installer/build.ps1
+
+      - name: Test install, upgrade and uninstall
+        shell: pwsh
+        run: ./installer/test-install.ps1 -Exe "${{ steps.build.outputs.exe }}"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-setup
+          path: build/out/
+          if-no-files-found: warn
+
+      - name: Publish release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXE: ${{ steps.build.outputs.exe }}
+          NAME: ${{ steps.build.outputs.name }}
+          VERSION: ${{ steps.build.outputs.version }}
+          BUILD: ${{ steps.build.outputs.build }}
+        run: |
+          $tag = "v$env:VERSION"
+          gh release view $tag 2>$null
+          if ($LASTEXITCODE -eq 0) { Write-Host "Release $tag already exists; bump the version in server/brand.js to publish a new one."; exit 0 }
+          $news = (node installer/brand-info.mjs | ConvertFrom-Json).news
+          $file = Split-Path $env:EXE -Leaf
+          @"
+          **$env:NAME $env:VERSION** · build $env:BUILD
+
+          $news
+
+          **To install or upgrade:** download **$file** below, double-click it, and click **Yes** and **Next** until it finishes. Your settings, cameras and recordings are kept.
+          If Windows shows "Windows protected your PC", click **More info**, then **Run anyway**.
+          "@ | Set-Content notes.md
+          gh release create $tag "$env:EXE" --title "$env:NAME $env:VERSION" --notes-file notes.md --target $env:GITHUB_SHA

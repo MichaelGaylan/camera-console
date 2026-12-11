@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { fileURLToPath } from 'node:url';
 import { withNotifyDefaults } from './notify.js';
 
 export const DATA = path.resolve(process.env.CC_DATA || path.join(process.cwd(), 'data'));
@@ -34,12 +35,21 @@ function writeSafe(f, obj) { const tmp = f + '.tmp'; fs.writeFileSync(tmp, JSON.
 const cfg = read(CONFIG, {});
 export const config = {
   port: cfg.port || 8080,
-  ffmpeg: cfg.ffmpeg || process.env.FFMPEG || 'ffmpeg',
+  ffmpeg: cfg.ffmpeg || 'ffmpeg', // as shown in Settings; plain 'ffmpeg' means the built-in copy (see ffmpegPath)
   retentionDays: cfg.retentionDays ?? 14,
   password: cfg.password || null, // { salt, hash } — never the plain password
   notify: withNotifyDefaults(cfg.notify), // email + phone push; secrets stay in this file only
   cams: (cfg.cams || []).map(withDefaults),
 };
+// The ffmpeg program to run. A full path typed in Settings wins. Otherwise use the copy
+// the Windows installer put next to the app (FFMPEG, set by the service, or ../ffmpeg),
+// and last of all whatever "ffmpeg" is on the PATH.
+const BUNDLED = [process.env.FFMPEG, path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'ffmpeg', 'ffmpeg.exe')]
+  .find(f => f && fs.existsSync(f));
+export function ffmpegPath(setting = config.ffmpeg) {
+  const s = String(setting || '').trim();
+  return !s || /^ffmpeg(\.exe)?$/i.test(s) ? (BUNDLED || 'ffmpeg') : s;
+}
 export const saveConfig = () => writeSafe(CONFIG, config);
 
 export const clips = read(CLIPS, []);
