@@ -8,6 +8,7 @@ import { config, saveConfig, clips, saveClips, recentEvents, cameraDefaults, set
 import { Camera } from './camera.js';
 import * as brand from './brand.js';
 import { Notifier, publicNotify, cleanNotify } from './notify.js';
+import { queryClips, keepClips, removeClips, expiredClips, cleanIds } from './clips.js';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const app = express();
@@ -101,6 +102,12 @@ app.post('/api/cams/:id/copy', (req, res) => {
   }
   persist(); res.json({ ok: true });
 });
+// All On / All Off: turn every camera on or off at once.
+app.post('/api/cams/all', (req, res) => {
+  const active = req.body.active !== false;
+  for (const cam of cams.values()) if (cam.cfg.active !== active) cam.apply({ ...cam.cfg, active });
+  persist(); res.json([...cams.values()].map(c => c.cfg));
+});
 app.get('/api/cams/:id/snapshot.jpg', (req, res) => {
   const j = cams.get(req.params.id)?.jpeg; if (!j) return res.status(404).end();
   res.set({ 'Content-Type': 'image/jpeg', 'Cache-Control': 'no-store' }).end(j);
@@ -118,10 +125,19 @@ app.get('/api/stream', (req, res) => {
 });
 
 // ---- Recordings and events ----
-app.get('/api/clips', (req, res) => res.json(clips.filter(c => !req.query.cam || c.cam === req.query.cam).slice(0, 500)));
+app.get('/api/clips', (req, res) => res.json(queryClips(clips, req.query)));
 app.delete('/api/clips/:id', (req, res) => {
-  const i = clips.findIndex(c => c.id === req.params.id); if (i < 0) return res.status(404).end();
-  const [c] = clips.splice(i, 1); saveClips(); removeClipFiles(c); res.json({ ok: true });
+  const [c] = removeClips(clips, [req.params.id]); if (!c) return res.status(404).end();
+  saveClips(); removeClipFiles(c); res.json({ ok: true });
+});
+// Delete several clips at once (the Delete button in the clips panel).
+app.post('/api/clips/delete', (req, res) => {
+  const gone = removeClips(clips, cleanIds(req.body.ids)); if (gone.length) saveClips();
+  gone.forEach(removeClipFiles); res.json({ ok: true, deleted: gone.length });
+});
+// Keep clips (skip the automatic cleanup), or stop keeping them.
+app.post('/api/clips/keep', (req, res) => {
+  const n = keepClips(clips, cleanIds(req.body.ids), req.body.keep !== false); if (n) saveClips(); res.json({ ok: true, changed: n });
 });
 app.get('/api/events', (req, res) => res.json(recentEvents().slice(0, 200)));
 app.get('/api/settings', (req, res) => res.json({ retentionDays: config.retentionDays, ffmpeg: config.ffmpeg, port: config.port, notify: publicNotify(config.notify) }));
@@ -150,9 +166,8 @@ app.use('/media/clips', express.static(path.join(DATA, 'clips'), { maxAge: '1h' 
 // Delete recordings older than the retention setting, once an hour.
 function removeClipFiles(c) { for (const f of [c.file, c.thumb]) if (f) fs.rm(path.join(DATA, 'clips', f), { force: true }, () => {}); }
 function retention() {
-  const cut = Date.now() - config.retentionDays * 86400000; let n = 0;
-  for (let i = clips.length - 1; i >= 0; i--) if (clips[i].start < cut) { removeClipFiles(clips[i]); clips.splice(i, 1); n++; }
-  if (n) saveClips();
+  const gone = removeClips(clips, expiredClips(clips, config.retentionDays)); // clips marked Keep stay
+  if (gone.length) { gone.forEach(removeClipFiles); saveClips(); }
 }
 retention(); setInterval(retention, 3600000);
 
