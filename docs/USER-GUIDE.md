@@ -8,7 +8,12 @@ Camera Console replaces iSpy. It runs on your camera computer and you use it fro
 
 1. **Install Node.js.** Open PowerShell and run `winget install OpenJS.NodeJS.LTS`.
 2. **Install ffmpeg.** In PowerShell, run `winget install Gyan.FFmpeg`. Close and reopen PowerShell afterwards.
-3. **Get Camera Console.** On GitHub, open the `camera-console` repository, click **Code → Download ZIP**, and unzip it to `C:\CameraConsole`. Or use `git clone` if you have Git.
+3. **Get Camera Console.** On GitHub, open the `camera-console` repository and click **Code → Download ZIP**. It saves `camera-console-main.zip` in your Downloads folder. Then, in PowerShell, run these two lines. The first unzips it onto `C:\` (the ZIP holds a folder called `camera-console-main`), and the second renames that folder:
+   ```
+   Expand-Archive "$env:USERPROFILE\Downloads\camera-console-main.zip" C:\
+   Rename-Item C:\camera-console-main CameraConsole
+   ```
+   To check, run `Test-Path C:\CameraConsole\start-camera-console.bat`. It should say **True**. If you unzipped it somewhere else first, you can ignore or delete that copy.
 4. **Install its parts.** In PowerShell: `cd C:\CameraConsole`, then `npm install`.
 5. **Start it.** Double-click `start-camera-console.bat`. A black window opens and stays open while the console runs.
 6. If Windows Firewall asks, allow access on **Private networks** so your phone can connect.
