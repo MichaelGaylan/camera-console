@@ -118,6 +118,12 @@ export class Camera {
     this.hub.push('alert', { cam: c.id, name: c.name, when, why, notify: c.alerts.notify, actions: acts.map(a => a.type) });
     for (const a of acts) {
       if (a.type === 'log') this.log(label);
+      if (a.type === 'email' || a.type === 'push') {
+        const kind = a.type, title = `${c.name}: ${when === 'alert' ? 'alert' : 'alert ended'}`;
+        const text = `${label}\n${new Date().toLocaleString()}`;
+        this.hub.notifier.send(kind, { title, text, when, jpeg: this.jpeg })
+          .then(err => { if (err) this.log((kind === 'email' ? 'Email' : 'Phone push') + ' not sent: ' + err); });
+      }
       if (a.type === 'webhook' && a.p) {
         fetch(a.p, { method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ camera: c.name, cameraId: c.id, event: when, reason: why, level: Math.round(this.level), time: new Date().toISOString() }),

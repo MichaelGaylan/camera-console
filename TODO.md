@@ -3,15 +3,19 @@
 ## 🔴 Needs you
 - [ ] CAM-007 · Pick the app's name ("Camera Console" is a working name) · Docs · S · added 2026-12-11
 - [ ] CAM-014 · Install on the camera PC: follow docs/USER-GUIDE.md sections 1–2 · Infra · S · added 2026-12-11
-- [ ] CAM-015 · Copy each camera's stream address from iSpy (substream + main stream if it has one) · Data · S · added 2026-12-11
+- [ ] CAM-015 · Copy each camera's stream address from iSpy (substream + main stream if it has one) · Data · S · added 2026-12-11 — steps in docs/USER-GUIDE.md section 3
+- [ ] CAM-016 · Set up alert email: make a Gmail app password, enter it in Settings → Email, send a test · Infra · S · added 2026-12-11 — steps in docs/USER-GUIDE.md section 6
+- [ ] CAM-017 · Set up phone push: install ntfy on iPhone, subscribe to the topic in Settings → Phone push, send a test · Infra · S · added 2026-12-11 — steps in docs/USER-GUIDE.md section 6
 
 ## 🔵 Build list
 
 ## 🟡 Hold
-- [ ] CAM-012 · Email alerts (needs an email account to send from) · UI · M · added 2026-12-11
-- [ ] CAM-013 · Phone push notifications · UI · M · added 2026-12-11
 
 ## 🟣 Done
+### 0.4.0 · build 2026.12.11-4
+- [x] CAM-012 · Email alerts: SMTP from your own account, snapshot attached, test button, hourly limit · UI · M
+- [x] CAM-013 · Phone push notifications through the ntfy app, snapshot included, test button, hourly limit · UI · M
+
 ### 0.3.0 · build 2026.12.11-3
 - [x] CAM-009 · Real camera service: ffmpeg reader, motion in zones, alerts, auto-reconnect on frozen feeds · Infra · L
 - [x] CAM-010 · Recording without re-encoding: rolling 5-second pieces, pre-record buffer, retention cleanup · Infra · L

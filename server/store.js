@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { withNotifyDefaults } from './notify.js';
 
 export const DATA = path.resolve(process.env.CC_DATA || path.join(process.cwd(), 'data'));
 fs.mkdirSync(DATA, { recursive: true });
@@ -36,6 +37,7 @@ export const config = {
   ffmpeg: cfg.ffmpeg || process.env.FFMPEG || 'ffmpeg',
   retentionDays: cfg.retentionDays ?? 14,
   password: cfg.password || null, // { salt, hash } — never the plain password
+  notify: withNotifyDefaults(cfg.notify), // email + phone push; secrets stay in this file only
   cams: (cfg.cams || []).map(withDefaults),
 };
 export const saveConfig = () => writeSafe(CONFIG, config);

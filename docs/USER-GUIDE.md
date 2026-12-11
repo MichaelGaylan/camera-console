@@ -1,6 +1,6 @@
 # Camera Console — User guide
 
-Version 0.3.0 · build 2026.12.11-3
+Version 0.4.0 · build 2026.12.11-4
 
 Camera Console replaces iSpy. It runs on your camera computer and you use it from any web browser on your home network, including your iPhone.
 
@@ -27,7 +27,15 @@ Click **Add camera** at the top.
 - **Substream address:** the camera's small stream, used for live view and motion. It keeps CPU use low.
 - **Main stream address:** the full-quality stream, used for recordings. If you leave it empty, the substream is recorded.
 
-To copy an address from iSpy, open the camera's settings in iSpy, then the source **…** button. Addresses usually look like `rtsp://user:password@192.168.1.50:554/...`. To find the right ending for a brand, look the model up at ispyconnect.com/cameras.
+Addresses usually look like `rtsp://user:password@192.168.1.50:554/...`. To copy them from iSpy:
+
+1. In iSpy, right-click the camera and choose **Edit**.
+2. Next to **Video Source**, click the **…** button. The address is in the box on the tab that's selected (usually **FFMPEG** or **VLC**). Copy it, including the user name and password. (Labels can differ slightly between iSpy versions.)
+3. Repeat for each camera. Write down which address is the small stream and which is the full-quality one, if iSpy has both.
+
+You can also see every camera's address at once: iSpy usually keeps its camera list in `%APPDATA%\iSpy\XML\objects.xml`. Paste that path into File Explorer's address bar, open the file in Notepad, and search for `rtsp://`. Each match is one camera's address. If the file isn't there, use the steps above instead. Treat this file like a password list, because it contains the camera passwords.
+
+If a camera has only one address in iSpy, try the same address with the stream ending changed to its substream (for many cameras, `.../stream1` becomes `.../stream2`, or `subtype=0` becomes `subtype=1`). To find the right ending for a brand, look the model up at ispyconnect.com/cameras.
 
 After you add a camera, its settings window opens on the **Motion detection** tab.
 
@@ -68,9 +76,11 @@ Name, on/off, the two stream addresses, and the **frame rate** for live view and
 | Alert when | **Movement is detected**, or **No movement for the interval** (to watch something that should be moving). |
 | Alert interval (s) | After one alert, wait this long before alerting again. |
 | Motion must last (s) | Ignore motion shorter than this. |
-| Actions | What happens on an alert, or when it ends: show a banner, play a chime, flash the tile, write to the event log, or call a web address. |
+| Actions | What happens on an alert, or when it ends: show a banner, play a chime, flash the tile, write to the event log, send an email, send a phone push, or call a web address. |
 
-Banners, chimes and flashes appear on any console page that's open. Chimes only play after you've tapped or clicked the page once, because browsers block sound until then. **Call a web address** sends the alert as JSON (camera, event, reason, level, time) to the address you enter.
+Banners, chimes and flashes appear on any console page that's open. Chimes only play after you've tapped or clicked the page once, because browsers block sound until then. **Send an email** and **Send a phone push** use the accounts you set up in **Settings** (see section 6), and include a snapshot from the camera. If one isn't set up yet, or the hourly limit is reached, the Events panel says why it wasn't sent. **Call a web address** sends the alert as JSON (camera, event, reason, level, time) to the address you enter.
+
+To get a push on your phone for every camera, add **Send a phone push** to one camera, then use **Copy To…** with **Alerts** ticked.
 
 ### Recording tab
 
@@ -97,9 +107,49 @@ The **Events** panel shows connections, reconnections, alerts and saved recordin
 
 ## 6. Settings
 
+Click **Settings** at the top. It has three tabs. **Save** keeps the changes on all three.
+
+### General
+
 - **Keep recordings for (days):** older recordings are deleted automatically, once an hour.
 - **ffmpeg program:** leave as `ffmpeg`, or give the full path to `ffmpeg.exe`. Restart the console after changing it.
 - **Change password:** enter the current password and a new one.
+
+### Email
+
+Alert emails are sent from a mail account you own. For Gmail:
+
+1. Turn on 2-Step Verification for the Google account, if it isn't on already.
+2. Open myaccount.google.com/apppasswords, create an app password named Camera Console, and copy the 16 letters.
+3. In **Settings → Email**, enter mail server `smtp.gmail.com`, port `587` (SSL unticked), your Gmail address as the user name, and the app password as the password.
+4. In **Send to**, enter the address or addresses to email, separated by commas.
+5. Click **Save and send a test email**. Check the inbox, and the spam folder the first time.
+
+| Setting | What it does |
+|---|---|
+| Mail server, Port, SSL | Your mail provider's outgoing (SMTP) server. Port 587 with SSL unticked works for most. Tick SSL only for port 465. |
+| User name, Password | The account to send from. The password is kept only on the camera computer. The box shows "Saved" instead of the password. Leave it empty to keep the saved one. |
+| From | The sender address. If empty, the user name is used. |
+| Send to | Who gets the emails. Separate several addresses with commas. |
+| Most per hour | After this many emails in an hour, more are skipped and the Events panel says so. |
+| Attach a snapshot | Adds a picture from the camera at the moment of the alert. |
+
+### Phone push
+
+Pushes go through **ntfy**, a free app for iPhone and Android, with no account needed.
+
+1. On your iPhone, install **ntfy** from the App Store and allow notifications.
+2. In the app, tap **+**, type the **Topic** shown in **Settings → Phone push**, and tap **Subscribe**. Leave the server as ntfy.sh.
+3. In the console, click **Save and send a test push**. It should appear on your phone within a few seconds.
+
+| Setting | What it does |
+|---|---|
+| Topic | Your private channel name. A long random one is made for you. Anyone who knows it can read your alerts, so don't share it. If you change it, subscribe again in the app. |
+| Server | Leave as `https://ntfy.sh`, unless you run your own ntfy server. |
+| Access token | Only for a private ntfy server that requires sign-in. Kept only on the camera computer. |
+| Priority | **Urgent** and **High** make a sound. **Urgent** can break through Focus modes if you allow it in the ntfy app. Alert-ended pushes use Normal at most. |
+| Most per hour | After this many pushes in an hour, more are skipped and the Events panel says so. |
+| Include a snapshot | Adds a picture from the camera. With ntfy.sh, the picture passes through ntfy.sh's servers and is deleted from them after a few hours. Untick it if you'd rather not. |
 
 ## 7. Frozen feeds
 
@@ -118,7 +168,7 @@ Use Task Scheduler with **Create Task…**:
 
 Everything is in the `data` folder next to the program:
 
-- `config.json`: your settings and camera addresses, including camera passwords.
+- `config.json`: your settings and camera addresses, including camera passwords, the mail password and the push topic.
 - `clips`: your recordings.
 - `segments`: the short rolling buffer.
 - `events.jsonl`: the event log.
