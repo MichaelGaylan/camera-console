@@ -27,11 +27,18 @@
 ## 🟡 Hold
 
 ## 🟣 Done
-### 0.13.0 · build 2026.12.12-19
+### 0.16.0 · build 2026.12.12-23
 - [x] CAM-082 · Safe remote access from anywhere (iPhone over cell data) without opening router ports · Safety · M
 - [x] CAM-092 · Remote access add-on: private https address through Tailscale serve (never public Funnel), Remote access window with six self-ticking steps, Turn on / Turn off, Funnel warning · Safety · M
 - [x] CAM-093 · Settings → Add-ons: every add-on with a fixed id (for licensing later), what it does, on or off, and where to turn it on · UI · S
 - [x] CAM-094 · Remote sign-ins: never treated as trusted devices (even with localhost listed), Secure sign-in cookie over https, each remote sign-in noted in Events with the Tailscale account · Safety · S
+### 0.15.0 · build 2026.12.12-21
+- [x] CAM-103 · Move camera tiles on the live screen by dragging, and resize them from the corner; tiles snap to a grid and never cover each other; same layout on every screen size, phones follow its order · UI · M
+- [x] CAM-104 · Save layout, Undo changes and Arrange buttons above the cameras; layout kept on the camera computer · UI · S
+- [x] CAM-105 · Lock layout / Unlock layout (noted in the Log) · UI · S
+- [x] CAM-106 · Settings → Export / Import: export the camera list with every setting, detection zones (boxes and shapes) and the screen layout to one file · Data · M
+- [x] CAM-107 · Camera passwords left out of the export (also out of addresses) unless ticked; then locked with a file password (scrypt + AES-256-GCM); exports and imports noted in the Log · Safety · S
+- [x] CAM-108 · Import camera list: pick cameras, update same-named ones or add new, use the file's layout, file password for camera passwords · Data · M
 ### 0.12.1 · build 2026.12.12-18
 - [x] CAM-091 · People tab: each person is a name bar; clicking one opens it and closes the one open before (new person opens after Add person) · UI · S
 ### 0.12.0 · build 2026.12.12-17
