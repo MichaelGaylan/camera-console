@@ -1,6 +1,6 @@
 # Camera Console — User guide
 
-Version 0.18.0 · build 2026.12.12-25
+Version 0.20.0 · build 2026.12.12-27
 
 Camera Console replaces iSpy. It runs on your camera computer and you use it from any web browser on your home network, including your iPhone.
 
@@ -19,7 +19,7 @@ Setup does all of this for you:
 - Installs to `C:\CameraConsole`, with Node.js and ffmpeg included.
 - Runs the console in the background as a Windows service. It starts by itself when the computer starts, even before anyone signs in, and restarts by itself if it ever stops. There is no black window to keep open.
 - Lets phones on your home network reach it (Windows Firewall, **Private** networks only).
-- Adds a **Camera Console** folder to the Start menu: **Open**, **Restart**, **Reset console password**, **Settings and recordings folder**, **User guide** and **Uninstall**, plus a desktop shortcut if you leave that box ticked.
+- Adds a **Camera Console** folder to the Start menu: **Open**, **Restart**, **Reset console password**, **Settings and recordings folder**, **User guide**, **Camera Finder** and **Uninstall**, plus desktop shortcuts for the console and Camera Finder if you leave that box ticked.
 
 **If you installed it by hand before** (ZIP download, `npm install`, `start-camera-console.bat`): just run setup. It installs into the same `C:\CameraConsole` folder, keeps your `data` folder (settings, cameras, recordings), removes the old program files, and closes the old black window. If you made a Task Scheduler task for the .bat file, delete it: open Task Scheduler, find the task under **Task Scheduler Library**, right-click it and choose **Delete**. Node.js and ffmpeg from winget can stay, or you can remove them in **Settings → Apps**.
 
@@ -55,10 +55,43 @@ The saved layout is kept on the camera computer, so it looks the same on every c
 
 ## 3. Add a camera
 
-Click **Add camera** at the top. The window has four tabs, one for each way to add a camera. The boxes at the bottom (**Name**, **Substream address**, **Main stream address**) are what gets saved; the tabs fill them in for you.
+Click **Add camera** at the top. The window has four tabs, one for each way to add a camera. To find cameras you don't know the address of, use **Camera Finder** (next section): it finds them, then fills in this window for you. The boxes at the bottom (**Name**, **Substream address**, **Main stream address**) are what gets saved; the tabs fill them in for you.
 
 - **Substream address:** the camera's small stream, used for live view and motion. It keeps CPU use low.
 - **Main stream address:** the full-quality stream, used for recordings. If you leave it empty, the substream is recorded.
+
+### Camera Finder (find every camera on your network)
+
+Camera Finder is a small app that comes with the console. It looks for cameras and recorders everywhere this computer can reach, wired and Wi-Fi, and on other address ranges you name, then gets each camera's addresses and sends it to the console. It puts every way of finding a camera in one window: the network scan, the ONVIF search, Brand and model with **Find working address**, and Import from iSpy.
+
+**Open it:** Start menu → **Camera Console → Camera Finder** (or the **Camera Finder** shortcut on the desktop). It opens in its own window. It runs only on this computer, needs no password, and closes by itself a few minutes after you close its window.
+
+**Scan the network** (left side):
+
+1. Under **Networks this computer is on**, each network is ticked, with its kind (**Wi-Fi** or **Wired**) and the range it scans, for example `192.168.1.0/24`. Virtual adapters (Hyper-V, WSL, VPNs) start unticked.
+2. **Extra ranges:** type more ranges if your cameras are on another network, separated by commas. Any of these work: `192.168.0.0/24`, `192.168.0.*`, `192.168.0.10-60`, `10.0.0.5`. Only home-network addresses (`192.168.x.x`, `10.x.x.x`, `172.16.x.x` to `172.31.x.x`) can be scanned, at most 1,024 addresses per range.
+3. Tick **Also try common home ranges** to also scan the ranges routers usually hand out (`192.168.0.x`, `192.168.1.x`, `10.0.0.x` and others). It is slower, about a minute more.
+4. **Network speed:** pick **Slow or weak Wi-Fi** if this computer is on weak Wi-Fi, so it waits longer for each device.
+5. Click **Scan**. The bar shows progress; **Stop** ends it early and keeps what was found. A scan of one network takes about 10 to 30 seconds.
+
+The list shows cameras and recorders first. **What** says **Camera**, **Recorder (DVR/NVR)**, **App-only camera** (Wyze, Ring, Arlo, Nest, Blink and similar, which usually work only in their maker's app), or **Router**. An **ONVIF** tag means the camera answered ONVIF. **Maker** says who made it and how that was found: from the device's network card ID (MAC address), its own web page or video service, ONVIF, or its ports. Tick **Show other devices too** to also list phones, TVs and printers.
+
+Under the bar, notes in yellow help with what was found. If a second router shows up, the note says how to see the cameras plugged into it. If a range you typed had nothing in it, the note says why that can happen: this computer can only reach cameras behind a separate router when that router is set to **Access point** (or **Bridge**) mode, or when the camera recorder is plugged into the main router.
+
+**Get a camera's addresses** (right side, **Camera**):
+
+1. Click a camera in the list. The **Camera** box shows what is known about it, with a link to open the device's own web page.
+2. Enter the camera's **User** and **Password**.
+3. If the camera answered ONVIF, the **Ask the camera (ONVIF)** tab is open: click **Get addresses**, and the camera reports its own stream addresses. The first result, **best pair**, has the full-quality main stream and the small substream.
+4. Otherwise, the **Brand and model** tab is open with the brand filled in when it was recognized. Check the **Brand** (pick **Other / not listed** if it isn't there) and the **Model**, then click **Find working address** to try each of that brand's address patterns on the camera (up to about 20 seconds). **Fill in addresses** just shows the patterns.
+5. A picture from the camera appears at the top when an address works. Click **Show picture** on any address to see that one, so you can tell which camera it is.
+6. Click **Add to Camera Console**. The console opens (sign in if it asks) with the **Add camera** window filled in on the **Paste addresses** tab. Check the **Name**, then click **Add**. **Copy** copies the addresses instead.
+
+The top right of Camera Finder says whether the console is running on this computer, with a link to open it.
+
+**ONVIF search** tab: the quick 3-second ONVIF search of this computer's own network. Click **Search**, then **Use this camera** on one. (**Scan network** does this search too, and also asks each address on other ranges directly, which the quick search can't.)
+
+**Import from iSpy** tab: click **Choose File**, paste `%APPDATA%\iSpy\XML` into the file window's address bar, press Enter and pick **objects.xml**. Each iSpy camera shows its addresses with **Show picture**, **Copy** and **Add to Camera Console**. To bring in all iSpy cameras at once, use **Add camera → Import from iSpy** in the console instead (below).
 
 ### Import from iSpy (fastest if iSpy is on this computer)
 
@@ -83,7 +116,7 @@ When you set up the console on a new computer, bring all your cameras over at on
 
 ### Search my network
 
-Click **Search**. Cameras that answer ONVIF show up after about 3 seconds. Pick one, enter its user and password, and click **Get addresses**: the camera reports its own stream addresses. Many cameras need ONVIF turned on first in their own settings, and Night Owl recorders usually don't answer.
+Click **Search**. Cameras that answer ONVIF show up after about 3 seconds. Pick one, enter its user and password, and click **Get addresses**: the camera reports its own stream addresses. Many cameras need ONVIF turned on first in their own settings, and Night Owl recorders usually don't answer. This search only reaches this computer's own network; **Camera Finder** (above) also finds cameras on other networks and ones without ONVIF.
 
 ### Paste addresses
 
@@ -418,6 +451,7 @@ Nothing to set up: the console starts with Windows by itself.
 
 - **Restart:** Start menu → **Camera Console → Restart**, then click **Yes**. Use this after changing the ffmpeg setting, or if something seems stuck.
 - **Forgot the password:** Start menu → **Camera Console → Reset console password**, then click **Yes**. See section 2.
+- **Camera Finder:** Start menu → **Camera Console → Camera Finder**. It closes by itself a few minutes after you close its window. See section 3.
 - **Stop for a while:** press Windows+R, type `services.msc`, find **Camera Console**, right-click it and choose **Stop**. It starts again with the next restart of the computer, or choose **Start** there.
 
 ## 10. Where things are kept

@@ -130,3 +130,17 @@ export function guessSub(url) {
   for (const [brand, re, rep] of SUBS) if (re.test(url)) return { brand, sub: url.replace(re, rep) };
   return { brand: '', sub: '' };
 }
+
+// One picture from an address, as a small JPEG (Camera Finder's preview). Resolves { jpeg } or { error }.
+export function grabPicture(ffmpeg, url, ms = 12000) {
+  return new Promise(res => {
+    const args = ['-hide_banner', '-nostdin', ...(/^rtsp:/i.test(url) ? ['-rtsp_transport', 'tcp'] : []), '-i', url, '-an', '-frames:v', '1', '-vf', 'scale=480:-2', '-f', 'image2', '-c:v', 'mjpeg', 'pipe:1'];
+    const out = []; let err = '', p;
+    try { p = spawn(ffmpeg, args, { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true }); } catch { return res({ error: 'ffmpeg not found' }); }
+    const t = setTimeout(() => p.kill('SIGKILL'), ms);
+    p.stdout.on('data', d => out.push(d));
+    p.stderr.on('data', d => { if (err.length < 20000) err += d; });
+    p.on('error', () => { clearTimeout(t); res({ error: 'ffmpeg not found' }); });
+    p.on('close', code => { clearTimeout(t); const jpeg = Buffer.concat(out); res(code === 0 && jpeg.length > 100 ? { jpeg } : { error: readTry(code, err).error }); });
+  });
+}

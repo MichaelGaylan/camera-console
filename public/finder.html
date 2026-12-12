@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Camera Finder</title>
+<link rel="icon" href="data:,">
+<style>
+/* Same classic Windows-forms look as Camera Console: grey surface, white tab pages, blue selection. */
+:root{color-scheme:light;--bg:#f0f0f0;--ink:#000;--mute:#555;--go:#1f9d3a;--rec:#e81123;--hi:#0078d7;--warn:#c47e00}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Segoe UI",Tahoma,Arial,sans-serif;font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;min-height:28px;border-radius:3px;border:1px solid #adadad;background:linear-gradient(#fdfdfd,#e4e4e4);padding:3px 12px}
+button:hover{border-color:var(--hi);background:#e5f1fb}button:active{background:#cce4f7}button.pri{border:2px solid var(--hi)}
+button:disabled{color:#8a8a8a;background:#f4f4f4;border-color:#cfcfcf;cursor:default}
+:focus-visible{outline:1px dotted #000;outline-offset:1px}
+input[type=text],input[type=password],input[type=number],select{background:#fff;border:1px solid #7a7a7a;border-radius:0;padding:3px 5px;min-height:26px;width:100%}
+.mute{color:var(--mute)}.small{font-size:13px}.ok{color:var(--go);font-weight:600}.bad{color:var(--rec)}.warn{color:var(--warn)}
+[hidden]{display:none!important}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:5px 10px;border-bottom:1px solid #c5c5c5;background:linear-gradient(#fff,#e7ecf3);min-height:41px}
+.brand{font-weight:600;font-size:15px;display:flex;align-items:center;gap:7px;padding-right:12px;border-right:1px solid #c8c8c8}
+.brand i{width:10px;height:10px;border-radius:50%;background:var(--hi)}
+.top .cc{margin-left:auto;font-size:13px}
+main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:10px;padding:10px;align-items:start}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+.tabs{display:flex;flex-wrap:nowrap;overflow-x:auto;border-bottom:1px solid #adadad}
+.tabs button{border:1px solid #adadad;border-bottom:0;border-radius:0;background:#f0f0f0;min-height:24px;padding:2px 9px;margin-right:-1px;font-size:13px;white-space:nowrap;flex:none}
+.tabs button[aria-selected=true]{background:#fff;position:relative;top:1px;padding-bottom:3px;z-index:1}
+.pane{background:#fff;border:1px solid #adadad;border-top:0;padding:12px;display:grid;gap:10px;align-content:start}
+.pane.solo{border-top:1px solid #adadad}
+.pane::before{content:attr(data-legend);font-weight:600;padding-bottom:4px;border-bottom:1px solid #e3e3e3}
+.f{display:grid;grid-template-columns:130px minmax(0,1fr);gap:6px 10px;align-items:center}
+.f>label{font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chk{display:flex;align-items:center;gap:6px;min-height:26px}.chk input{width:15px;height:15px;flex:none}
+.nets{border:1px solid #828790;background:#fff;padding:4px 8px}
+.bar{height:14px;border:1px solid #aaa;background:#fff;position:relative;overflow:hidden;flex:1;min-width:120px}.bar span{position:absolute;inset:0 auto 0 0;background:#06b025}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th{text-align:left;font-weight:400;background:linear-gradient(#fff,#eee);border:1px solid #d5d5d5;padding:3px 6px;white-space:nowrap}
+td{border:1px solid #e3e3e3;padding:3px 6px;vertical-align:top}
+tbody tr{cursor:pointer}tbody tr:hover{background:#e5f1fb}tbody tr[aria-selected=true]{background:#cce8ff}
+.tag{display:inline-block;padding:0 6px;border:1px solid #bbb;background:#f6f6f6;font-size:12px;white-space:nowrap}
+.tag.camera,.tag.recorder{border-color:#7fc28f;background:#e9f7ec}.tag.router{border-color:#e0b25a;background:#fff6e3}.tag.cloud{border-color:#9db9e0;background:#eef4fd}
+.scroll{max-height:52vh;overflow:auto;border:1px solid #d5d5d5}
+.note{border-left:3px solid var(--warn);background:#fff8ea;padding:6px 8px;font-size:13px}
+.res{border:1px solid #d5d5d5;background:#fafafa;padding:6px 8px;display:grid;gap:4px;font-size:13px}.res code{word-break:break-all;font-size:12px}
+.res .row button{min-height:24px;padding:1px 8px;font-size:12px}
+.pic{background:#000;border:1px solid #888;aspect-ratio:16/9;display:grid;place-items:center;color:#bbb;font-size:13px;overflow:hidden}
+.pic img{width:100%;height:100%;object-fit:contain;display:block}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:13px;margin:0}.kv dt{color:var(--mute)}.kv dd{margin:0}
+.toast{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);background:#333;color:#fff;padding:7px 14px;font-size:13px;z-index:9}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><i></i><span id="name">Camera Finder</span></div>
+  <span class="mute small" id="ver"></span>
+  <span class="cc" id="cc"></span>
+</header>
+<main>
+<section>
+  <div class="tabs" role="tablist" id="lTabs">
+    <button type="button" role="tab" data-lt="scan" aria-selected="true">Scan network</button>
+    <button type="button" role="tab" data-lt="onvif">ONVIF search</button>
+    <button type="button" role="tab" data-lt="ispy">Import from iSpy</button>
+  </div>
+  <div class="pane" data-lp="scan" data-legend="Scan the network for cameras (Wi-Fi and wired)">
+    <div><div class="small mute" style="margin-bottom:2px">Networks this computer is on:</div><div class="nets small" id="nets"></div></div>
+    <div class="f"><label for="extra">Extra ranges</label><input type="text" id="extra" placeholder="e.g. 192.168.0.0/24, 10.0.0.1-60" autocapitalize="off" spellcheck="false"></div>
+    <label class="chk small"><input type="checkbox" id="common">Also try common home ranges (192.168.0.x, 192.168.1.x, 10.0.0.x and others; slower)</label>
+    <div class="f"><label for="speed">Network speed</label><select id="speed"><option value="900">Normal</option><option value="2000">Slow or weak Wi-Fi (waits longer for each device)</option></select></div>
+    <div class="row"><button type="button" class="pri" id="go">Scan</button><button type="button" id="stop" hidden>Stop</button><div class="bar" id="bar" hidden><span></span></div><span class="small" id="prog"></span></div>
+    <div id="errs" class="small bad"></div>
+    <div id="notes" style="display:grid;gap:6px"></div>
+    <div class="row small"><b id="count"></b><label class="chk" style="margin-left:auto"><input type="checkbox" id="showAll">Show other devices too (phones, TVs, printers)</label></div>
+    <div class="scroll"><table><thead><tr><th>Address</th><th>What</th><th>Maker</th><th>Open ports</th></tr></thead><tbody id="list"></tbody></table></div>
+  </div>
+  <div class="pane" data-lp="onvif" data-legend="ONVIF search (this network, 3 seconds)" hidden>
+    <p class="small mute" style="margin:0">Asks every camera on this computer's own network that has ONVIF turned on to answer. The Scan network tab does this too, and also asks each address on other ranges directly.</p>
+    <div class="row"><button type="button" id="oGo">Search</button></div>
+    <div id="oList" style="display:grid;gap:4px"></div>
+  </div>
+  <div class="pane" data-lp="ispy" data-legend="Import from iSpy" hidden>
+    <p class="small mute" style="margin:0">Pick iSpy's camera list, <code>objects.xml</code>. It's usually in <code>%APPDATA%\iSpy\XML</code>: paste that into the file picker's address bar. The file holds camera passwords: it is read here and not kept.</p>
+    <input type="file" id="iFile" accept=".xml,text/xml">
+    <div id="iList" style="display:grid;gap:4px"></div>
+  </div>
+</section>
+
+<section>
+  <div class="pane solo" data-legend="Camera">
+    <div class="pic" id="pic">Pick a camera on the left, or type its address below.</div>
+    <div id="sum"></div>
+    <div class="f"><label for="ip">IP address</label><input type="text" id="ip" placeholder="192.168.1.50" inputmode="decimal" autocapitalize="off" spellcheck="false"></div>
+    <div class="f"><label for="user">User</label><input type="text" id="user" placeholder="admin" autocapitalize="off" spellcheck="false" autocomplete="off"></div>
+    <div class="f"><label for="pass">Password</label><input type="password" id="pass" autocomplete="new-password"></div>
+    <div class="tabs" role="tablist" id="rTabs">
+      <button type="button" role="tab" data-rt="model" aria-selected="true">Brand and model</button>
+      <button type="button" role="tab" data-rt="ask">Ask the camera (ONVIF)</button>
+    </div>
+    <div class="pane" data-rp="model" data-legend="Addresses for a brand" style="margin-top:-10px">
+      <div class="f"><label for="brand">Brand</label><select id="brand"></select></div>
+      <div class="f" id="modelRow"><label for="model">Model</label><select id="model"></select></div>
+      <div class="f"><label for="ch">Channel</label><input type="number" id="ch" min="1" max="64" value="1"></div>
+      <div class="f"><label for="port">Port</label><input type="number" id="port" min="1" max="65535" placeholder="usual port"></div>
+      <div class="small" id="bInfo"></div>
+      <div class="row"><button type="button" id="fill">Fill in addresses</button><button type="button" class="pri" id="find">Find working address</button></div>
+    </div>
+    <div class="pane" data-rp="ask" data-legend="Ask the camera for its own addresses" style="margin-top:-10px" hidden>
+      <div class="f"><label for="xaddr">ONVIF address</label><input type="text" id="xaddr" placeholder="http://192.168.1.50/onvif/device_service" autocapitalize="off" spellcheck="false"></div>
+      <p class="small mute" style="margin:0">Filled in when the camera answered ONVIF. Many cameras need ONVIF turned on first, and some need a separate ONVIF user.</p>
+      <div class="row"><button type="button" class="pri" id="ask">Get addresses</button></div>
+    </div>
+    <div id="out" style="display:grid;gap:6px"></div>
+  </div>
+</section>
+</main>
+<script src="finder.js"></script>
+</body>
+</html>
