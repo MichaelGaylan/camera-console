@@ -2,12 +2,13 @@
 // The brand is not legally cleared yet: change CREDIT_NAME (and APP_NAME) here only.
 export const APP_NAME = 'Camera Console';
 export const CREDIT_NAME = 'VYBEON';
-export const VERSION = '0.11.1';
-export const BUILD = '2026.12.12-14';
+export const VERSION = '0.11.2';
+export const BUILD = '2026.12.12-15';
 // Where the console looks for updates: a public GitHub repository that holds only the setup
 // files (the source code stays private). The build copies each release there.
 export const UPDATE_REPO = 'MichaelGaylan/camera-console-releases';
 export const NEWS = [
+  ['0.11.2', 'Sign-in fixes: the password box starts empty and has Show password and a Caps Lock warning, and a refused password says how many characters were in the box. Spaces copied along at the start or end of a password no longer matter. Changing the password in Settings now asks for the new one twice and saves nothing if anything is off. A page left open after Reset console password asks for a new password instead of saying Wrong password. Every refused sign-in and password change is noted in the Log.'],
   ['0.11.1', 'Cameras that kept saying Reconnecting: each tile and the camera\'s Camera tab now say why in plain words (wrong password, wrong address, camera busy, not answering). New User name, Password and Connection boxes on the Camera tab. Automatic connection tries TCP, then UDP, then the main stream. Cameras get 30 seconds for their first picture, still-picture (JPEG) addresses work, and Import from iSpy brings user names, passwords and RTSP mode.'],
   ['0.11.0', 'Updates by themselves: the console checks for a new version every few hours and shows an Update available button. Click it, then Install update, and the console upgrades and restarts in about a minute, keeping your cameras, settings and recordings. Or let it install updates overnight by itself (Settings → Updates; it waits if a camera is recording).'],
   ['0.10.0', 'Windows you can move and resize: drag the title bar, drag any edge or corner, or click ☐ (or double-click the title bar) to fill the screen. Each window opens where you left it. The Recordings panel can be made wider (more clips per row) or taller by dragging its edge, and the bar above All On / All Off drags up to give the buttons and Events more room. Clips recorded in H.265 (Night Owl and many others) no longer play as a black picture in Chrome or Edge: the player makes a viewing copy in a few seconds, and the recording itself is untouched.'],

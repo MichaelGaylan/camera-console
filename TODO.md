@@ -26,6 +26,12 @@
 ## 🟡 Hold
 
 ## 🟣 Done
+### 0.11.2 · build 2026.12.12-15
+- [x] CAM-083 · Right password refused after signing out: test that signs in again after sign-out, Settings save, restart, update and Reset · Bug · M
+- [x] CAM-084 · Spaces at the start or end of a password are ignored (copied from a note) · Bug · S
+- [x] CAM-085 · Settings → Change password asks for the new one twice, checks it before saving anything, and a wrong current password no longer jumps to Sign in · Bug · S
+- [x] CAM-086 · Sign-in page: box starts empty, Show password, Caps Lock warning, character count when refused, Forgot it? tip; a page left open after Reset asks for a new password · UI · S
+- [x] CAM-087 · Log notes every refused sign-in and every password chosen or changed, with the device's address (never the password) · Safety · S
 ### 0.11.1 · build 2026.12.12-14
 - [x] CAM-077 · IP cameras stuck on Reconnecting forever: each tile and Camera status now show why in plain words, plus ffmpeg's own words (passwords hidden) · Bug · M
 - [x] CAM-078 · Connection setting (Automatic / TCP / UDP): Automatic tries TCP, then UDP, then the main stream for live view if the substream never works · Bug · M

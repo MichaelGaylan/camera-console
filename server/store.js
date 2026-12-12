@@ -89,13 +89,18 @@ export const recentEvents = () => recent;
 try { fs.readFileSync(EVENTS, 'utf8').trim().split('\n').slice(-300).reverse().forEach(l => { try { recent.push(JSON.parse(l)); } catch {} }); } catch {}
 
 // Passwords are stored as a salted scrypt hash.
+// Spaces at the start or end are dropped (CAM-084): a password copied from a note often
+// brings a space or line break along, and nobody can see it in a password box.
+export const cleanPassword = pw => String(pw ?? '').trim();
 export function setPassword(pw) {
   const salt = crypto.randomBytes(16).toString('hex');
-  config.password = { salt, hash: crypto.scryptSync(pw, salt, 64).toString('hex') };
+  config.password = { salt, hash: crypto.scryptSync(cleanPassword(pw), salt, 64).toString('hex') };
   saveConfig();
 }
+const matches = pw => crypto.timingSafeEqual(crypto.scryptSync(pw, config.password.salt, 64), Buffer.from(config.password.hash, 'hex'));
 export function checkPassword(pw) {
   if (!config.password) return false;
-  const h = crypto.scryptSync(String(pw), config.password.salt, 64);
-  return crypto.timingSafeEqual(h, Buffer.from(config.password.hash, 'hex'));
+  const raw = String(pw ?? ''), clean = cleanPassword(raw);
+  // Exact first (passwords set before 0.11.2 may end in a space), then without the spaces.
+  return matches(raw) || (clean !== raw && matches(clean));
 }

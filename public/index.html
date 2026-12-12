@@ -217,9 +217,12 @@ a.btn{display:inline-flex;align-items:center;min-height:28px;border-radius:3px;b
   <form id="authForm" style="display:grid;gap:8px">
     <input type="password" id="pw" autocomplete="current-password" placeholder="Password" aria-label="Password">
     <input type="password" id="pw2" autocomplete="new-password" placeholder="Type it again" aria-label="Repeat password" hidden>
+    <label class="chk small"><input type="checkbox" id="pwShow">Show password</label>
+    <div class="err small" id="capsWarn" hidden>Caps Lock is on.</div>
     <button class="pri" type="submit" id="authBtn">Sign in</button>
     <div class="err" id="authErr" role="alert"></div>
   </form>
+  <p class="mute small" id="forgotTip" style="margin:0">Forgot it? On the camera computer: Start menu → <b>Camera Console</b> → <b>Reset console password</b>.</p>
   <p class="mute small phoneAt" style="margin:0"></p>
 </div>
 
@@ -560,6 +563,8 @@ a.btn{display:inline-flex;align-items:center;min-height:28px;border-radius:3px;b
       <div class="mute small" style="margin-top:6px">Change password (optional)</div>
       <input type="password" id="sOld" placeholder="Current password" autocomplete="current-password" aria-label="Current password">
       <input type="password" id="sNew" placeholder="New password" autocomplete="new-password" aria-label="New password">
+      <input type="password" id="sNew2" placeholder="Type the new password again" autocomplete="new-password" aria-label="Type the new password again">
+      <p class="hint">Leave these empty to keep the password you have.</p>
     </div>
     <div class="pane" data-spane="storage" data-legend="Storage" hidden>
       <div class="f"><label for="stMedia">Recordings folder</label><input type="text" id="stMedia" autocapitalize="off" spellcheck="false"></div>
@@ -689,11 +694,20 @@ function showAuth(needsSetup){
   setup=needsSetup;$('#app').hidden=true;$('#auth').hidden=false;stopStream();
   $('#authTitle').textContent=needsSetup?'Choose a password':'Sign in';
   $('#authText').textContent=needsSetup?'First time here. Pick a password for this console. You will use it on every device, including your phone.':'Enter the console password.';
+  $('#pw').value=$('#pw2').value='';$('#authErr').textContent='';$('#forgotTip').hidden=needsSetup;
   $('#pw2').hidden=!needsSetup;$('#authBtn').textContent=needsSetup?'Save and start':'Sign in';$('#pw').autocomplete=needsSetup?'new-password':'current-password';$('#pw').focus();
 }
 $('#authForm').onsubmit=async e=>{e.preventDefault();$('#authErr').textContent='';
   const pw=$('#pw').value;if(setup&&pw!==$('#pw2').value){$('#authErr').textContent='The two passwords don\'t match.';return}
-  try{await api(setup?'/api/setup':'/api/login',{method:'POST',body:{password:pw}});$('#pw').value=$('#pw2').value='';boot()}catch(err){$('#authErr').textContent=err.message}};
+  try{await api(setup?'/api/setup':'/api/login',{method:'POST',body:{password:pw}});$('#pw').value=$('#pw2').value='';boot()}
+  catch(err){
+    // The password may have been reset (or set elsewhere) while this page was open: ask again.
+    const s=await fetch('/api/session').then(r=>r.json()).catch(()=>null);
+    if(s&&s.needsSetup!==setup){showAuth(s.needsSetup);$('#authErr').textContent=s.needsSetup?'The password was reset. Choose a new one.':'A password is already set. Sign in with it.';return}
+    // Say how many characters were sent, so a box the browser filled in by itself shows up.
+    $('#authErr').textContent=err.message+(setup?'':' The box had '+pw.length+' character'+(pw.length===1?'':'s')+'. Tick Show password to check it.')}};
+$('#pwShow').onchange=()=>{const t=$('#pwShow').checked?'text':'password';$('#pw').type=$('#pw2').type=t};
+['keydown','keyup'].forEach(ev=>document.getElementById('authForm').addEventListener(ev,e=>{if(e.getModifierState)$('#capsWarn').hidden=!e.getModifierState('CapsLock')}));
 $('#outBtn').onclick=async()=>{await api('/api/logout',{method:'POST'}).catch(()=>{});showAuth(false)};
 
 // ---- State ----
@@ -981,14 +995,18 @@ $('#coReset').onclick=()=>{$('#coMotion').value=COL_STD.motion;$('#coAlert').val
 for(const id of ['#coMotion','#coAlert','#coZone'])$(id).addEventListener('input',()=>applyColors(globalBody().colors)); // preview live
 $('#lgDl').onclick=()=>{location.href='/api/events/log.txt'};
 let savedColors=null;
-$('#setBtn').onclick=async()=>{const s=await api('/api/settings');$('#sRet').value=s.retentionDays;$('#sFf').value=s.ffmpeg;$('#sOld').value=$('#sNew').value='';fillNotify(s.notify);fillGlobal(s);savedColors=s.colors;sTab('general');$('#setErr').textContent='';$('#setOv').hidden=false};
+$('#setBtn').onclick=async()=>{const s=await api('/api/settings');$('#sRet').value=s.retentionDays;$('#sFf').value=s.ffmpeg;$('#sOld').value=$('#sNew').value=$('#sNew2').value='';fillNotify(s.notify);fillGlobal(s);savedColors=s.colors;sTab('general');$('#setErr').textContent='';$('#setOv').hidden=false};
 function closeSet(){$('#setOv').hidden=true;if(savedColors)applyColors(savedColors)}
 $('#setX').onclick=$('#setCancel').onclick=closeSet;
 const notifyBody=()=>({email:{host:$('#eHost').value,port:+$('#ePort').value,secure:$('#eSec').checked,user:$('#eUser').value,pass:$('#ePass').value,clearPass:$('#ePassC').checked,
   from:$('#eFrom').value,to:$('#eTo').value,perHour:+$('#eMax').value,snapshot:$('#eSnap').checked},
   push:{topic:$('#pTopic').value,server:$('#pServer').value,token:$('#pTok').value,clearToken:$('#pTokC').checked,priority:+$('#pPri').value,perHour:+$('#pMax').value,snapshot:$('#pSnap').checked}});
-async function saveSettings(){const r=await api('/api/settings',{method:'PUT',body:{retentionDays:+$('#sRet').value,ffmpeg:$('#sFf').value,oldPassword:$('#sOld').value,newPassword:$('#sNew').value,notify:notifyBody(),...globalBody()}});
-  $('#sOld').value=$('#sNew').value='';fillNotify(r.notify);fillGlobal(r);savedColors=r.colors;applyColors(r.colors);showName(r.general.name)}
+async function saveSettings(){
+  // The password boxes are sent only when a new password was typed (CAM-085).
+  const nw=$('#sNew').value.trim(),pwBody=nw?{oldPassword:$('#sOld').value,newPassword:nw,newPassword2:$('#sNew2').value}:{};
+  if(nw&&nw!==$('#sNew2').value.trim())throw new Error('The two new passwords don\'t match. Nothing was saved.');
+  const r=await api('/api/settings',{method:'PUT',body:{retentionDays:+$('#sRet').value,ffmpeg:$('#sFf').value,...pwBody,notify:notifyBody(),...globalBody()}});
+  $('#sOld').value=$('#sNew').value=$('#sNew2').value='';if(nw)toast('Password changed. Use the new one next time you sign in.');fillNotify(r.notify);fillGlobal(r);savedColors=r.colors;applyColors(r.colors);showName(r.general.name)}
 $('#setForm').onsubmit=async e=>{e.preventDefault();
   try{await saveSettings();$('#setOv').hidden=true;toast('Settings saved')}
   catch(err){$('#setErr').textContent=err.message}};
