@@ -113,6 +113,10 @@ Check ((Get-Content "$Dir\data\config.json" -Raw) -match 'Driveway') 'update kee
 Check (Test-Path "$Dir\data\keep-me.txt") 'update keeps the data folder'
 Check ((Get-Content "$Dir\service\service.xml" -Raw) -match '"8766"') 'update keeps port 8766'
 Check ((Get-Service $brand.dir).Status -eq 'Running') 'service running after the update'
+# CAM-083: the password chosen before the update still signs in afterwards.
+$login = $null
+try { $login = Invoke-RestMethod 'http://localhost:8766/api/login' -Method Post -ContentType 'application/json' -Body '{"password":"secret123"}' } catch { Write-Host $_ }
+Check ($login.ok -eq $true) 'same password signs in after the update'
 for ($i = 0; $i -lt 30; $i++) { schtasks /Query /TN "$($brand.dir) update" 2>$null | Out-Null; if ($LASTEXITCODE -ne 0) { break }; Start-Sleep 1 }
 Check ($LASTEXITCODE -ne 0) 'one-time update task removed'
 $global:LASTEXITCODE = 0

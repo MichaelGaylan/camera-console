@@ -1,6 +1,6 @@
 {
   "name": "camera-console",
-  "version": "0.11.1",
+  "version": "0.11.2",
   "private": true,
   "description": "Home camera console: motion zones, alerts and recording for IP cameras, in the browser.",
   "type": "module",

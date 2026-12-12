@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { phoneUrls as lanUrls } from './addresses.js';
 import { fileURLToPath } from 'node:url';
-import { config, logEvent, saveConfig, clips, saveClips, recentEvents, cameraDefaults, setPassword, checkPassword, trimEvents, EVENTS_FILE, DATA, ffmpegPath } from './store.js';
+import { config, logEvent, saveConfig, clips, saveClips, recentEvents, cameraDefaults, setPassword, checkPassword, cleanPassword, trimEvents, EVENTS_FILE, DATA, ffmpegPath } from './store.js';
 import { publicCatalog, addressesFor, findWorking, isLocalHost, parseIspy } from './catalog.js';
 import * as onvif from './onvif.js';
 import { Camera } from './camera.js';
@@ -40,6 +40,7 @@ const hub = {
   },
 };
 hub.ai = new AddOns(text => hub.push('log', logEvent('', 'AI', text)));
+const consoleLog = text => hub.push('log', logEvent('', 'Console', text));
 const serverName = () => config.general.name || brand.APP_NAME;
 const cams = new Map();
 for (const c of config.cams) cams.set(c.id, new Camera(c, hub));
@@ -72,13 +73,19 @@ app.get('/api/session', (req, res) => {
 });
 app.post('/api/setup', (req, res) => {
   if (config.password) return res.status(403).json({ error: 'A password is already set.' });
-  const pw = String(req.body.password || ''); if (pw.length < 6) return res.status(400).json({ error: 'Use at least 6 characters.' });
-  setPassword(pw); startSession(res); res.json({ ok: true });
+  const pw = cleanPassword(req.body.password); if (pw.length < 6) return res.status(400).json({ error: 'Use at least 6 characters.' });
+  setPassword(pw); startSession(res); consoleLog(`Console password chosen (from ${clientIp(req)}).`); res.json({ ok: true });
 });
 let lastFail = 0;
 app.post('/api/login', async (req, res) => {
   if (Date.now() - lastFail < 1500) await new Promise(r => setTimeout(r, 1500)); // slow down guessing
-  if (!checkPassword(req.body.password)) { lastFail = Date.now(); return res.status(401).json({ error: 'Wrong password.' }); }
+  if (!config.password) return res.status(409).json({ error: 'No password is set yet. Reload the page to choose one.', needsSetup: true });
+  if (!checkPassword(req.body.password)) {
+    lastFail = Date.now();
+    // In the Log, so a password that "stopped working" can be traced (never the password itself).
+    consoleLog(`Sign-in refused: wrong password (from ${clientIp(req)}).`);
+    return res.status(401).json({ error: 'Wrong password.' });
+  }
   startSession(res); res.json({ ok: true });
 });
 app.post('/api/logout', (req, res) => { sessions.delete(token(req)); saveSessions(); res.setHeader('Set-Cookie', 'cc_session=; Path=/; Max-Age=0'); res.json({ ok: true }); });
@@ -253,13 +260,17 @@ app.put('/api/settings', (req, res) => {
   let g;
   try { g = cleanGlobal(req.body, Object.fromEntries(GLOBAL.map(k => [k, config[k]])), { defaultMediaDir: DEFAULT_MEDIA }); }
   catch (err) { return res.status(400).json({ error: err.message }); }
+  // Change password (CAM-085): checked before anything is saved, and the new one must be typed
+  // twice, so a typo or a box the browser filled in by itself can't lock you out.
+  const newPw = cleanPassword(req.body.newPassword);
+  if (newPw) {
+    if (!checkPassword(req.body.oldPassword)) return res.status(400).json({ error: 'Current password is wrong. Nothing was saved.' });
+    if (newPw.length < 6) return res.status(400).json({ error: 'Use at least 6 characters for the new password. Nothing was saved.' });
+    if (newPw !== cleanPassword(req.body.newPassword2)) return res.status(400).json({ error: 'The two new passwords don\'t match. Nothing was saved.' });
+  }
   config.retentionDays = num(req.body.retentionDays, 1, 3650, config.retentionDays);
   if (req.body.ffmpeg) config.ffmpeg = String(req.body.ffmpeg).trim();
-  if (req.body.newPassword) {
-    if (!checkPassword(req.body.oldPassword)) return res.status(401).json({ error: 'Current password is wrong.' });
-    if (String(req.body.newPassword).length < 6) return res.status(400).json({ error: 'Use at least 6 characters.' });
-    setPassword(String(req.body.newPassword));
-  }
+  if (newPw) { setPassword(newPw); consoleLog(`Console password changed in Settings (from ${clientIp(req)}).`); }
   if (req.body.notify) config.notify = cleanNotify(req.body.notify, config.notify);
   const checkNow = req.body.updates?.check === true && !config.updates.check;
   if (req.body.updates) config.updates = cleanUpdates(req.body.updates, config.updates);

@@ -1,6 +1,6 @@
 # Camera Console — User guide
 
-Version 0.11.1 · build 2026.12.12-14
+Version 0.11.2 · build 2026.12.12-15
 
 Camera Console replaces iSpy. It runs on your camera computer and you use it from any web browser on your home network, including your iPhone.
 
@@ -8,7 +8,7 @@ Camera Console replaces iSpy. It runs on your camera computer and you use it fro
 
 You only download one file. It has everything inside, so there is nothing else to install and no PowerShell.
 
-1. **Download.** On the camera computer, open [the latest release](https://github.com/MichaelGaylan/camera-console-releases/releases/latest) (no GitHub sign-in needed). Under **Assets**, click **CameraConsole-Setup-0.11.1.exe** (the number changes with each version).
+1. **Download.** On the camera computer, open [the latest release](https://github.com/MichaelGaylan/camera-console-releases/releases/latest) (no GitHub sign-in needed). Under **Assets**, click **CameraConsole-Setup-0.11.2.exe** (the number changes with each version).
 2. **Run it.** Double-click the downloaded file. If Windows shows **Windows protected your PC**, click **More info**, then **Run anyway**. When Windows asks "Do you want to allow this app to make changes", click **Yes**.
 3. **Click through.** Click **Next** on each page, then **Install**, then **Finish**. The console opens in your browser.
 
@@ -27,9 +27,11 @@ Setup does all of this for you:
 
 On the camera computer, open Start menu → **Camera Console → Open Camera Console** (or the desktop shortcut). The first time, it asks you to choose a password. Use that same password on every device.
 
+**Signing in.** Type the password and click **Sign in**. Tick **Show password** to see what is in the box: browsers sometimes fill in an old saved password by themselves, and typing after it adds to it. A red **Caps Lock is on** line shows when it is. If the password is refused, the message says how many characters were in the box, so you can spot an extra one. Spaces at the start or end of a password don't count (handy when you paste it from a note). Every refused sign-in is noted in the Log with the device's address.
+
 To open it on your iPhone, look under the password box, or at **About**: the console shows its phone address there, for example `http://192.168.1.20:8765`. Type that into Safari on a phone that's on the same Wi-Fi. You can use **Share → Add to Home Screen** to get an app icon.
 
-**Forgot the password?** On the camera computer, open Start menu → **Camera Console → Reset console password** and click **Yes**. A black window says "Password removed" and closes by itself. Open the console again and it asks you to choose a new password. Your cameras and settings stay. If you installed by hand before, the password you chose then is still the one in use.
+**Forgot the password?** On the camera computer, open Start menu → **Camera Console → Reset console password** and click **Yes**. A black window says "Password removed" and closes by itself. Open the console again and it asks you to choose a new password (a console page that was already open asks too, the next time you click **Sign in**). Your cameras and settings stay. If you installed by hand before, the password you chose then is still the one in use.
 
 **Moving and resizing windows.** On a computer, every pop-up window (the player, Settings, a camera's settings, Add camera, AI and people, Copy To…) works like a normal Windows window:
 
@@ -190,7 +192,7 @@ Click **Settings** at the top. Its tabs match iSpy's Settings window: **General*
 - **Console name:** shown at the top left, in the browser tab, and at the end of alert emails (iSpy calls it Server Name). Leave it empty to show "Camera Console".
 - **Keep recordings for (days):** older recordings are deleted automatically, once an hour. Clips marked **Keep** in the Recordings panel are never deleted automatically.
 - **ffmpeg program:** leave as `ffmpeg` to use the copy that came with setup, or give the full path to another `ffmpeg.exe`. Restart the console after changing it (Start menu → **Camera Console → Restart**).
-- **Change password:** enter the current password and a new one.
+- **Change password:** enter the current password, then the new one twice, and click **Save**. Leave all three boxes empty to keep the password you have. If the current password is wrong or the two new ones differ, a red line says so and nothing is saved. After a change, a note at the bottom right says to use the new password, and the Log notes the change.
 
 ### Storage
 
