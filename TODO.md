@@ -27,6 +27,8 @@
 ## 🟡 Hold
 
 ## 🟣 Done
+### 0.12.1 · build 2026.12.12-18
+- [x] CAM-091 · People tab: each person is a name bar; clicking one opens it and closes the one open before (new person opens after Add person) · UI · S
 ### 0.12.0 · build 2026.12.12-17
 - [x] CAM-088 · Grab handles on detection zones: select a zone to resize it from any corner or edge, or drag it to move it · UI · M
 - [x] CAM-090 · Odd-shaped detection zones: Shape option, click points around any area, drag points to reshape, double-click to add or remove points; motion and AI follow the real outline · UI · M

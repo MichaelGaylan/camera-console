@@ -2,12 +2,13 @@
 // The brand is not legally cleared yet: change CREDIT_NAME (and APP_NAME) here only.
 export const APP_NAME = 'Camera Console';
 export const CREDIT_NAME = 'VYBEON';
-export const VERSION = '0.12.0';
-export const BUILD = '2026.12.12-17';
+export const VERSION = '0.12.1';
+export const BUILD = '2026.12.12-18';
 // Where the console looks for updates: a public GitHub repository that holds only the setup
 // files (the source code stays private). The build copies each release there.
 export const UPDATE_REPO = 'MichaelGaylan/camera-console-releases';
 export const NEWS = [
+  ['0.12.1', 'AI and people → People: each person is now a bar with their name on it. Click a name to open that person; opening another closes the one before, so the list stays short.'],
   ['0.12.0', 'Detection zones you can reshape: click a zone to show its grab handles, then drag a corner or edge to resize it, or drag inside to move it. New Shape option: click points around any area (a driveway, a path, a slab) to make an odd-shaped zone, then drag its points to adjust. Motion and AI only count inside the shape.'],
   ['0.11.3', 'Check for updates (About) and Check now (Settings → Updates) show the result right beside the button, for example "You have the newest version", instead of a note at the bottom of the screen.'],
   ['0.11.2', 'Sign-in fixes: the password box starts empty and has Show password and a Caps Lock warning, and a refused password says how many characters were in the box. Spaces copied along at the start or end of a password no longer matter. Changing the password in Settings now asks for the new one twice and saves nothing if anything is off. A page left open after Reset console password asks for a new password instead of saying Wrong password. Every refused sign-in and password change is noted in the Log.'],

@@ -1,6 +1,6 @@
 # Camera Console — User guide
 
-Version 0.12.0 · build 2026.12.12-17
+Version 0.12.1 · build 2026.12.12-18
 
 Camera Console replaces iSpy. It runs on your camera computer and you use it from any web browser on your home network, including your iPhone.
 
@@ -8,7 +8,7 @@ Camera Console replaces iSpy. It runs on your camera computer and you use it fro
 
 You only download one file. It has everything inside, so there is nothing else to install and no PowerShell.
 
-1. **Download.** On the camera computer, open [the latest release](https://github.com/MichaelGaylan/camera-console-releases/releases/latest) (no GitHub sign-in needed). Under **Assets**, click **CameraConsole-Setup-0.12.0.exe** (the number changes with each version).
+1. **Download.** On the camera computer, open [the latest release](https://github.com/MichaelGaylan/camera-console-releases/releases/latest) (no GitHub sign-in needed). Under **Assets**, click **CameraConsole-Setup-0.12.1.exe** (the number changes with each version).
 2. **Run it.** Double-click the downloaded file. If Windows shows **Windows protected your PC**, click **More info**, then **Run anyway**. When Windows asks "Do you want to allow this app to make changes", click **Yes**.
 3. **Click through.** Click **Next** on each page, then **Install**, then **Finish**. The console opens in your browser.
 
@@ -332,7 +332,9 @@ The AI only runs when motion is detected, and a check usually takes well under a
 
 ### People tab
 
-Add each person with their name, the lists they're on, and their number plates (separate several with commas). Then click **Add face photo** on the person and pick 3 to 5 clear photos of their face, looking at the camera, from your phone or computer. The console keeps the clearest face in each photo. Remove a face picture with its **✕**.
+Each person shows as a bar with their name, the lists they're on, their plates and how many face pictures they have. Click a name to open that person; clicking another name closes the one that was open, and clicking the open name closes it. Change the name, lists or plates there and click **Save**, or **Delete person**.
+
+Add someone with **Add someone** at the bottom: their name, the lists they're on, and their number plates (separate several with commas), then **Add person**. The new person opens straight away. Then click **Add face photo** on the person and pick 3 to 5 clear photos of their face, looking at the camera, from your phone or computer. The console keeps the clearest face in each photo. Remove a face picture with its **✕**.
 
 ### Lists tab
 
