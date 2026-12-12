@@ -192,10 +192,16 @@ video{display:block;width:100%;background:#000;max-height:70vh}
 .sheet.float{position:fixed;margin:0;max-width:none;display:flex;flex-direction:column}
 .sheet.float>*{flex:none}
 .sheet.float>:not(.sh-head):not(.sh-foot):not(.rz):not(.grip){flex:1 1 auto;min-height:0;overflow:auto}
-.sheet.float.max{left:0!important;top:0!important;width:100vw!important;height:100vh!important;border:0}
+.sheet.float.max{left:0!important;top:0!important;width:100%!important;height:100vh!important;border:0}
 .sheet.max .rz,.sheet.max .grip{display:none}
 #pbOv .sheet{width:min(900px,100%)}
-#pbOv .sheet.float video{max-height:none;height:100%;overflow:hidden;object-fit:contain}
+#pbOv .sheet.float .pbwrap{display:flex;flex-direction:column;overflow:hidden}#pbOv .sheet.float video{max-height:none;flex:1 1 auto;min-height:0;height:auto;overflow:hidden;object-fit:contain}
+/* Playback controls that always stay on screen, with the motion level of every second drawn along the play line (CAM-110/111). */
+.pbwrap{background:#000}.pbwrap:fullscreen{display:flex;flex-direction:column}.pbwrap:fullscreen video{flex:1 1 auto;min-height:0;max-height:none;height:auto}
+.pbbar{display:flex;align-items:center;gap:8px;background:#1e1e1e;color:#fff;padding:5px 8px;font-size:12px;flex:none}
+.pbbar button{background:#333;border:1px solid #555;color:#fff;min-height:26px;min-width:30px;padding:0 6px;font-size:12px}.pbbar button:hover{background:#444;border-color:#888}
+.pbbar .tm{min-width:76px;white-space:nowrap}
+#pbLine{flex:1;height:34px;min-width:80px;display:block;background:#2a2a2a;border:1px solid #444;cursor:pointer;touch-action:none}
 #sTabs{flex-wrap:wrap;overflow:visible}#sTabs button{margin-bottom:-1px}
 .pane textarea{font:inherit;font-size:13px;width:100%;min-height:58px;background:#fff;border:1px solid #7a7a7a;border-radius:0;padding:3px 5px;resize:vertical}
 .tags{font-size:12px;display:flex;flex-wrap:wrap;gap:4px}.tags button{min-height:22px;padding:0 6px;font-size:12px;font-family:Consolas,monospace}
@@ -705,7 +711,10 @@ a.btn{display:inline-flex;align-items:center;min-height:28px;border-radius:3px;b
 
 <div class="ov" id="pbOv" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="pbT">
   <div class="sh-head"><h2 id="pbT">Recording</h2><button class="x" id="pbX" aria-label="Close">✕</button></div>
-  <video id="pbV" controls playsinline></video>
+  <div class="pbwrap" id="pbWrap"><video id="pbV" playsinline></video>
+  <div class="pbbar"><button id="pbPlay" title="Play / pause (space)" aria-label="Play">▶</button><span class="tm" id="pbTime">0:00 / 0:00</span>
+  <canvas id="pbLine" title="Motion in this recording. Click or drag to move through it." aria-label="Play line"></canvas>
+  <button id="pbMute" title="Sound on / off" aria-label="Sound">🔊</button><button id="pbFull" title="Full screen" aria-label="Full screen">⛶</button></div></div>
   <div class="sh-foot"><span class="mute" id="pbInfo"></span><button id="pbNewer" title="Newer clip">◀ Newer</button><button id="pbOlder" title="Older clip">Older ▶</button><button id="pbKeep" aria-pressed="false" title="Kept clips are never deleted automatically">Keep</button><button class="del" id="pbDel">Delete recording</button></div></div></div>
 </div>
 
@@ -1160,7 +1169,8 @@ function openPb(k){if(!k)return;pbClip=k;delete k.copy;$('#pbT').textContent=k.n
   v.onloadedmetadata=()=>{if(!v.videoWidth)pbCopy(k)};v.onerror=()=>{if(pbClip===k&&!k.copy)pbCopy(k);else if(pbClip===k)$('#pbInfo').textContent='This clip could not be played.'};
   pbInfo();$('#pbOv').hidden=false;
   if(!hevcOk())api('/api/clips/codec/'+k.file).then(r=>{if(r.codec==='hevc')pbCopy(k)}).catch(()=>{});
-  v.src='/media/clips/'+k.file;v.play().catch(()=>{});pbButtons()}
+  pbLevels=null;if(k.motion)fetch('/media/clips/'+k.motion).then(r=>r.ok?r.json():null).then(j=>{if(pbClip===k&&Array.isArray(j?.levels)){pbLevels=j.levels;pbDraw()}}).catch(()=>{});
+  v.src='/media/clips/'+k.file;v.play().catch(()=>{});pbButtons();pbDraw()}
 function pbButtons(){const i=clips.findIndex(c=>c.id===pbClip?.id);
   $('#pbNewer').disabled=i<=0&&cp.page<=1;$('#pbOlder').disabled=i>=clips.length-1&&cp.page>=cp.pages;
   $('#pbKeep').setAttribute('aria-pressed',!!pbClip?.keep);$('#pbKeep').textContent=pbClip?.keep?'Kept ✓':'Keep'}
@@ -1170,7 +1180,35 @@ async function pbStep(dir){const i=clips.findIndex(c=>c.id===pbClip?.id),j=i+dir
 $('#pbNewer').onclick=()=>pbStep(-1);$('#pbOlder').onclick=()=>pbStep(1);
 $('#pbKeep').onclick=async()=>{if(!pbClip)return;const keep=!pbClip.keep;
   try{await api('/api/clips/keep',{method:'POST',body:{ids:[pbClip.id],keep}});pbClip.keep=keep||undefined;pbButtons();renderClips()}catch(err){toast(err.message)}};
-function closePb(){$('#pbV').onerror=$('#pbV').onloadedmetadata=null;$('#pbV').pause();$('#pbV').removeAttribute('src');$('#pbV').load();$('#pbOv').hidden=true;pbClip=null}
+// Play bar (CAM-110/111): play/pause, time, the play line with a line graph of how much motion there was
+// each second (higher = more), a thin mark at the trigger, sound and full screen. It never hides.
+let pbLevels=null;
+function pbDur(){const v=$('#pbV');return isFinite(v.duration)&&v.duration>0?v.duration:(pbClip?.dur||0)}
+function pbDraw(){const c=$('#pbLine'),v=$('#pbV'),r=c.getBoundingClientRect(),dpr=devicePixelRatio||1;if(!r.width)return;
+  const W=c.width=Math.round(r.width*dpr),H=c.height=Math.round(r.height*dpr),g=c.getContext('2d'),dur=pbDur(),t=v.currentTime||0,px=dur?t/dur*W:0;
+  g.clearRect(0,0,W,H);
+  if(pbLevels?.length){const n=pbLevels.length,top=Math.max(10,...pbLevels),pad=3*dpr,line=()=>{g.beginPath();
+      for(let i=0;i<n;i++){const x=n>1?i/(n-1)*W:W/2,y=H-pad-pbLevels[i]/top*(H-2*pad);i?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()};
+    g.lineWidth=1.5*dpr;g.lineJoin='round';g.strokeStyle='#8a8a8a';line();
+    g.save();g.beginPath();g.rect(0,0,px,H);g.clip();g.strokeStyle='#e6e6e6';line();g.restore()}
+  else{g.fillStyle='#8a8a8a';g.fillRect(0,H/2-1.5*dpr,W,3*dpr);g.fillStyle='#e6e6e6';g.fillRect(0,H/2-1.5*dpr,px,3*dpr)}
+  if(pbClip?.pre&&dur){const x=Math.round(pbClip.pre/dur*W);g.fillStyle='#bbb';for(let y=0;y<H;y+=4*dpr)g.fillRect(x,y,Math.max(1,dpr),2*dpr)}
+  g.fillStyle='#fff';g.fillRect(Math.min(W-2*dpr,Math.max(0,px-dpr)),0,2*dpr,H);
+  $('#pbTime').textContent=mmss(t)+' / '+mmss(dur);const p=v.paused||v.ended;$('#pbPlay').textContent=p?'▶':'❚❚';$('#pbPlay').setAttribute('aria-label',p?'Play':'Pause');
+  $('#pbMute').textContent=v.muted?'🔇':'🔊'}
+{const v=$('#pbV'),c=$('#pbLine');
+  for(const ev of ['timeupdate','play','pause','ended','loadedmetadata','volumechange','seeked'])v.addEventListener(ev,pbDraw);
+  const toggle=()=>{if(v.paused||v.ended)v.play().catch(()=>{});else v.pause()};
+  $('#pbPlay').onclick=toggle;v.onclick=toggle;$('#pbMute').onclick=()=>{v.muted=!v.muted};
+  $('#pbFull').onclick=()=>{const w=$('#pbWrap');if(document.fullscreenElement)document.exitFullscreen();else if(w.requestFullscreen)w.requestFullscreen().catch(()=>{});else if(v.webkitEnterFullscreen)v.webkitEnterFullscreen()};
+  const seek=e=>{const r=c.getBoundingClientRect(),d=pbDur();if(!d)return;v.currentTime=Math.min(d,Math.max(0,(e.clientX-r.left)/r.width*d));pbDraw()};
+  c.addEventListener('pointerdown',e=>{c.setPointerCapture(e.pointerId);seek(e);c.onpointermove=seek});
+  c.addEventListener('pointerup',()=>{c.onpointermove=null});c.addEventListener('pointercancel',()=>{c.onpointermove=null});
+  new ResizeObserver(pbDraw).observe(c);
+  document.addEventListener('keydown',e=>{if($('#pbOv').hidden||e.target.closest('input,textarea,select'))return;
+    if(e.key===' '&&!e.target.closest('button')){e.preventDefault();toggle()}
+    else if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();v.currentTime=Math.max(0,Math.min(pbDur(),v.currentTime+(e.key==='ArrowLeft'?-5:5)))}})}
+function closePb(){pbLevels=null;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});$('#pbV').onerror=$('#pbV').onloadedmetadata=null;$('#pbV').pause();$('#pbV').removeAttribute('src');$('#pbV').load();$('#pbOv').hidden=true;pbClip=null}
 $('#pbX').onclick=closePb;
 $('#pbDel').onclick=async()=>{if(!pbClip)return;const b=$('#pbDel');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Click again to delete';setTimeout(()=>{delete b.dataset.sure;b.textContent='Delete recording'},4000);return}
   delete b.dataset.sure;b.textContent='Delete recording';const id=pbClip.id;closePb();await api('/api/clips/'+encodeURIComponent(id),{method:'DELETE'}).catch(e=>toast(e.message));loadClips()};
