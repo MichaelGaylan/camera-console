@@ -1,6 +1,6 @@
 # Camera Console — User guide
 
-Version 0.12.0 · build 2026.12.12-16
+Version 0.12.0 · build 2026.12.12-17
 
 Camera Console replaces iSpy. It runs on your camera computer and you use it from any web browser on your home network, including your iPhone.
 

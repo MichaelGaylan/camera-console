@@ -932,7 +932,7 @@ function camStatus(s){
     if(p.detail)h+=`<br><span class="mute">ffmpeg said: <code>${esc(p.detail)}</code></span>`}
   return h;
 }
-// ---- Detection zones: boxes with grab handles, and shapes (any outline) with draggable points. CAM-088/089 ----
+// ---- Detection zones: boxes with grab handles, and shapes (any outline) with draggable points. CAM-088/090 ----
 // A box is {x,y,w,h}; a shape is {pts:[[u,v],...],x,y,w,h} (x..h = the box around it). All in 0..1.
 let zMode='box',zDraft=null,zHov=null;
 const isShp=z=>Array.isArray(z.pts);

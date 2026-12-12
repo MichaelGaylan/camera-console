@@ -27,9 +27,9 @@
 ## 🟡 Hold
 
 ## 🟣 Done
-### 0.12.0 · build 2026.12.12-16
+### 0.12.0 · build 2026.12.12-17
 - [x] CAM-088 · Grab handles on detection zones: select a zone to resize it from any corner or edge, or drag it to move it · UI · M
-- [x] CAM-089 · Odd-shaped detection zones: Shape option, click points around any area, drag points to reshape, double-click to add or remove points; motion and AI follow the real outline · UI · M
+- [x] CAM-090 · Odd-shaped detection zones: Shape option, click points around any area, drag points to reshape, double-click to add or remove points; motion and AI follow the real outline · UI · M
 ### 0.11.2 · build 2026.12.12-15
 - [x] CAM-083 · Right password refused after signing out: test that signs in again after sign-out, Settings save, restart, update and Reset · Bug · M
 - [x] CAM-084 · Spaces at the start or end of a password are ignored (copied from a note) · Bug · S

@@ -26,7 +26,7 @@ test('a whole-picture change reaches the top of the scale', () => {
   assert.equal(detect(st, new Uint8Array(SW * SH).fill(0), m, mask).level, 100);
 });
 
-// CAM-089: odd-shaped zones.
+// CAM-090: odd-shaped zones.
 const tri = cleanZone({ pts: [[0, 0], [1, 0], [0, 1]] }); // top-left half of the picture
 test('a shape zone keeps its points and gets the box around them', () => {
   assert.deepEqual(tri, { pts: [[0, 0], [1, 0], [0, 1]], x: 0, y: 0, w: 1, h: 1 });

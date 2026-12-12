@@ -3,7 +3,7 @@
 export const APP_NAME = 'Camera Console';
 export const CREDIT_NAME = 'VYBEON';
 export const VERSION = '0.12.0';
-export const BUILD = '2026.12.12-16';
+export const BUILD = '2026.12.12-17';
 // Where the console looks for updates: a public GitHub repository that holds only the setup
 // files (the source code stays private). The build copies each release there.
 export const UPDATE_REPO = 'MichaelGaylan/camera-console-releases';
