@@ -302,7 +302,7 @@ Pick the colors for **Motion** (changed pixels and the motion grid in the camera
 | Install updates by themselves | Installs a new version without asking, in the hour you pick. On as standard. |
 | Install between | The hour for automatic installs, 3 AM to 4 AM as standard (the camera computer's own clock). If a camera is recording, the console waits and tries again every 5 minutes within that hour; if the hour passes, it tries the next night. |
 
-The line under the settings says which version you have and when the console last checked. **Check now** asks straight away.
+The line under the settings says which version you have and when the console last checked. **Check now** asks straight away, and the answer appears right beside the button: **You have the newest version**, **Version x.y.z is available**, or why the check failed.
 
 While an update installs, the console is offline for about a minute: no live view, motion detection or recording. Your cameras, settings and recordings are kept.
 
@@ -410,7 +410,7 @@ From version 0.11.0 the console updates itself. You never need to download anyth
 
   ![The Update available window](images/update-window.png)
 
-  Click **Later** to close the window; the button stays until you install. You can also install from **About → Updates**, which has a **Check for updates** button too.
+  Click **Later** to close the window; the button stays until you install. You can also install from **About → Updates**, which has a **Check for updates** button too. Its answer appears right beside the button.
 - **Overnight, by itself:** with **Install updates by themselves** ticked in **Settings → Updates** (the standard), a new version installs in the hour you chose, after any recording in progress has finished.
 - **If an update fails,** the console keeps running the version you had, and **Events** says why. Details are in `C:\CameraConsole\data\updates\setup.log`.
 - **By hand (versions before 0.11.0, or a console not installed with the setup program):** download the newest setup file from [the latest release](https://github.com/MichaelGaylan/camera-console-releases/releases/latest) and run it, the same way as the first time. Your settings, cameras and recordings are kept. The console is offline for about a minute while it upgrades.
