@@ -21,13 +21,14 @@
 - [ ] CAM-059 · Line crossing, loitering and package left · Scan · M · added 2026-12-11
 - [ ] CAM-061 · Own plate-finder model trained on an Apache-2.0 detector, if the open-image-models weights license can't be confirmed · Safety · L · added 2026-12-11
 - [ ] CAM-036 · Talk: speak through a camera's speaker from the console (only cameras with two-way audio; needs CAM-037 for iPhone) · UI · L · added 2026-12-11
-- [ ] CAM-037 · HTTPS for the console on your home network (iPhone only allows the microphone on secure pages) · Safety · M · added 2026-12-11
 - [ ] CAM-025 · Camera schedules and an Apply Schedule button (turn cameras or alerts on and off by time of day, like iSpy) · UI · L · added 2026-12-11
 - [ ] CAM-021 · Code-sign the setup program so Windows stops showing "Windows protected your PC" (needs a signing certificate, paid) · Infra · M · added 2026-12-11
 
 ## 🟡 Hold
 
 ## 🟣 Done
+### 0.22.0 · build 2026.12.12-29
+- [x] CAM-037 · Secure connection (https) on the home network: same port 8765 answers http and https; the console makes its own certificate authority, limited to home-network names, and a server certificate that renews by itself; /secure page with iPhone, Windows and Android install steps; Settings → Secure connection with Always use the secure address; Secure sign-in cookie on https · Safety · M
 ### 0.18.0 · build 2026.12.12-25
 - [x] CAM-110 · Motion graph along the recording player's play line: the motion level of every second is saved with each clip (<name>.json beside the .mp4) and drawn as one plain line, low to high and back; click or drag to jump; thin dotted mark at the trigger · UI · M
 - [x] CAM-111 · Recording player's play bar always stays on screen (own play/pause, time, sound, full screen with the bar; space and arrow keys) instead of the browser's hiding controls · UI · S

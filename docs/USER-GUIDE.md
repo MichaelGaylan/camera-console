@@ -1,6 +1,6 @@
 # Camera Console — User guide
 
-Version 0.18.0 · build 2026.12.12-25
+Version 0.22.0 · build 2026.12.12-29
 
 Camera Console replaces iSpy. It runs on your camera computer and you use it from any web browser on your home network, including your iPhone.
 
@@ -29,7 +29,7 @@ On the camera computer, open Start menu → **Camera Console → Open Camera Con
 
 **Signing in.** Type the password and click **Sign in**. Tick **Show password** to see what is in the box: browsers sometimes fill in an old saved password by themselves, and typing after it adds to it. A red **Caps Lock is on** line shows when it is. If the password is refused, the message says how many characters were in the box, so you can spot an extra one. Spaces at the start or end of a password don't count (handy when you paste it from a note). Every refused sign-in is noted in the Log with the device's address.
 
-To open it on your iPhone, look under the password box, or at **About**: the console shows its phone address there, for example `http://192.168.1.20:8765`. Type that into Safari on a phone that's on the same Wi-Fi. You can use **Share → Add to Home Screen** to get an app icon.
+To open it on your iPhone, look under the password box, or at **About**: the console shows its phone address there, for example `http://192.168.1.20:8765`. Type that into Safari on a phone that's on the same Wi-Fi. You can use **Share → Add to Home Screen** to get an app icon. For a secure `https://` address with a padlock (needed for the microphone on an iPhone), see **Settings → Secure connection** in section 6.
 
 **Forgot the password?** On the camera computer, open Start menu → **Camera Console → Reset console password** and click **Yes**. A black window says "Password removed" and closes by itself. Open the console again and it asks you to choose a new password (a console page that was already open asks too, the next time you click **Sign in**). Your cameras and settings stay. If you installed by hand before, the password you chose then is still the one in use.
 
@@ -218,7 +218,7 @@ The **Events** list under the clips shows connections, reconnections, alerts and
 
 ## 6. Settings
 
-Click **Settings** at the top. Its tabs match iSpy's Settings window: **General**, **Storage**, **Messaging**, **Email**, **Phone push**, **Connection alerts**, **IP access**, **Logging** and **Colors**, plus **Updates** and **Export / Import**. On a phone the tabs wrap onto several rows. **Save** keeps the changes on every tab. If something can't be saved (for example a folder the console can't write to), a red line under the tabs says why, and nothing is changed.
+Click **Settings** at the top. Its tabs match iSpy's Settings window: **General**, **Storage**, **Messaging**, **Email**, **Phone push**, **Connection alerts**, **IP access**, **Logging** and **Colors**, plus **Secure connection**, **Updates** and **Export / Import**. On a phone the tabs wrap onto several rows. **Save** keeps the changes on every tab. If something can't be saved (for example a folder the console can't write to), a red line under the tabs says why, and nothing is changed.
 
 ### General
 
@@ -305,6 +305,27 @@ Devices listed here can use the console without the password, like iSpy's IP Acc
 - `localhost`: the camera computer itself.
 
 Anyone using a listed device gets full access, so list only your own devices, and give your phone a fixed address in your router first (otherwise its address can change). Lists that are too broad, like `*` or `10.0.0.0/8`, are refused. The tab shows the address of the device you're using. On a trusted device, **Sign out** is hidden.
+
+### Secure connection
+
+Gives the console a secure address on your home network, such as `https://192.168.1.20:8765`, with a padlock and no warning. It's the same port as before; only the start changes from `http://` to `https://`. An iPhone only lets a web page use its microphone on a secure address, so this is needed for talking through a camera later.
+
+The console makes its own certificate the first time it starts. Each iPhone or iPad needs it installed once:
+
+1. **On your iPhone**, open **Safari** (not Chrome) and go to the address the tab shows, such as `http://192.168.1.20:8765/secure`. A page with the steps opens. (On the camera computer, **Open the steps here** shows the same page.)
+2. **On that page**, tap **Download certificate**. Safari asks "This website is trying to download a configuration profile". Tap **Allow**, then **Close**.
+3. **In the Settings app**, tap **Profile Downloaded** near the top. Tap **Install**, type your iPhone passcode, tap **Install** twice more, then **Done**.
+4. **Still in Settings**, tap **General → About**, scroll to the bottom and tap **Certificate Trust Settings**. Turn on **Camera Console certificate (your computer's name)** and tap **Continue**.
+5. **Back in Safari**, tap **Test the secure address**. A green tick means it worked. If Safari says "This Connection Is Not Private", step 4 isn't done yet.
+6. Use the `https://` address from now on (add it to the Home Screen again with **Share → Add to Home Screen**).
+
+The steps page also has short steps for another Windows computer and for Android phones.
+
+**Always use the secure address**: when ticked, a phone or computer that opens the `http://` address is sent to `https://` by itself. Tick it only after every phone has the certificate, or they'll see a warning. The camera computer itself (`http://localhost:8765`) and **Remote access** keep working as before. You'll sign in once more on each device after switching, because the secure address keeps its own sign-in.
+
+The tab also shows the secure addresses, what the certificate covers, and the date it's good until. It renews by itself before that date, and when the computer's address on your network changes, without anything new to install on the phone.
+
+**Is it safe?** The certificate is made on your camera computer and never leaves it, except the public part the phone downloads. It can only vouch for addresses on your own home network, never for a real website, so installing it can't be used to fake your bank. To remove it from an iPhone: **Settings → General → VPN & Device Management**, tap it, then **Remove Profile**.
 
 ### Logging
 
@@ -429,6 +450,7 @@ Everything is in `C:\CameraConsole\data` (Start menu → **Camera Console → Se
 - `segments`: the short rolling buffer.
 - `events.jsonl`: the event log.
 - `updates`: the newest downloaded setup file and its install log (`setup.log`).
+- `tls`: the certificates for the secure (`https://`) address. Never share `ca.key` or `server.key`.
 - `ai.json` and `faces`: people, lists, plates, face prints and face pictures (AI and people). `models`: the AI models.
 
 Keep this folder private, and don't upload it to GitHub. To move your cameras to a new computer, use **Settings → Export / Import** (section 6). To move everything (settings, people lists and recordings too), install there, then copy the whole `data` folder over (restart the console afterwards). Only administrators can change files in `C:\CameraConsole`, so Windows may ask for permission when you delete something there by hand.
