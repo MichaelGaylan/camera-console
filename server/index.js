@@ -9,6 +9,7 @@ import { config, logEvent, saveConfig, clips, saveClips, recentEvents, cameraDef
 import { publicCatalog, addressesFor, findWorking, isLocalHost, parseIspy } from './catalog.js';
 import * as onvif from './onvif.js';
 import { Camera } from './camera.js';
+import { cleanZone } from './motion.js';
 import * as brand from './brand.js';
 import { Notifier, publicNotify, cleanNotify } from './notify.js';
 import { AddOns, cleanCamAi, FACE_DIR } from './addons.js';
@@ -96,7 +97,7 @@ const view = c => ({ ...cams.get(c.id)?.cfg ?? c });
 const num = (v, lo, hi, d) => { v = Number(v); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
 function clean(body, prev) {
   const b = body || {}, m = b.motion || {}, a = b.alerts || {}, r = b.rec || {}, pm = prev.motion, pa = prev.alerts, pr = prev.rec;
-  const zones = Array.isArray(m.zones) ? m.zones.slice(0, 20).map(z => ({ x: num(z.x, 0, 1, 0), y: num(z.y, 0, 1, 0), w: num(z.w, 0, 1, 0), h: num(z.h, 0, 1, 0) })) : pm.zones;
+  const zones = Array.isArray(m.zones) ? m.zones.slice(0, 20).map(cleanZone) : pm.zones;
   const types = ['banner', 'chime', 'flash', 'log', 'email', 'push', 'webhook', 'relay'];
   const actions = Array.isArray(a.actions) ? a.actions.slice(0, 20).filter(x => types.includes(x.type) && (!['webhook', 'relay'].includes(x.type) || /^https?:\/\/\S+$/i.test(x.p || '')))
     .map(x => ({ when: ['end', 'known'].includes(x.when) ? x.when : 'alert', type: x.type, ...(x.p ? { p: String(x.p).slice(0, 500) } : {}) })) : pa.actions;

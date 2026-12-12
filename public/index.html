@@ -126,6 +126,7 @@ nav button{background:none;border-color:transparent}nav button[aria-current=true
 .mtxt{font-size:13px;min-height:38px}.mtxt b{font-weight:600}
 .sims{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.sims button,.zrow button{font-size:13px}
 .zrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px;font-size:13px}
+.ztool{display:inline-flex;gap:2px;margin-right:6px}.ztool button[aria-pressed=true]{background:#cce4f7;border-color:#99c9ef}#zInfo{margin-top:4px;min-height:2.9em}
 .tabs{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:0;padding:8px 0 0;border-bottom:1px solid #adadad}
 .tabs button{border:1px solid #adadad;border-bottom:0;border-radius:0;background:#f0f0f0;min-height:24px;padding:2px 9px;margin-right:-1px;font-size:13px;white-space:nowrap;flex:none}
 .tabs button:hover{background:#e5f1fb}.tabs button[aria-selected=true]{background:#fff;position:relative;top:1px;padding-bottom:3px;z-index:1}
@@ -314,7 +315,7 @@ a.btn{display:inline-flex;align-items:center;min-height:28px;border-radius:3px;b
   </ul>
   <h2>Motion detection</h2>
   <ul>
-    <li><b>Zones:</b> drag on the camera picture to draw a box. With no boxes, the whole picture counts. Tap a box, then <b>Delete selected zone</b>.</li>
+    <li><b>Zones:</b> drag on the camera picture to draw a box, or pick <b>Shape</b> and click points around any area. Click a zone to select it, then drag its handles to resize or reshape it, or drag inside to move it. With no zones, the whole picture counts.</li>
     <li><b>Trigger range:</b> the low end ignores small things like leaves. The high end ignores huge changes like headlights or the lights going off.</li>
     <li><b>Gain:</b> raise it if a person walking through a zone doesn't reach the low end of the range. Watch the motion meter while someone walks through.</li>
     <li><b>Check every:</b> how often frames are compared. Lower catches more but uses more CPU.</li>
@@ -335,10 +336,11 @@ a.btn{display:inline-flex;align-items:center;min-height:28px;border-radius:3px;b
     <div class="sh-head"><h2 id="edTitle">Edit Camera</h2><button class="x" id="edClose" aria-label="Close settings">✕</button></div>
     <div class="ed">
       <div class="pv gb" data-legend="Detection zones">
-        <div class="pvbox"><img id="pvImg" alt=""><canvas id="pv" width="640" height="360" aria-label="Camera picture. Drag to draw a motion zone."></canvas></div>
+        <div class="pvbox"><img id="pvImg" alt=""><canvas id="pv" width="640" height="360" aria-label="Camera picture. Drag to draw a motion zone, drag the square handles to resize it."></canvas></div>
         <div class="meter" aria-hidden="true"><div class="val" id="mVal"></div><div class="band" id="mBand"></div><div class="nd" id="mNd"></div></div>
         <div class="mtxt" id="mTxt" aria-live="polite"></div>
-        <div class="zrow"><span id="zInfo" class="mute"></span><button id="zDel" hidden>Delete selected zone</button><button id="zClr">Clear all zones</button></div>
+        <div class="zrow"><span class="ztool" role="group" aria-label="Draw zones as"><button type="button" id="zBox" aria-pressed="true" title="Drag on the picture to draw a box">▭ Box</button><button type="button" id="zShape" aria-pressed="false" title="Click points around any area, then click the first point to close it">⬠ Shape</button></span><button type="button" id="zFin" hidden>Finish shape</button><button type="button" id="zCan" hidden>Cancel</button><button type="button" id="zDel" hidden>Delete selected zone</button><button type="button" id="zClr">Clear all zones</button></div>
+        <div class="small mute" id="zInfo" aria-live="polite"></div>
         <p class="small mute" style="margin:8px 0 0">Tip: have someone walk through a zone and watch the meter. Adjust the gain until they land inside the green band.</p>
       </div>
       <div>
@@ -869,7 +871,7 @@ function renderLog(){$('#logList').innerHTML=events.slice(0,80).map(l=>`<p>${clo
 const getP=(o,k)=>k.split('.').reduce((a,b)=>a[b],o);
 const setP=(o,k,v)=>{const p=k.split('.'),l=p.pop();p.reduce((a,b)=>a[b],o)[l]=v};
 let zSel=-1,drag=null,saveT=null;
-function openEd(id){const c=cams.find(x=>x.id===id);if(!c)return;ed=JSON.parse(JSON.stringify(c));zSel=-1;fill();showTab(tab);$('#edOv').hidden=false;startStream();pump($('#pvImg'),id,150);$('#edClose').focus()}
+function openEd(id){const c=cams.find(x=>x.id===id);if(!c)return;ed=JSON.parse(JSON.stringify(c));zSel=-1;zDraft=null;zHov=null;drag=null;fill();showTab(tab);$('#edOv').hidden=false;startStream();pump($('#pvImg'),id,150);$('#edClose').focus()}
 async function closeEd(){await flush();ed=null;$('#pvImg').onload=null;$('#edOv').hidden=true;renderWall();startStream()}
 function fill(){
   $('#edTitle').textContent='Edit Camera ('+ed.name+')';
@@ -896,7 +898,9 @@ $('#edBack').onclick=()=>showTab(ORDER[Math.max(0,ORDER.indexOf(tab)-1)]);$('#ed
 $('#edClose').onclick=closeEd;$('#edDone').onclick=closeEd;
 $('#cDel').onclick=()=>{const b=$('#cDel');if(b.dataset.sure){api('/api/cams/'+encodeURIComponent(ed.id),{method:'DELETE'}).then(()=>{cams=cams.filter(c=>c.id!==ed.id);saveT=null;b.textContent='Delete this camera…';delete b.dataset.sure;closeEd();toast('Camera deleted')})}
   else{b.dataset.sure=1;b.textContent='Click again to delete. Its recordings stay.';setTimeout(()=>{delete b.dataset.sure;b.textContent='Delete this camera…'},4000)}};
-document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;for(const id of ['#pbOv','#cpOv','#addOv','#setOv'])if(!$(id).hidden){if(id==='#pbOv')closePb();else if(id==='#setOv')closeSet();else $(id).hidden=true;return}if(ed)closeEd();else if($('#v-live').classList.contains('open'))sheet(false)});
+document.addEventListener('keydown',e=>{if(ed&&zDraft&&!$('#edOv').hidden){if(e.key==='Escape'){e.preventDefault();return cancelShape()}if(e.key==='Enter'){e.preventDefault();return finishShape()}}
+  if(ed&&zSel>=0&&!$('#edOv').hidden&&(e.key==='Delete')&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName||'')){e.preventDefault();return $('#zDel').click()}
+  if(e.key!=='Escape')return;for(const id of ['#pbOv','#cpOv','#addOv','#setOv'])if(!$(id).hidden){if(id==='#pbOv')closePb();else if(id==='#setOv')closeSet();else $(id).hidden=true;return}if(ed)closeEd();else if($('#v-live').classList.contains('open'))sheet(false)});
 
 const pv=$('#pv'),px=pv.getContext('2d');
 function drawPv(){
@@ -904,9 +908,8 @@ function drawPv(){
   if(s.diff&&M.display!=='none'){const bits=Uint8Array.from(atob(s.diff),ch=>ch.charCodeAt(0)),on=i=>bits[i>>3]>>(i&7)&1;
     if(M.display==='highlight'){px.fillStyle=hexA(COL.motion,.7);for(let i=0;i<SW*SH;i++)if(on(i))px.fillRect((i%SW)*8,Math.floor(i/SW)*8,8,8)}
     else{px.strokeStyle='#ffffff33';for(let a=0;a<16;a++)for(let b=0;b<9;b++){let n=0;for(let y=b*5;y<b*5+5;y++)for(let x=a*5;x<a*5+5;x++)n+=on(y*SW+x);if(n>2){px.fillStyle=hexA(COL.motion,Math.min(.7,n/18));px.fillRect(a*40,b*40,40,40)}px.strokeRect(a*40,b*40,40,40)}}}
-  const zs=drag?M.zones.concat([drag.r]):M.zones;
-  zs.forEach((z,i)=>{px.fillStyle=i===zSel?'#6cb8ff40':hexA(COL.zone,.22);px.strokeStyle=i===zSel?'#6cb8ff':hexA(COL.zone,.8);px.lineWidth=2;px.fillRect(z.x*640,z.y*360,z.w*640,z.h*360);px.strokeRect(z.x*640,z.y*360,z.w*640,z.h*360)});
-  if(!M.zones.length&&!drag){px.fillStyle='#000a';px.fillRect(8,326,300,26);px.fillStyle='#fff';px.font='600 14px "Segoe UI",Tahoma,sans-serif';px.fillText('No zones: the whole picture counts',16,344)}
+  drawZones(M.zones);
+  if(!M.zones.length&&!drag&&!zDraft){px.fillStyle='#000a';px.fillRect(8,326,300,26);px.fillStyle='#fff';px.font='600 14px "Segoe UI",Tahoma,sans-serif';px.fillText('No zones: the whole picture counts',16,344)}
   $('#mBand').style.cssText=`left:${M.min}%;width:${M.max-M.min}%`;$('#mVal').style.width=s.level+'%';$('#mNd').style.left=`calc(${s.level}% - 1px)`;
   const L=s.level;let msg;
   if(s.status&&s.status!=='live')msg=esc((STATUS[s.status]||s.status)+(s.problem?' '+s.problem.text:''));
@@ -929,14 +932,86 @@ function camStatus(s){
     if(p.detail)h+=`<br><span class="mute">ffmpeg said: <code>${esc(p.detail)}</code></span>`}
   return h;
 }
+// ---- Detection zones: boxes with grab handles, and shapes (any outline) with draggable points. CAM-088/089 ----
+// A box is {x,y,w,h}; a shape is {pts:[[u,v],...],x,y,w,h} (x..h = the box around it). All in 0..1.
+let zMode='box',zDraft=null,zHov=null;
+const isShp=z=>Array.isArray(z.pts);
+function zBoxOf(pts){const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),x=Math.min(...xs),y=Math.min(...ys);return{x,y,w:Math.max(...xs)-x,h:Math.max(...ys)-y}}
+function inZ(z,u,v){if(!isShp(z))return u>=z.x&&u<=z.x+z.w&&v>=z.y&&v<=z.y+z.h;let ins=false;
+  for(let i=0,j=z.pts.length-1;i<z.pts.length;j=i++){const[xi,yi]=z.pts[i],[xj,yj]=z.pts[j];if((yi>v)!==(yj>v)&&u<(xj-xi)*(v-yi)/(yj-yi)+xi)ins=!ins}return ins}
 function pos(e){const r=pv.getBoundingClientRect();return{u:Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)),v:Math.min(1,Math.max(0,(e.clientY-r.top)/r.height))}}
-pv.addEventListener('pointerdown',e=>{const p=pos(e),z=ed.motion.zones;drag={a:p,r:{x:p.u,y:p.v,w:0,h:0},hit:z.findIndex(r=>p.u>=r.x&&p.u<=r.x+r.w&&p.v>=r.y&&p.v<=r.y+r.h)};pv.setPointerCapture(e.pointerId)});
-pv.addEventListener('pointermove',e=>{if(!drag)return;const p=pos(e);drag.r={x:Math.min(p.u,drag.a.u),y:Math.min(p.v,drag.a.v),w:Math.abs(p.u-drag.a.u),h:Math.abs(p.v-drag.a.v)};drawPv()});
-pv.addEventListener('pointerup',()=>{if(!drag)return;const r=drag.r;if(r.w>.02&&r.h>.02){ed.motion.zones.push(r);zSel=ed.motion.zones.length-1;queueSave()}else zSel=drag.hit;drag=null;zoneInfo();drawPv()});
-pv.addEventListener('pointercancel',()=>{drag=null});
-function zoneInfo(){const n=ed.motion.zones.length;$('#zInfo').textContent=n?`${n} zone${n>1?'s':''}. Drag to add, tap one to select.`:'Drag on the picture to draw a zone.';$('#zDel').hidden=zSel<0}
+function tol(){const r=pv.getBoundingClientRect(),px=matchMedia('(pointer:coarse)').matches?18:9;return{u:px/r.width,v:px/r.height}}
+// Grab handles of the selected zone: 4 corners + 4 edge middles for a box, every point for a shape.
+function zHandles(z){if(isShp(z))return z.pts.map((p,k)=>({k,u:p[0],v:p[1]}));
+  const l=z.x,t=z.y,r=z.x+z.w,b=z.y+z.h,cx=l+z.w/2,cy=t+z.h/2;
+  return[['nw',l,t],['n',cx,t],['ne',r,t],['e',r,cy],['se',r,b],['s',cx,b],['sw',l,b],['w',l,cy]].map(([k,u,v])=>({k,u,v}))}
+function hitHandle(p){const z=ed.motion.zones[zSel];if(!z)return null;const T=tol();
+  return zHandles(z).find(h=>Math.abs(h.u-p.u)<=T.u&&Math.abs(h.v-p.v)<=T.v)||null}
+function hitZone(p){const zs=ed.motion.zones;if(zSel>=0&&zs[zSel]&&inZ(zs[zSel],p.u,p.v))return zSel;for(let i=zs.length-1;i>=0;i--)if(inZ(zs[i],p.u,p.v))return i;return-1}
+// Which edge of the selected shape is near p (to add a point there).
+function hitEdge(p){const z=ed.motion.zones[zSel];if(!z||!isShp(z))return-1;const T=tol(),W=640,H=360;
+  for(let i=0;i<z.pts.length;i++){const a=z.pts[i],b=z.pts[(i+1)%z.pts.length],ax=a[0]*W,ay=a[1]*H,bx=b[0]*W,by=b[1]*H,qx=p.u*W,qy=p.v*H;
+    const L=(bx-ax)**2+(by-ay)**2||1,t=Math.max(0,Math.min(1,((qx-ax)*(bx-ax)+(qy-ay)*(by-ay))/L));
+    if(Math.hypot(qx-ax-t*(bx-ax),qy-ay-t*(by-ay))<=T.u*W)return i}return-1}
+const CURS={nw:'nwse-resize',se:'nwse-resize',ne:'nesw-resize',sw:'nesw-resize',n:'ns-resize',s:'ns-resize',e:'ew-resize',w:'ew-resize'};
+function drawZones(zones){
+  const path=z=>{px.beginPath();if(isShp(z)){z.pts.forEach(([u,v],k)=>k?px.lineTo(u*640,v*360):px.moveTo(u*640,v*360));px.closePath()}else px.rect(z.x*640,z.y*360,z.w*640,z.h*360)};
+  const all=drag&&drag.kind==='new'?zones.concat([drag.r]):zones;
+  all.forEach((z,i)=>{const sel=i===zSel;px.fillStyle=sel?'#6cb8ff40':hexA(COL.zone,.22);px.strokeStyle=sel?'#6cb8ff':hexA(COL.zone,.8);px.lineWidth=2;path(z);px.fill();px.stroke()});
+  const z=zones[zSel];
+  if(z){px.lineWidth=1;for(const h of zHandles(z)){const r=isShp(z)?5:4,x=Math.min(640-r-1,Math.max(r+1,h.u*640)),y=Math.min(360-r-1,Math.max(r+1,h.v*360));px.fillStyle='#fff';px.strokeStyle='#0a4a8a';
+    if(isShp(z)){px.beginPath();px.arc(x,y,r,0,7);px.fill();px.stroke()}else{px.fillRect(x-r,y-r,2*r,2*r);px.strokeRect(x-r+.5,y-r+.5,2*r-1,2*r-1)}}}
+  if(zDraft){px.strokeStyle='#6cb8ff';px.lineWidth=2;px.setLineDash([6,4]);px.beginPath();zDraft.forEach(([u,v],k)=>k?px.lineTo(u*640,v*360):px.moveTo(u*640,v*360));
+    if(zHov)px.lineTo(zHov.u*640,zHov.v*360);px.stroke();px.setLineDash([]);
+    zDraft.forEach(([u,v],k)=>{px.beginPath();px.arc(u*640,v*360,k?4:7,0,7);px.fillStyle=k?'#fff':'#6cb8ff';px.fill();px.strokeStyle='#0a4a8a';px.lineWidth=1;px.stroke()})}
+}
+function setZMode(m){zMode=m;if(m==='box')zDraft=null;$('#zBox').setAttribute('aria-pressed',m==='box');$('#zShape').setAttribute('aria-pressed',m==='shape');zoneInfo();drawPv()}
+function finishShape(){if(!zDraft)return;if(zDraft.length>=3){const pts=zDraft.map(p=>[+p[0].toFixed(4),+p[1].toFixed(4)]);ed.motion.zones.push({pts,...zBoxOf(pts)});zSel=ed.motion.zones.length-1;queueSave()}zDraft=null;zHov=null;zoneInfo();drawPv()}
+function cancelShape(){zDraft=null;zHov=null;zoneInfo();drawPv()}
+pv.addEventListener('pointerdown',e=>{if(e.button>0)return;const p=pos(e),zs=ed.motion.zones;
+  if(zDraft){const T=tol(),f=zDraft[0];if(zDraft.length>=3&&Math.abs(p.u-f[0])<=T.u*1.5&&Math.abs(p.v-f[1])<=T.v*1.5)return finishShape();
+    if(zDraft.length<40)zDraft.push([p.u,p.v]);zoneInfo();drawPv();return}
+  const h=!e.shiftKey&&hitHandle(p);
+  if(h){drag={kind:'h',k:h.k,orig:JSON.parse(JSON.stringify(zs[zSel]))};pv.setPointerCapture(e.pointerId);return}
+  const hit=e.shiftKey?-1:hitZone(p);
+  if(hit>=0){zSel=hit;drag={kind:'move',a:p,orig:JSON.parse(JSON.stringify(zs[hit])),moved:false};pv.setPointerCapture(e.pointerId);zoneInfo();drawPv();return}
+  if(zMode==='shape'){zSel=-1;zDraft=[[p.u,p.v]];zHov=p;zoneInfo();drawPv();return}
+  drag={kind:'new',a:p,r:{x:p.u,y:p.v,w:0,h:0}};pv.setPointerCapture(e.pointerId)});
+pv.addEventListener('pointermove',e=>{const p=pos(e),zs=ed.motion.zones;
+  if(!drag){if(zDraft){zHov=p;drawPv();return}const h=hitHandle(p);pv.style.cursor=h?(isShp(zs[zSel])?'move':CURS[h.k]):hitZone(p)>=0?'move':'crosshair';return}
+  if(drag.kind==='new'){drag.r={x:Math.min(p.u,drag.a.u),y:Math.min(p.v,drag.a.v),w:Math.abs(p.u-drag.a.u),h:Math.abs(p.v-drag.a.v)}}
+  else if(drag.kind==='move'){const o=drag.orig,bb=isShp(o)?zBoxOf(o.pts):o,dx=Math.min(1-bb.x-bb.w,Math.max(-bb.x,p.u-drag.a.u)),dy=Math.min(1-bb.y-bb.h,Math.max(-bb.y,p.v-drag.a.v));
+    if(Math.abs(dx)+Math.abs(dy)>.002)drag.moved=true;
+    zs[zSel]=isShp(o)?(()=>{const pts=o.pts.map(([u,v])=>[u+dx,v+dy]);return{pts,...zBoxOf(pts)}})():{x:o.x+dx,y:o.y+dy,w:o.w,h:o.h}}
+  else if(drag.kind==='h'){const o=drag.orig;drag.moved=true;
+    if(isShp(o)){const pts=o.pts.map(q=>q.slice());pts[drag.k]=[p.u,p.v];zs[zSel]={pts,...zBoxOf(pts)}}
+    else{let l=o.x,t=o.y,r=o.x+o.w,b=o.y+o.h;const k=drag.k;if(k.includes('w'))l=p.u;if(k.includes('e'))r=p.u;if(k.includes('n'))t=p.v;if(k.includes('s'))b=p.v;
+      const m=.01;if(r-l<m){if(k.includes('w'))l=r-m;else r=l+m}if(b-t<m){if(k.includes('n'))t=b-m;else b=t+m}
+      l=Math.max(0,l);t=Math.max(0,t);r=Math.min(1,r);b=Math.min(1,b);zs[zSel]={x:l,y:t,w:r-l,h:b-t}}}
+  drawPv()});
+pv.addEventListener('pointerup',()=>{if(!drag)return;const d=drag;drag=null;
+  if(d.kind==='new'){const r=d.r;if(r.w>.02&&r.h>.02){ed.motion.zones.push(r);zSel=ed.motion.zones.length-1;queueSave()}else zSel=-1}
+  else if(d.moved)queueSave();
+  zoneInfo();drawPv()});
+pv.addEventListener('pointercancel',()=>{if(drag&&drag.orig&&zSel>=0)ed.motion.zones[zSel]=drag.orig;drag=null;drawPv()});
+pv.addEventListener('pointerleave',()=>{if(zDraft){zHov=null;drawPv()}});
+// Double-click: finish a shape being drawn; on a selected shape, a point removes it, an edge adds one.
+pv.addEventListener('dblclick',e=>{const p=pos(e);
+  if(zDraft){const T=tol();while(zDraft.length>1){const a=zDraft[zDraft.length-1],b=zDraft[zDraft.length-2];if(Math.abs(a[0]-b[0])<=T.u&&Math.abs(a[1]-b[1])<=T.v)zDraft.pop();else break}return finishShape()}
+  const z=ed.motion.zones[zSel];if(!z||!isShp(z))return;const h=hitHandle(p);
+  if(h){if(z.pts.length>3){z.pts.splice(h.k,1);Object.assign(z,zBoxOf(z.pts));queueSave()}else toast('A shape needs at least 3 points')}
+  else{const i=hitEdge(p);if(i>=0&&z.pts.length<40){z.pts.splice(i+1,0,[p.u,p.v]);Object.assign(z,zBoxOf(z.pts));queueSave()}}
+  zoneInfo();drawPv()});
+function zoneInfo(){const zs=ed.motion.zones,n=zs.length,z=zs[zSel];let t;
+  if(zDraft)t=zDraft.length<3?`Shape: click the next point (${zDraft.length} so far). Esc cancels.`:`Shape: ${zDraft.length} points. Click the first point, double-click, or Finish shape to close it.`;
+  else if(z)t=isShp(z)?'Shape selected: drag a point to reshape, drag inside to move. Double-click an edge to add a point, a point to remove it.':'Box selected: drag a square handle to resize, drag inside to move.';
+  else if(n)t=`${n} zone${n>1?'s':''}. Click one to select it and show its handles. ${zMode==='shape'?'Click outside them to start a shape.':'Drag outside them to add a box (hold Shift to draw over one).'}`;
+  else t=zMode==='shape'?'Click points around the area to watch, then click the first point to close the shape.':'Drag on the picture to draw a zone.';
+  $('#zInfo').textContent=t;$('#zDel').hidden=zSel<0||!!zDraft;$('#zFin').hidden=!zDraft;$('#zFin').disabled=!zDraft||zDraft.length<3;$('#zCan').hidden=!zDraft}
+$('#zBox').onclick=()=>setZMode('box');$('#zShape').onclick=()=>setZMode('shape');
+$('#zFin').onclick=finishShape;$('#zCan').onclick=cancelShape;
 $('#zDel').onclick=()=>{if(zSel>=0){ed.motion.zones.splice(zSel,1);zSel=-1;queueSave();zoneInfo();drawPv()}};
-$('#zClr').onclick=()=>{ed.motion.zones=[];zSel=-1;queueSave();zoneInfo();drawPv()};
+$('#zClr').onclick=()=>{ed.motion.zones=[];zSel=-1;zDraft=null;queueSave();zoneInfo();drawPv()};
 
 const ACTS={banner:'Show a banner',chime:'Play a chime',flash:'Flash the camera tile',log:'Write to event log',email:'Send an email',push:'Send a phone push',webhook:'Call a web address',relay:'Switch a relay or gate'};
 const WHEN={alert:'On alert',end:'When alert ends',known:'When someone known is seen'};
