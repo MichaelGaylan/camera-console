@@ -582,6 +582,7 @@ a.btn{display:inline-flex;align-items:center;min-height:28px;border-radius:3px;b
       <button type="button" role="tab" data-st="push">Phone push</button>
       <button type="button" role="tab" data-st="conn">Connection alerts</button>
       <button type="button" role="tab" data-st="access">IP access</button>
+      <button type="button" role="tab" data-st="secure">Secure connection</button>
       <button type="button" role="tab" data-st="logging">Logging</button>
       <button type="button" role="tab" data-st="colors">Colors</button>
       <button type="button" role="tab" data-st="updates">Updates</button>
@@ -657,6 +658,13 @@ a.btn{display:inline-flex;align-items:center;min-height:28px;border-radius:3px;b
       <textarea id="acList" placeholder="localhost, 192.168.1.20" autocapitalize="off" spellcheck="false"></textarea>
       <p class="small mute" style="margin:0">Exact addresses (<code>192.168.1.20</code>), a wildcard (<code>192.168.1.*</code>) or a range (<code>192.168.1.0/24</code>). <code>localhost</code> means the camera computer itself. Anyone using a listed device gets full access, so list only devices you trust, and give your phone a fixed address in your router first.</p>
       <p class="small" style="margin:0">This device's address: <b id="acMine"></b></p>
+    </div>
+    <div class="pane" data-spane="secure" data-legend="Secure connection (https)" hidden>
+      <p class="small mute" style="margin:0">A secure <b>https://</b> address for the console on your home network, with a padlock and no warning. The iPhone only lets a page use its microphone on a secure address. Set up each iPhone once:</p>
+      <p class="small" style="margin:0" id="secHow"></p>
+      <label class="chk"><input type="checkbox" id="secRedirect">Always use the secure address</label>
+      <p class="hint">Phones and other computers that open the <code>http://</code> address are sent to <code>https://</code>. Turn this on only after every phone has the certificate, or they'll see a warning. This computer (<code>localhost</code>) and Remote access keep working as before.</p>
+      <p class="small mute" style="margin:0" id="secState"></p>
     </div>
     <div class="pane" data-spane="logging" data-legend="Logging" hidden>
       <label class="chk"><input type="checkbox" id="lgOn">Save the event log to a file</label>
@@ -1113,15 +1121,23 @@ function fillGlobal(s){
   $('#msgTags').innerHTML=s.tags.map(t=>`<button type="button" data-tag="${esc(t)}">${esc(t)}</button>`).join('');
   const c=s.conn;$('#cnOff').value=c.offlineAfter;$('#cnEmail').checked=c.email;$('#cnPush').checked=c.push;$('#cnBack').checked=c.back;$('#cnFreeze').value=c.freezeSec;
   $('#acList').value=s.access.trusted;$('#acMine').textContent=s.ip||'unknown';
+  fillSecure(s);
   const l=s.logging;$('#lgOn').checked=l.enabled;$('#lgDays').value=l.keepDays;$('#lgKB').value=l.maxKB;
   $('#coMotion').value=s.colors.motion;$('#coAlert').value=s.colors.alert;$('#coZone').value=s.colors.zone;
   const u=s.updates;$('#upCheck').checked=u.check;$('#upAuto').checked=u.auto;$('#upHour').value=u.hour;upAutoState();
 }
+// Settings → Secure connection (CAM-037): where to set up a phone, and what the certificate covers.
+function fillSecure(s){const t=s.tls||{};$('#secRedirect').checked=!!s.secure?.redirect;$('#secRedirect').disabled=!t.available;
+  if(!t.available){$('#secHow').innerHTML='<b>Not available:</b> the console could not make its certificate. The Log says why.';$('#secState').textContent='';return}
+  const u=(t.httpUrls||[])[0]||location.origin;
+  $('#secHow').innerHTML=`On your iPhone, open <b>Safari</b> and go to <b>${esc(u)}/secure</b>, then follow the steps on that page. <a href="/secure" target="_blank" rel="noopener">Open the steps here</a>`;
+  $('#secState').textContent=`Secure address: ${(t.httpsUrls||[]).join(' or ')||'https://localhost:'+s.port}. The certificate covers ${[...t.ips,...t.dns].join(', ')} and renews by itself (now good until ${new Date(t.validTo).toLocaleDateString()}). Phone setup lists it as "${t.caName}".`}
 const globalBody=()=>({general:{name:$('#gName').value},
   storage:{mediaDir:$('#stMedia').value,maxGB:+$('#stMax').value,archiveDir:$('#stArch').value},
   messages:{emailSubject:$('#mSub').value,emailBody:$('#mBody').value,pushTitle:$('#mPT').value,pushBody:$('#mPB').value,link:$('#mLink').value},
   conn:{offlineAfter:+$('#cnOff').value,email:$('#cnEmail').checked,push:$('#cnPush').checked,back:$('#cnBack').checked,freezeSec:+$('#cnFreeze').value},
   access:{trusted:$('#acList').value},
+  secure:{redirect:$('#secRedirect').checked},
   logging:{enabled:$('#lgOn').checked,keepDays:+$('#lgDays').value,maxKB:+$('#lgKB').value},
   colors:{motion:$('#coMotion').value,alert:$('#coAlert').value,zone:$('#coZone').value},
   updates:{check:$('#upCheck').checked,auto:$('#upAuto').checked,hour:+$('#upHour').value}});

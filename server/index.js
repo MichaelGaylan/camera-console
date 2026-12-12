@@ -1,5 +1,7 @@
 // Camera Console server: web page + API for your cameras.
 import express from 'express';
+import http from 'node:http';
+import https from 'node:https';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -20,13 +22,53 @@ import { queryClips, keepClips, removeClips, expiredClips, cleanIds } from './cl
 import { Updater, cleanUpdates } from './updates.js';
 import { cleanLayout } from './layout.js';
 import { buildExport, readExport, planImport } from './transfer.js';
+import { ensureCerts, describe as describeCert, listenBoth } from './tls.js';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const app = express();
 // The web port: the Windows service sets PORT (chosen by the installer); otherwise the saved setting.
 const port = Number(process.env.PORT || config.port);
-const phoneUrls = () => lanUrls(port);
+// With "Always use the secure address" on, phones are shown the https:// address (CAM-037).
+const phoneUrls = () => lanUrls(port, undefined, config.secure.redirect ? 'https' : 'http');
 app.disable('x-powered-by');
+
+// ---- Secure connection (HTTPS, CAM-037) ----
+// The certificates live in data/tls. See server/tls.js for how they're made and why it's safe.
+const TLS_DIR = path.join(DATA, 'tls');
+let tlsInfo = null;
+function loadCerts() {
+  try {
+    const r = ensureCerts(TLS_DIR);
+    if (r.made.includes('ca')) console.log('Made the console\'s own certificate for secure (https://) connections.');
+    tlsInfo = { ...r, at: Date.now() };
+    return r;
+  } catch (e) { console.error(`Secure connection (https) is off: ${e.message}`); tlsInfo = null; return null; }
+}
+loadCerts();
+const isLoopback = req => /^(127\.|::1$|::ffff:127\.)/.test(req.socket.remoteAddress || '');
+// The certificate pages must open over http, because the phone doesn't trust https yet.
+const OPEN_PATHS = /^\/secure(\/|\.html$|$)/;
+app.use((req, res, next) => {
+  // Only devices on the network are sent over; the camera computer itself (and Tailscale, which
+  // passes remote visitors in from this computer) keep using http://.
+  if (!config.secure.redirect || req.socket.encrypted || !tlsInfo || isLoopback(req) || OPEN_PATHS.test(req.path)) return next();
+  const host = String(req.hostname || '').replace(/[^a-z0-9.\-[\]:]/gi, '');
+  if (!host) return next();
+  res.redirect(307, `https://${host.includes(':') && !host.startsWith('[') ? `[${host}]` : host}:${port}${req.originalUrl}`);
+});
+app.get('/secure', (req, res) => res.sendFile(path.join(ROOT, 'public', 'secure.html')));
+// The CA certificate (public; the keys never leave data/tls). iPhone Safari offers to install it as a profile.
+app.get('/secure/ca.crt', (req, res) => {
+  if (!tlsInfo) return res.status(503).type('text/plain').send('Secure connection is not available on this computer.');
+  res.set({ 'Content-Type': 'application/x-x509-ca-cert', 'Content-Disposition': 'attachment; filename="camera-console-certificate.crt"', 'Cache-Control': 'no-store' });
+  res.send(Buffer.from(tlsInfo.ca));
+});
+const caName = () => (new crypto.X509Certificate(tlsInfo.ca).subject.match(/CN=([^\n]+)/) || [])[1] || '';
+app.get('/secure/info', (req, res) => res.json({ app: brand.APP_NAME, port, available: !!tlsInfo, secure: !!req.socket.encrypted, caName: tlsInfo ? caName() : '',
+  httpsUrls: tlsInfo ? lanUrls(port, undefined, 'https') : [], httpUrls: lanUrls(port) }));
+// What the Settings → Secure connection tab shows.
+const tlsView = () => tlsInfo ? { available: true, ...(({ dns, ips, validTo }) => ({ dns, ips, validTo }))(describeCert(tlsInfo.cert)),
+  caName: caName(), caFingerprint: describeCert(tlsInfo.ca).fingerprint, httpUrls: lanUrls(port), httpsUrls: lanUrls(port, undefined, 'https') } : { available: false };
 app.use(express.json({ limit: '200kb' }));
 
 // ---- Live updates to open pages (Server-Sent Events) ----
@@ -68,7 +110,7 @@ const token = req => (req.headers.cookie || '').split(';').map(s => s.trim()).fi
 const signedIn = req => { const t = token(req), e = t && sessions.get(t); return (!!e && e > Date.now()) || isTrusted(req, config.access.trusted); };
 function startSession(res) {
   const t = crypto.randomBytes(32).toString('hex'); sessions.set(t, Date.now() + SESSION_MS); saveSessions();
-  res.setHeader('Set-Cookie', `cc_session=${t}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${SESSION_MS / 1000}`);
+  res.setHeader('Set-Cookie', `cc_session=${t}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${SESSION_MS / 1000}${res.req.socket.encrypted ? '; Secure' : ''}`);
 }
 app.get('/api/session', (req, res) => {
   const ok = signedIn(req);
@@ -297,9 +339,9 @@ app.post('/api/update/check', async (req, res) => res.json(await updater.check()
 app.post('/api/update/install', async (req, res) => {
   try { res.json(await updater.install('button')); } catch (e) { res.status(400).json({ error: e.message }); }
 });
-const GLOBAL = ['general', 'storage', 'messages', 'conn', 'access', 'logging', 'colors'];
+const GLOBAL = ['general', 'storage', 'messages', 'conn', 'access', 'secure', 'logging', 'colors'];
 const settingsView = () => ({ retentionDays: config.retentionDays, ffmpeg: config.ffmpeg, port, notify: publicNotify(config.notify),
-  ...Object.fromEntries(GLOBAL.map(k => [k, config[k]])), updates: updater.view().settings, defaultMediaDir: DEFAULT_MEDIA, tags: MESSAGE_TAGS });
+  ...Object.fromEntries(GLOBAL.map(k => [k, config[k]])), updates: updater.view().settings, defaultMediaDir: DEFAULT_MEDIA, tags: MESSAGE_TAGS, tls: tlsView() });
 app.get('/api/settings', (req, res) => res.json({ ...settingsView(), ip: clientIp(req) }));
 app.put('/api/settings', (req, res) => {
   // Check the console-wide settings first, so a bad folder or address saves nothing.
@@ -320,6 +362,8 @@ app.put('/api/settings', (req, res) => {
   if (req.body.notify) config.notify = cleanNotify(req.body.notify, config.notify);
   const checkNow = req.body.updates?.check === true && !config.updates.check;
   if (req.body.updates) config.updates = cleanUpdates(req.body.updates, config.updates);
+  if (req.body.secure && g.secure.redirect !== config.secure.redirect)
+    consoleLog(`Always use the secure address (https) turned ${g.secure.redirect ? 'on' : 'off'} (from ${clientIp(req)}).`);
   const logChanged = req.body.logging && (g.logging.keepDays !== config.logging.keepDays || g.logging.maxKB !== config.logging.maxKB);
   Object.assign(config, g);
   saveConfig(); if (logChanged) trimEvents();
@@ -377,15 +421,27 @@ trimEvents(); setInterval(trimEvents, 6 * 3600000);
 updater.afterRestart(); updater.start(); // check for updates a minute after start, then every 6 hours
 
 app.use(express.static(path.join(ROOT, 'public'), { index: 'index.html' }));
-app.listen(port, '0.0.0.0', () => {
+// Plain http and https share the one port (see listenBoth in tls.js).
+const httpServer = http.createServer(app);
+const httpsServer = tlsInfo ? https.createServer({ key: tlsInfo.key, cert: tlsInfo.cert }, app) : null;
+const started = () => {
   console.log(`${brand.APP_NAME} ${brand.VERSION} is running.`);
   console.log(`Open http://localhost:${port} on this computer${phoneUrls().length ? ', or ' + phoneUrls().join(' or ') + ' on your phone' : ''}.`);
-}).on('error', err => {
+};
+const onListenError = err => {
   // Usually another program (such as iSpy's web server) already uses this port.
   console.error(err.code === 'EADDRINUSE'
     ? `Port ${port} is already used by another program, so ${brand.APP_NAME} can't start. Run the setup program again and pick another port.`
     : `Could not start the web server: ${err.message}`);
   process.exit(1);
-});
+};
+if (httpsServer) {
+  listenBoth({ http: httpServer, https: httpsServer }, port, '0.0.0.0').on('listening', started).on('error', onListenError);
+  // The computer's address can change (a new router, DHCP): make a new server certificate when it does.
+  setInterval(() => {
+    const r = loadCerts();
+    if (r?.made.includes('server')) { httpsServer.setSecureContext({ key: r.key, cert: r.cert }); consoleLog(`Secure connection: new certificate for ${r.names.ips.filter(i => i !== '127.0.0.1').join(', ') || 'this computer'}.`); }
+  }, 10 * 60000).unref();
+} else httpServer.listen(port, '0.0.0.0', started).on('error', onListenError);
 const shutdown = () => { for (const c of cams.values()) c.close(); process.exit(0); };
 process.on('SIGINT', shutdown); process.on('SIGTERM', shutdown);

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Secure connection</title>
+<style>
+/* Same classic look as the console: grey surface, white panel, plain labels. */
+:root{color-scheme:light;--hi:#0078d7;--go:#1f9d3a;--al:#e81123;--mute:#555}
+*{box-sizing:border-box}
+body{margin:0;background:#f0f0f0;color:#000;font:15px/1.5 "Segoe UI",Tahoma,Arial,sans-serif}
+main{max-width:640px;margin:16px auto;background:#fff;border:1px solid #adadad;padding:14px 18px}
+h1{font-size:19px;margin:0 0 6px}h2{font-size:16px;margin:16px 0 4px}
+ol{padding-left:22px;margin:6px 0}li{margin:5px 0}
+.mute{color:var(--mute)}.small{font-size:13px}
+a.btn{display:inline-block;min-height:40px;line-height:38px;padding:0 16px;border-radius:3px;border:2px solid var(--hi);background:linear-gradient(#fdfdfd,#e4e4e4);color:#000;text-decoration:none;font-weight:600}
+a.btn:hover{background:#e5f1fb}
+.ok{color:var(--go);font-weight:600}.bad{color:var(--al);font-weight:600}
+code{background:#f3f3f3;padding:0 3px}
+details{margin-top:12px;border-top:1px solid #ddd;padding-top:8px}summary{cursor:pointer;font-weight:600}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <h1>Secure connection (https)</h1>
+  <div id="done" hidden>
+    <p class="ok">✓ This device trusts the console. The address bar shows a padlock and no warning.</p>
+    <p><a class="btn" id="openSecure" href="/">Open the console</a></p>
+    <p class="small mute">Bookmark or add to your Home Screen the address you're on now (it starts with <b>https://</b>), and use it from now on.</p>
+  </div>
+  <div id="off" hidden><p class="bad">Secure connection isn't available on this computer right now. The Log on the console says why.</p></div>
+  <div id="steps" hidden>
+    <p>Do this once on each iPhone or iPad. After that, the console opens at a secure <b>https://</b> address with no warning, and the iPhone lets the console use the microphone.</p>
+    <h2>On your iPhone or iPad</h2>
+    <ol>
+      <li>Open this page in <b>Safari</b> (Chrome and other apps on iPhone can't install certificates).</li>
+      <li>Tap <a class="btn" href="/secure/ca.crt">Download certificate</a> then tap <b>Allow</b>, then <b>Close</b>.</li>
+      <li>Open the <b>Settings</b> app. Tap <b>Profile Downloaded</b> near the top. Tap <b>Install</b>, type your iPhone passcode, then tap <b>Install</b> twice more and <b>Done</b>.</li>
+      <li>In <b>Settings</b>, tap <b>General</b> → <b>About</b>, scroll to the bottom and tap <b>Certificate Trust Settings</b>. Turn on <b id="caName">Camera Console certificate</b>, then tap <b>Continue</b>.</li>
+      <li>Come back to Safari and tap <a class="btn" id="test" href="#">Test the secure address</a><br><span class="small mute">You should see a green tick. If Safari says "This Connection Is Not Private", step 4 isn't done yet.</span></li>
+    </ol>
+    <details>
+      <summary>On a Windows computer (another one, not the camera computer)</summary>
+      <ol>
+        <li>Click <a href="/secure/ca.crt">Download certificate</a> and open the downloaded file.</li>
+        <li>Click <b>Install Certificate…</b>, choose <b>Current User</b>, click <b>Next</b>.</li>
+        <li>Choose <b>Place all certificates in the following store</b>, click <b>Browse…</b>, pick <b>Trusted Root Certification Authorities</b>, click <b>OK</b>, <b>Next</b>, <b>Finish</b>, and <b>Yes</b> to the warning.</li>
+        <li>Close and reopen the browser, then open the secure address below.</li>
+      </ol>
+    </details>
+    <details>
+      <summary>On an Android phone</summary>
+      <ol>
+        <li>Tap <a href="/secure/ca.crt">Download certificate</a>.</li>
+        <li>Open <b>Settings</b> → <b>Security</b> (or Security and privacy) → <b>More security settings</b> → <b>Install from device storage</b> (or Encryption and credentials → Install a certificate) → <b>CA certificate</b> → <b>Install anyway</b>, and pick the downloaded file.</li>
+        <li>Open the secure address below in Chrome.</li>
+      </ol>
+    </details>
+    <p class="small mute" style="margin-top:14px">Secure address: <b id="addr"></b><br>
+    Why it's safe: the certificate was made on your camera computer and can only vouch for addresses on your own home network, never for real websites. You can remove it any time in Settings → General → VPN &amp; Device Management.</p>
+  </div>
+</main>
+<script>
+(async()=>{
+  const $=s=>document.querySelector(s);
+  let i={};try{i=await (await fetch('/secure/info',{cache:'no-store'})).json()}catch{}
+  const port=i.port||location.port, host=location.hostname.includes(':')?`[${location.hostname}]`:location.hostname;
+  const secure=`https://${host}:${port}`;
+  $('#addr').textContent=secure;if(i.caName)$('#caName').textContent=i.caName;$('#test').href=secure+'/secure';$('#openSecure').href=secure+'/';
+  if(i.available===false){$('#off').hidden=false;return}
+  if(location.protocol==='https:'){$('#done').hidden=false;return}
+  $('#steps').hidden=false;
+})();
+</script>
+</body>
+</html>

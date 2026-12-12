@@ -24,6 +24,8 @@ export function globalDefaults() {
     },
     conn: { freezeSec: 12, offlineAfter: 60, email: false, push: true, back: true },
     access: { trusted: '' },
+    // Secure connection (CAM-037): send http:// visitors from other devices to https://.
+    secure: { redirect: false },
     logging: { enabled: true, keepDays: 30, maxKB: 2048 },
     colors: { motion: '#ff3b3b', alert: '#e81123', zone: '#ffffff' },
   };
@@ -86,6 +88,7 @@ export function cleanGlobal(body, prev, { defaultMediaDir, writable = checkWrita
     const list = parseTrusted(str(b.access.trusted, 2000));
     next.access.trusted = list.map(e => e.text).join(', ');
   }
+  if (b.secure) next.secure.redirect = bool(b.secure.redirect, prev.secure?.redirect ?? false);
   if (b.logging) {
     const l = b.logging, pl = prev.logging;
     next.logging = { enabled: bool(l.enabled, pl.enabled), keepDays: int(l.keepDays, 1, 3650, pl.keepDays), maxKB: int(l.maxKB, 50, 1024 * 1024, pl.maxKB) };
