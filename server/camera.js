@@ -3,6 +3,7 @@
 import net from 'node:net';
 import { spawn } from 'node:child_process';
 import { SW, SH, buildMask, detect, packDiff } from './motion.js';
+import { MotionLog } from './motionlog.js';
 import { Recorder, inputArgs, looksLikeSnapshot } from './recorder.js';
 import { explainFfmpeg } from './explain.js';
 import { logEvent, ffmpegPath } from './store.js';
@@ -17,6 +18,7 @@ export class Camera {
     this.pick = 0; this.tries = 0; this.problem = null; this.okTransport = null; this.snapUrls = new Set(); // see ways()
     this.downSince = Date.now(); this.offlineSent = false; // for camera offline / back online alerts
     this.reset();
+    this.mlog = new MotionLog(); // motion level per second, saved with each clip (CAM-110)
     this.rec = new Recorder(this);
     this.timer = setInterval(() => this.watchdog(), 2000);
     this.start();
@@ -169,6 +171,7 @@ export class Camera {
     this.lastProc = now;
     const r = detect(this.det, gray, M, this.maskInfo);
     this.level = r.level; this.diff = r.diff;
+    this.mlog.keepSec = c.rec.buffer + c.rec.max + 120; this.mlog.add(now, r.level);
     this.calib = now - this.startedAt < c.rec.calib * 1000;
     this.inRange = !this.calib && M.detector !== 'none' && r.level >= M.min && r.level <= M.max;
     if (this.inRange) { this.lastMo = now; if (!this.motion) { this.motion = true; this.moStart = now; } }

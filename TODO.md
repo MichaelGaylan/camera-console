@@ -27,13 +27,18 @@
 ## 🟡 Hold
 
 ## 🟣 Done
-### 0.17.0 · build 2026.12.12-24
+### 0.20.0 · build 2026.12.12-27
 - [x] CAM-096 · Camera Finder: a small app of its own (Start menu and desktop shortcut) that finds cameras on the network; runs on this computer only and closes itself after its window closes · UI · L
 - [x] CAM-097 · Scan every network this computer is on (Wi-Fi and wired), typed ranges and common home ranges; ONVIF asked at each address so cameras on other subnets answer; slow Wi-Fi setting · Scan · M
 - [x] CAM-098 · Tell cameras, recorders, app-only cameras and routers apart, with the maker from the network card ID (IEEE list), web page, video service and ports; notes for a second router and empty ranges · Scan · M
 - [x] CAM-099 · Camera panel in Camera Finder: Find working address by brand and model, Ask the camera (ONVIF), picture preview, Copy · UI · M
 - [x] CAM-101 · Add to Camera Console: the console's Add camera window opens with the addresses filled in · UI · S
 - [x] CAM-102 · ONVIF search and Import from iSpy inside Camera Finder too · UI · S
+### 0.18.0 · build 2026.12.12-25
+- [x] CAM-110 · Motion graph along the recording player's play line: the motion level of every second is saved with each clip (<name>.json beside the .mp4) and drawn as one plain line, low to high and back; click or drag to jump; thin dotted mark at the trigger · UI · M
+- [x] CAM-111 · Recording player's play bar always stays on screen (own play/pause, time, sound, full screen with the bar; space and arrow keys) instead of the browser's hiding controls · UI · S
+### 0.15.1 · build 2026.12.12-22
+- [x] CAM-109 · Orange Update available button in the Recordings panel title bar; on the top bar instead when the panel is hidden or closed; opens the same Update window · UI · S
 ### 0.15.0 · build 2026.12.12-21
 - [x] CAM-103 · Move camera tiles on the live screen by dragging, and resize them from the corner; tiles snap to a grid and never cover each other; same layout on every screen size, phones follow its order · UI · M
 - [x] CAM-104 · Save layout, Undo changes and Arrange buttons above the cameras; layout kept on the camera computer · UI · S
