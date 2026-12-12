@@ -24,12 +24,17 @@ export const MODELS = {
   plateRead: { file: 'cct_xs_v2_global.onnx', bytes: 3344292, use: 'Reading plates',
     sha256: '8031afb5fdc6b4d80462c9d542f1284ebd2cfddf5dbacd62609848d7e2855f44', license: 'MIT (fast-plate-ocr)',
     url: 'https://github.com/ankandrew/cnn-ocr-lp/releases/download/arg-plates/cct_xs_v2_global.onnx' },
+  // Google SigLIP B/16-224 (big_vision webli_en_b16_224_63724782), picture half only, converted to ONNX
+  // and made 8-bit by us; hosted in the public downloads repository (see docs/ADDONS.md).
+  vehicleKind: { file: 'siglip_b16_vision_int8.onnx', bytes: 99003360, use: 'Vehicle kinds and delivery trucks',
+    sha256: 'b1a8da5ee6591162bb8cdf6861c93ea81e37c057bf83741497445cf3da58280d', license: 'Apache-2.0 (Google SigLIP)',
+    url: 'https://raw.githubusercontent.com/MichaelGaylan/camera-console-releases/ai-models/models/siglip_b16_vision_int8.onnx' },
 };
 // The plate reader's settings (from cct_xs_v2_global_plate_config.yaml).
 export const PLATE_OCR = { slots: 10, alphabet: '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_', pad: '_', h: 64, w: 128 };
 
 // Which models each feature needs.
-export const NEEDS = { objects: ['objects'], faces: ['faceFind', 'faceId'], plates: ['plateFind', 'plateRead'] };
+export const NEEDS = { objects: ['objects'], faces: ['faceFind', 'faceId'], plates: ['plateFind', 'plateRead'], vehicles: ['vehicleKind'] };
 
 export const modelPath = id => path.join(MODEL_DIR, MODELS[id].file);
 export const haveModel = id => { try { return fs.statSync(modelPath(id)).size === MODELS[id].bytes; } catch { return false; } };
