@@ -51,7 +51,7 @@ export class Recorder {
   // Clips go to the recordings folder from Settings → Storage (read each time, so a change applies to the next clip).
   get clipDir() { const d = path.join(mediaRoot(), this.cam.cfg.id); try { fs.mkdirSync(d, { recursive: true }); } catch {} return d; }
   get url() { const c = this.cam.cfg; return c.recordUrl || c.detectUrl; }
-  wanted() { const c = this.cam.cfg; return c.active && c.rec.mode !== 'none' && !!this.url; }
+  wanted() { const c = this.cam.cfg; return c.active && (c.rec.mode !== 'none' || !!this.cam.manualRec) && !!this.url; }
 
   start() {
     if (this.proc || !this.wanted() || this.cam.closed) return;

@@ -8,6 +8,7 @@ import { withGlobalDefaults } from './settings.js';
 import { updateDefaults } from './updates.js';
 import { camAiDefaults } from './ai/defaults.js';
 import { cleanLayout } from './layout.js';
+import { scheduleDefaults } from './schedule.js';
 
 // 8080 is avoided on purpose: iSpy's own web server uses it, and both run side by side
 // during the switchover. The Windows installer picks a free port, starting here.
@@ -28,13 +29,14 @@ export function cameraDefaults(name = 'New camera') {
       actions: [{ when: 'alert', type: 'banner' }, { when: 'alert', type: 'flash' }, { when: 'alert', type: 'log' }] },
     rec: { mode: 'alert', buffer: 20, inactivity: 15, min: 45, max: 900, calib: 20, audio: true },
     ai: camAiDefaults(),
+    schedule: scheduleDefaults(), // turn on/off, recording and alerts by time of day (CAM-025, see schedule.js)
   };
 }
 
 // Fill in any settings a camera is missing (for files saved by older versions).
 function withDefaults(c) {
   const d = cameraDefaults(c.name);
-  return { ...d, ...c, motion: { ...d.motion, ...c.motion }, alerts: { ...d.alerts, ...c.alerts }, rec: { ...d.rec, ...c.rec }, ai: { ...d.ai, ...c.ai } };
+  return { ...d, ...c, motion: { ...d.motion, ...c.motion }, alerts: { ...d.alerts, ...c.alerts }, rec: { ...d.rec, ...c.rec }, ai: { ...d.ai, ...c.ai }, schedule: { ...d.schedule, ...c.schedule } };
 }
 
 const read = (f, fallback) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return fallback; } };
