@@ -2,12 +2,13 @@
 // The brand is not legally cleared yet: change CREDIT_NAME (and APP_NAME) here only.
 export const APP_NAME = 'Camera Console';
 export const CREDIT_NAME = 'VYBEON';
-export const VERSION = '0.15.0';
-export const BUILD = '2026.12.12-21';
+export const VERSION = '0.15.1';
+export const BUILD = '2026.12.12-22';
 // Where the console looks for updates: a public GitHub repository that holds only the setup
 // files (the source code stays private). The build copies each release there.
 export const UPDATE_REPO = 'MichaelGaylan/camera-console-releases';
 export const NEWS = [
+  ['0.15.1', 'Update available is now orange and sits in the Recordings panel\'s title bar, so it stands out. If the Recordings panel is hidden, it shows on the top bar instead. Click it to see what\'s new and install.'],
   ['0.15.0', 'Arrange the camera wall like iSpy: drag a camera to move it, drag its corner to resize it, then Save layout. Lock layout stops cameras moving by accident, and Arrange lines them up in even rows. New Settings → Export / Import: save your whole camera list (every setting, detection zones and the layout) to one file and import it on another computer. Camera passwords stay out of the file unless you choose to include them, locked with a file password.'],
   ['0.12.1', 'AI and people → People: each person is now a bar with their name on it. Click a name to open that person; opening another closes the one before, so the list stays short.'],
   ['0.12.0', 'Detection zones you can reshape: click a zone to show its grab handles, then drag a corner or edge to resize it, or drag inside to move it. New Shape option: click points around any area (a driveway, a path, a slab) to make an odd-shaped zone, then drag its points to adjust. Motion and AI only count inside the shape.'],

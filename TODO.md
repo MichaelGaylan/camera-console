@@ -27,6 +27,8 @@
 ## 🟡 Hold
 
 ## 🟣 Done
+### 0.15.1 · build 2026.12.12-22
+- [x] CAM-109 · Orange Update available button in the Recordings panel title bar; on the top bar instead when the panel is hidden or closed; opens the same Update window · UI · S
 ### 0.15.0 · build 2026.12.12-21
 - [x] CAM-103 · Move camera tiles on the live screen by dragging, and resize them from the corner; tiles snap to a grid and never cover each other; same layout on every screen size, phones follow its order · UI · M
 - [x] CAM-104 · Save layout, Undo changes and Arrange buttons above the cameras; layout kept on the camera computer · UI · S

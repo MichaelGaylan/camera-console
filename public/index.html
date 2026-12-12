@@ -57,6 +57,7 @@ nav button{background:none;border-color:transparent}nav button[aria-current=true
 .rail h2{font-size:14px;font-weight:600;margin:0;padding:5px 8px;display:flex;align-items:center;gap:8px;border-bottom:1px solid #d0d0d0;background:linear-gradient(#fff,#ececec)}
 .rhead{padding:0 0 0 8px!important;min-height:32px}.rhead .cnt{font-weight:400;font-size:12px;color:var(--mute);margin-right:auto}
 .dock{display:flex;gap:2px}.dock button{min-height:24px;padding:0 5px;font-size:12px;line-height:1}.dock button[aria-pressed=true]{background:#cce4f7;border-color:#99c9ef}
+.rhead #updStat{min-height:24px;padding:0 8px;margin:0 6px;font-size:12px}
 .rhead .x{border:0;border-radius:0;background:none;width:40px;min-height:32px;font-size:14px}.rhead .x:hover{background:var(--rec);color:#fff}
 .ctool{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:4px 6px;border-bottom:1px solid #d0d0d0;background:#f5f5f5}
 .ctool button{min-height:24px;padding:1px 8px;font-size:13px}.ctool button[aria-pressed=true]{background:#cce4f7;border-color:#99c9ef}
@@ -220,7 +221,7 @@ video{display:block;width:100%;background:#000;max-height:70vh}
 @media(max-width:600px){.pane textarea{font-size:16px}#sTabs button{min-height:34px;flex:1 1 auto}}
 code{background:#f3f3f3;padding:0 3px;overflow-wrap:anywhere;font-size:13px}
 /* Updates (CAM-072-075) */
-#updBtn{background:#dff6dd;border-color:#107c10;color:#0b5a0b;font-weight:600}#updBtn:hover{background:#c8efc5}
+#updBtn,#updStat{background:#d65f00;border-color:#9c4500;color:#fff;font-weight:600}#updBtn:hover,#updStat:hover{background:#b85200}
 .updnotes{white-space:pre-wrap;max-height:220px;overflow:auto;background:#f7f7f7;border:1px solid #ddd;padding:8px;font-size:13px;margin:6px 0}
 a.btn{display:inline-flex;align-items:center;min-height:28px;border-radius:3px;border:1px solid #adadad;background:linear-gradient(#fdfdfd,#e4e4e4);padding:3px 12px;color:inherit;text-decoration:none}a.btn:hover{border-color:var(--hi);background:#e5f1fb}
 .updbar{height:8px;background:#e5e5e5;border:1px solid #c5c5c5;margin:6px 0}.updbar i{display:block;height:100%;width:0;background:var(--hi)}
@@ -274,6 +275,7 @@ a.btn{display:inline-flex;align-items:center;min-height:28px;border-radius:3px;b
   <div class="shade" id="shade"></div>
   <aside class="rail" id="rail" aria-label="Recordings and events">
     <h2 class="rhead">Recordings <span class="cnt" id="clipCount"></span>
+      <button id="updStat" hidden title="A newer version is ready to install. Click to see what's new and install it.">Update available</button>
       <span class="dock" role="group" aria-label="Dock the recordings panel">
         <button data-dock="left" title="Dock left" aria-label="Dock left">◧</button><button data-dock="bottom" title="Dock at the bottom" aria-label="Dock at the bottom">⬓</button><button data-dock="right" title="Dock right" aria-label="Dock right">◨</button>
       </span>
@@ -669,7 +671,7 @@ a.btn{display:inline-flex;align-items:center;min-height:28px;border-radius:3px;b
       <label class="chk"><input type="checkbox" id="upCheck">Check for updates (every 6 hours)</label>
       <label class="chk"><input type="checkbox" id="upAuto">Install updates by themselves</label>
       <div class="f"><label for="upHour">Install between</label><select id="upHour"></select></div>
-      <p class="hint">Updates install only in this hour, and wait while a camera is recording. The console is offline for about a minute while it updates; your cameras, settings and recordings are kept. With this off, click <b>Update available</b> at the top when it appears.</p>
+      <p class="hint">Updates install only in this hour, and wait while a camera is recording. The console is offline for about a minute while it updates; your cameras, settings and recordings are kept. With this off, click the orange <b>Update available</b> button (in the Recordings panel, or on the top bar when that panel is hidden) when it appears.</p>
       <p class="small" style="margin:0" id="upState"></p>
       <div><button type="button" id="upNow">Check now</button><span class="chkres" id="upRes" role="status"></span></div>
     </div>
@@ -836,7 +838,12 @@ function setDock(d){
   dock=d;if(d!=='hidden'){lastDock=d;localStorage.setItem('cc.lastDock',d)}localStorage.setItem('cc.dock',d);
   $('#v-live').dataset.dock=d;if(typeof railSize==='function'&&live)railSize();$$('.dock [data-dock]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.dock===d));railBtn();
 }
-function railBtn(){const open=phone.matches?$('#v-live').classList.contains('open'):dock!=='hidden';
+// Update available (CAM-109): shown in the Recordings panel's title bar; when the panel is hidden
+// (or closed on a phone), it shows on the top bar instead.
+var updShow=false;
+function updVis(){const open=phone.matches?$('#v-live').classList.contains('open'):dock!=='hidden';
+  $('#updStat').hidden=!updShow;$('#updBtn').hidden=!updShow||open}
+function railBtn(){const open=phone.matches?$('#v-live').classList.contains('open'):dock!=='hidden';updVis();
   $('#recBtn').hidden=!phone.matches&&dock!=='hidden';$('#recBtn').setAttribute('aria-expanded',open);$('#recBtn').textContent='Recordings'+(cp.all?` (${cp.all})`:'')}
 function sheet(open){$('#v-live').classList.toggle('open',open);railBtn();if(open)$('#railX').focus()}
 $('.dock').addEventListener('click',e=>{const b=e.target.closest('[data-dock]');if(b)setDock(b.dataset.dock)});
@@ -1229,7 +1236,7 @@ function updLine(u){
 }
 function showUpdate(u){
   UPD=u;const busy=u.phase!=='idle';
-  $('#updBtn').hidden=!(u.available||busy);$('#updBtn').textContent=busy?'Updating…':'Update available';
+  updShow=!!(u.available||busy);updVis();$('#updBtn').textContent=busy?'Updating…':'Update available';$('#updStat').textContent=busy?'Updating…':'Update available';
   $('#abUpd').textContent=updLine(u);$('#upState').textContent=updLine(u);
   $('#abInstall').hidden=!u.available||!u.canInstall;$('#abInstall').disabled=busy;
   $('#updVer').innerHTML=u.release?`Version <b>${esc(u.release.version)}</b> is ready. You have ${esc(u.current)}.`:esc(updLine(u));
@@ -1242,7 +1249,7 @@ function showUpdate(u){
   if(u.phase==='installing')waitForRestart(u.current);
 }
 function openUpd(){$('#updErr').textContent='';if(UPD)showUpdate(UPD);$('#updOv').hidden=false}
-$('#updBtn').onclick=openUpd;
+$('#updBtn').onclick=$('#updStat').onclick=openUpd;
 $('#updX').onclick=$('#updLater').onclick=()=>{$('#updOv').hidden=true};
 async function installUpdate(){
   $('#updErr').textContent='';openUpd();
