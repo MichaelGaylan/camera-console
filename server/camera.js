@@ -3,14 +3,18 @@
 import net from 'node:net';
 import { spawn } from 'node:child_process';
 import { SW, SH, buildMask, detect, packDiff } from './motion.js';
-import { Recorder, inputArgs } from './recorder.js';
+import { Recorder, inputArgs, looksLikeSnapshot } from './recorder.js';
+import { explainFfmpeg } from './explain.js';
 import { logEvent, ffmpegPath } from './store.js';
 
+
+const FIRST_PICTURE_MS = 30000;
 
 export class Camera {
   constructor(cfg, hub) {
     this.cfg = cfg; this.hub = hub; this.closed = false;
     this.proc = null; this.server = null; this.backoff = 2000;
+    this.pick = 0; this.tries = 0; this.problem = null; this.okTransport = null; this.snapUrls = new Set(); // see ways()
     this.downSince = Date.now(); this.offlineSent = false; // for camera offline / back online alerts
     this.reset();
     this.rec = new Recorder(this);
@@ -28,11 +32,33 @@ export class Camera {
   }
   log(text) { this.hub.push('log', logEvent(this.cfg.id, this.cfg.name, text)); }
 
+  // The ways the reader can try to reach the camera, in order. With Connection = Automatic, a camera that
+  // won't give a picture over TCP is tried over UDP, and if the substream never works, the main stream is
+  // used for live view too (iSpy imports often have a guessed substream address).
+  ways() {
+    const c = this.cfg, urls = [['substream', c.detectUrl]];
+    if (c.recordUrl && c.recordUrl !== c.detectUrl) urls.push(['main stream', c.recordUrl]);
+    const tr = c.transport === 'udp' ? ['udp'] : c.transport === 'tcp' ? ['tcp'] : ['tcp', 'udp'];
+    const out = [];
+    for (const [which, url] of urls) {
+      if (!url) continue;
+      if (/^rtsps?:/i.test(url)) for (const t of tr) out.push({ which, url, transport: t });
+      else out.push({ which, url, transport: null });
+    }
+    return out;
+  }
+  // Still-picture address (one JPEG per visit)? Guessed from the address, or learned when ffmpeg
+  // ended cleanly within seconds, which is what a picture address does (it sends one JPEG and stops).
+  isSnapshot(url) { return looksLikeSnapshot(url) || this.snapUrls.has(url); }
+  // RTSP transport for another ffmpeg (recorder, AI snapshot) on this camera: the setting, or what worked.
+  transportFor() { const t = this.cfg.transport; return t === 'udp' || t === 'tcp' ? t : (this.okTransport || 'tcp'); }
+
   start() {
     if (this.closed) return;
     if (!this.cfg.active) { this.status = 'off'; return; }
     if (!this.cfg.detectUrl) { this.status = 'no address'; return; }
-    this.startedAt = Date.now(); this.lastFrame = 0; this.status = 'connecting';
+    const ways = this.ways(); this.way = ways[this.pick % ways.length];
+    this.startedAt = Date.now(); this.lastFrame = 0; this.status = this.tries ? 'reconnecting' : 'connecting'; this.froze = false; this.noPicture = false; this.gotJpeg = false; this.tries++;
     let buf = Buffer.alloc(0);
     const SOI = Buffer.from([0xff, 0xd8]), EOI = Buffer.from([0xff, 0xd9]);
     const server = this.server = net.createServer(sock => {
@@ -41,7 +67,7 @@ export class Camera {
         for (;;) {
           const s = buf.indexOf(SOI); if (s < 0) { buf = Buffer.alloc(0); break; }
           const e = buf.indexOf(EOI, s + 2); if (e < 0) { buf = buf.subarray(s); break; }
-          this.jpeg = Buffer.from(buf.subarray(s, e + 2)); buf = buf.subarray(e + 2);
+          this.jpeg = Buffer.from(buf.subarray(s, e + 2)); buf = buf.subarray(e + 2); this.gotJpeg = true;
         }
       });
       sock.on('error', () => {});
@@ -49,7 +75,8 @@ export class Camera {
     server.listen(0, '127.0.0.1', () => {
       if (this.server !== server) return server.close();
       const fps = Math.max(0.2, Math.min(15, +this.cfg.fps || 5));
-      const args = ['-hide_banner', '-loglevel', 'error', ...inputArgs(this.cfg.detectUrl), '-an',
+      const args = ['-hide_banner', '-loglevel', 'error', ...inputArgs(this.way.url, { transport: this.way.transport, user: this.cfg.user, pass: this.cfg.pass, live: true,
+          snapshot: this.isSnapshot(this.way.url) ? Math.min(fps, 5) : 0 }), '-an',
         '-filter_complex', `[0:v]fps=${fps},split=2[a][b];[a]scale=${SW}:${SH},format=gray[g];[b]scale=640:360,setsar=1[j]`,
         '-map', '[g]', '-f', 'rawvideo', 'pipe:1',
         '-map', '[j]', '-c:v', 'mjpeg', '-q:v', '7', '-f', 'image2pipe', `tcp://127.0.0.1:${server.address().port}`];
@@ -60,16 +87,35 @@ export class Camera {
         raw = raw.length ? Buffer.concat([raw, d]) : d;
         while (raw.length >= size) { const f = raw.subarray(0, size); raw = raw.subarray(size); this.onFrame(new Uint8Array(f)); }
       });
-      p.stderr.on('data', d => { err = (err + d).slice(-500); });
-      p.on('error', e => { this.status = 'error'; this.log('Could not start ffmpeg: ' + e.message + '. Check the ffmpeg setting.'); });
-      p.on('exit', () => {
+      p.stderr.on('data', d => { err = (err + d).slice(-2000); });
+      p.on('error', e => {
+        this.status = 'error';
+        this.problem = { text: 'Could not start ffmpeg: ' + e.message + '. Check Settings → ffmpeg.', detail: '', at: Date.now() };
+        this.log(this.problem.text);
+      });
+      p.on('exit', code => {
         if (this.proc !== p) return;
         this.proc = null; server.close(); if (this.server === server) this.server = null;
         if (this.closed || !this.cfg.active) return;
+        const gotPicture = !!this.lastFrame, way = this.way;
+        if (code === 0 && /^https?:/i.test(way.url) && !this.isSnapshot(way.url) && Date.now() - this.startedAt < 15000) {
+          this.snapUrls.add(way.url); this.problem = null; this.status = 'connecting'; this.rec.stop();
+          this.log('This address gives still pictures, not video. Switching to picture mode (a new picture several times a second).');
+          setTimeout(() => { if (!this.proc && !this.closed) this.start(); }, 500);
+          return;
+        }
+        const why = explainFfmpeg(err, { froze: this.froze, gotPicture, noPicture: this.noPicture, transport: way.transport, which: way.which });
+        this.problem = { ...why, at: Date.now(), which: way.which, transport: way.transport, tries: this.tries };
+        // Never got a picture this way: try the next way next time (Automatic only gives more than one).
+        if (!gotPicture && this.snapUrls.has(way.url)) this.snapUrls.delete(way.url); // picture mode didn't help either
+        // A new way gets a quick try; only after every way has failed do the waits grow.
+        let wait = this.backoff;
+        if (!gotPicture) { this.pick = (this.pick + 1) % Math.max(1, this.ways().length); if (this.pick !== 0) wait = 2000; }
         this.status = 'reconnecting';
-        this.log('Lost the camera feed' + (err.trim() ? ' (' + err.trim().split('\n').pop() + ')' : '') + `, reconnecting in ${this.backoff / 1000}s`);
-        setTimeout(() => { if (!this.proc && !this.closed) this.start(); }, this.backoff);
-        this.backoff = Math.min(30000, this.backoff * 2);
+        const via = way.transport ? ` (${way.which}, ${way.transport.toUpperCase()})` : ` (${way.which})`;
+        this.log((gotPicture ? 'Lost the camera feed' : 'No picture') + via + ': ' + why.text + (why.detail ? ' [' + why.detail + ']' : '') + ` Retrying in ${wait / 1000}s.`);
+        setTimeout(() => { if (!this.proc && !this.closed) this.start(); }, wait);
+        if (wait === this.backoff) this.backoff = Math.min(30000, this.backoff * 2);
       });
     });
   }
@@ -81,8 +127,11 @@ export class Camera {
     if (this.closed) return;
     this.offlineCheck(Date.now());
     if (!this.proc) return;
+    // Before the first picture, allow at least 30 s: RTSP setup plus waiting for the camera's first
+    // key frame can take longer than the frozen-feed time (H.265 cameras with long key-frame gaps).
+    const F = this.hub.config.conn.freezeSec * 1000, limit = this.lastFrame ? F : Math.max(F, FIRST_PICTURE_MS);
     const since = Date.now() - (this.lastFrame || this.startedAt);
-    if (since > this.hub.config.conn.freezeSec * 1000) { this.log('Camera feed froze, reconnecting'); this.proc.kill('SIGKILL'); }
+    if (since > limit) { this.froze = !!this.lastFrame; this.noPicture = !this.lastFrame; this.proc.kill('SIGKILL'); }
   }
   // Settings → Connection alerts: tell you when a camera has been offline for a while, and when it's back.
   offlineCheck(now) {
@@ -107,7 +156,10 @@ export class Camera {
   onFrame(gray) {
     const now = Date.now(), c = this.cfg, M = c.motion;
     if (!this.lastFrame) {
-      this.log('Connected'); this.backoff = 2000;
+      const w = this.way, first = this.ways()[0];
+      this.log('Connected' + (w && (w.which !== first.which || w.transport !== first.transport) ? ` using the ${w.which}${w.transport ? ' over ' + w.transport.toUpperCase() : ''}` : ''));
+      this.backoff = 2000; this.tries = 0; this.problem = null; this.noPicture = false;
+      if (w?.transport) this.okTransport = w.transport;
       if (this.offlineSent) { this.offlineSent = false; if (this.hub.config.conn.back) this.connAlert('Camera back online', 'the picture is back'); }
     }
     this.lastFrame = now; this.status = 'live';
@@ -199,18 +251,19 @@ export class Camera {
   // Apply new settings; restart only the parts that need it.
   apply(next) {
     const prev = this.cfg; this.cfg = next;
-    const feed = ['active', 'detectUrl', 'fps'].some(k => prev[k] !== next[k]);
-    const recChange = prev.recordUrl !== next.recordUrl || prev.active !== next.active || prev.rec.mode !== next.rec.mode || prev.rec.audio !== next.rec.audio;
+    const feed = ['active', 'detectUrl', 'recordUrl', 'fps', 'transport', 'user', 'pass'].some(k => prev[k] !== next[k]);
+    const recChange = ['transport', 'user', 'pass'].some(k => prev[k] !== next[k]) || prev.recordUrl !== next.recordUrl || prev.active !== next.active || prev.rec.mode !== next.rec.mode || prev.rec.audio !== next.rec.audio;
     this.maskInfo = buildMask(next.motion.zones);
     if (prev.motion.detector !== next.motion.detector || prev.motion.suppress !== next.motion.suppress) this.det = {};
-    if (feed) { this.stop(); this.reset(); this.start(); }
+    if (feed) { this.stop(); this.reset(); this.pick = 0; this.tries = 0; this.problem = null; this.okTransport = null; this.backoff = 2000; this.start(); }
     if (recChange) this.rec.restart();
   }
   snapshot(withDiff) {
     return { id: this.cfg.id, status: this.status, fps: +this.fps.toFixed(1), level: Math.round(this.level), inRange: this.inRange,
       motion: this.motion, calib: this.calib && this.status === 'live',
       calibLeft: Math.max(0, Math.ceil(this.cfg.rec.calib - (Date.now() - (this.startedAt || 0)) / 1000)),
-      rec: this.rec.recording(), ai: this.lastAi, diff: withDiff && this.diff ? packDiff(this.diff, this.maskInfo.mask) : undefined };
+      rec: this.rec.recording(), ai: this.lastAi, tries: this.tries, problem: this.status === 'live' ? null : this.problem,
+      via: this.status === 'live' && this.way ? { which: this.way.which, transport: this.way.transport } : null, diff: withDiff && this.diff ? packDiff(this.diff, this.maskInfo.mask) : undefined };
   }
   close() { this.closed = true; clearInterval(this.timer); this.stop(); this.rec.close(); }
 }

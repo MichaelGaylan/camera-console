@@ -96,6 +96,8 @@ function clean(body, prev) {
   return {
     id: prev.id, name: String(b.name ?? prev.name).slice(0, 60) || 'Camera', active: b.active ?? prev.active,
     detectUrl: String(b.detectUrl ?? prev.detectUrl).trim(), recordUrl: String(b.recordUrl ?? prev.recordUrl).trim(), fps: num(b.fps, 0.2, 15, prev.fps),
+    transport: ['auto', 'tcp', 'udp'].includes(b.transport) ? b.transport : (prev.transport || 'auto'),
+    user: String(b.user ?? prev.user ?? '').trim().slice(0, 100), pass: String(b.pass ?? prev.pass ?? '').slice(0, 200),
     motion: { detector: ['two', 'bg', 'none'].includes(m.detector) ? m.detector : pm.detector, min: num(m.min, 0, 100, pm.min), max: num(m.max, 0, 100, pm.max),
       gain: num(m.gain, 1, 100, pm.gain), processMs: num(m.processMs, 100, 5000, pm.processMs), suppress: m.suppress ?? pm.suppress,
       display: ['none', 'highlight', 'grid'].includes(m.display) ? m.display : pm.display, hold: num(m.hold, 0, 60, pm.hold), zones },

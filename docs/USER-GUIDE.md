@@ -1,6 +1,6 @@
 # Camera Console — User guide
 
-Version 0.11.0 · build 2026.12.12-13
+Version 0.11.1 · build 2026.12.12-14
 
 Camera Console replaces iSpy. It runs on your camera computer and you use it from any web browser on your home network, including your iPhone.
 
@@ -8,7 +8,7 @@ Camera Console replaces iSpy. It runs on your camera computer and you use it fro
 
 You only download one file. It has everything inside, so there is nothing else to install and no PowerShell.
 
-1. **Download.** On the camera computer, open [the latest release](https://github.com/MichaelGaylan/camera-console-releases/releases/latest) (no GitHub sign-in needed). Under **Assets**, click **CameraConsole-Setup-0.11.0.exe** (the number changes with each version).
+1. **Download.** On the camera computer, open [the latest release](https://github.com/MichaelGaylan/camera-console-releases/releases/latest) (no GitHub sign-in needed). Under **Assets**, click **CameraConsole-Setup-0.11.1.exe** (the number changes with each version).
 2. **Run it.** Double-click the downloaded file. If Windows shows **Windows protected your PC**, click **More info**, then **Run anyway**. When Windows asks "Do you want to allow this app to make changes", click **Yes**.
 3. **Click through.** Click **Next** on each page, then **Install**, then **Finish**. The console opens in your browser.
 
@@ -51,9 +51,9 @@ Click **Add camera** at the top. The window has four tabs, one for each way to a
 
 1. Click **Import from iSpy**, then **Choose File**.
 2. In the file window's address bar, paste `%APPDATA%\iSpy\XML` and press Enter. Pick **objects.xml**.
-3. The list shows each iSpy camera with its addresses. iSpy keeps one address per camera, so the console guesses the substream from it when it knows the pattern (for example `subtype=0` becomes `subtype=1`). Untick any camera you don't want, then click **Add checked cameras**.
+3. The list shows each iSpy camera with its addresses. The user name, password and RTSP mode from iSpy's camera settings come along too. iSpy keeps one address per camera, so the console guesses the substream from it when it knows the pattern (for example `subtype=0` becomes `subtype=1`). Untick any camera you don't want, then click **Add checked cameras**.
 
-If a camera's tile stays black after importing, its guessed substream is wrong: open the camera and put the main address in both boxes. The file holds your camera passwords. The console reads it once and doesn't keep it.
+If a guessed substream turns out to be wrong, the console uses the main address for live view by itself (with **Connection** set to **Automatic**, the standard). The file holds your camera passwords. The console reads it once and doesn't keep it.
 
 ### Brand and model
 
@@ -86,7 +86,15 @@ Tap a camera tile to open it. Use the tabs, or **Back** and **Next**, to move th
 
 ### Camera tab
 
-Name, on/off, the two stream addresses, and the **frame rate** for live view and motion (5 is a good start). Recordings always keep the camera's own frame rate. **Delete this camera** asks you to click twice. The camera's recordings are kept.
+Name, on/off, the two stream addresses, the camera's **User name** and **Password** (only needed when the addresses don't already include them, like `rtsp://user:pass@…`), **Connection**, and the **frame rate** for live view and motion (5 is a good start). Recordings always keep the camera's own frame rate.
+
+**Connection** is how the console talks to the camera. **Automatic** (the standard) tries TCP first, then UDP, and if the substream never gives a picture it uses the main stream for live view instead. Pick **TCP** or **UDP** only if you know the camera needs one of them.
+
+**Camera status** at the bottom says what the camera is doing. When it can't connect, it says **why** in plain words, when it last tried, and what ffmpeg (the video reader) said. The same reason shows on the camera's tile on the main screen.
+
+Addresses that give a single still picture per visit (iSpy's "JPEG" cameras, like `http://…/snapshot.jpg`) work too: the console asks for a new picture up to 5 times a second. They can't be recorded as video, so add the camera's RTSP address as the main stream if you want recordings.
+
+**Delete this camera** asks you to click twice. The camera's recordings are kept.
 
 ### Motion detection tab
 
@@ -331,9 +339,22 @@ Faces and plates the cameras saw that matched nobody. Pick a person and click **
 
 The gate opens only when everyone seen is on the list; if a stranger is there too, you get an alert instead. Treat face and plate recognition as a convenience, not as a lock: a good photo or a copied plate can fool it.
 
-## 8. Frozen feeds
+## 8. Frozen feeds and cameras that won't connect
 
-If a camera stops sending pictures for the time set in **Settings → Connection alerts** (12 seconds unless you change it), the console reconnects to it by itself. If it fails again, it waits a little longer each time, up to 30 seconds. The Events panel shows each reconnect. You no longer need a scheduled restart. If the console program itself ever stops, Windows starts it again after 5 seconds.
+If a camera stops sending pictures for the time set in **Settings → Connection alerts** (12 seconds unless you change it), the console reconnects to it by itself. If it fails again, it waits a little longer each time, up to 30 seconds. When a camera first connects it gets up to 30 seconds for its first picture, since some cameras are slow to start. The Events panel shows each reconnect and why. You no longer need a scheduled restart.
+
+If a tile keeps saying **Reconnecting…**, read the line under it (or open the camera: **Camera status** on the Camera tab):
+
+| It says | What to do |
+|---|---|
+| refused the user name or password | Fix **User name** and **Password** on the Camera tab, or in the address. |
+| doesn't have this stream address | The part of the address after the port is wrong. Use Add camera → Brand and model → **Find working address**. |
+| camera is busy | Too many programs are watching it. Close iSpy or the camera's own viewer on this PC. |
+| Nothing answered on that port | The port number is wrong, or RTSP is off in the camera or recorder. |
+| didn't answer / can't reach that IP address | The camera is off, or its IP address changed (check your router's list of devices). |
+| picture stopped coming | Weak Wi-Fi or a busy camera. Raise the time in **Settings → Connection alerts** for slow Wi-Fi cameras. |
+
+The message also shows ffmpeg's own words; send them along if you ask for help. If the console program itself ever stops, Windows starts it again after 5 seconds.
 
 ## 9. Start, stop and restart
 
@@ -360,7 +381,7 @@ What the console prints is in `C:\CameraConsole\logs`, which helps when somethin
 
 ## 11. Running alongside iSpy
 
-Each camera now gets two connections, one for the substream and one for the main stream. Some cameras allow only a few connections at once. If a camera keeps reconnecting while iSpy is also open, close iSpy.
+Each camera now gets two connections, one for the substream and one for the main stream. Some cameras allow only a few connections at once. If a camera keeps reconnecting while iSpy is also open, close iSpy; the tile then says the camera is busy.
 
 iSpy's own web page uses port 8080 (`http://localhost:8080` shows "iSpy is running"). The console uses a different port, 8765 unless setup had to pick another, so both can run at once.
 

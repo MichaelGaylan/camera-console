@@ -165,7 +165,8 @@ input[type=range]{accent-color:var(--hi);width:100%}
 .login{max-width:380px;margin:12vh auto;background:#fff;border:1px solid #c5c5c5;padding:22px;display:grid;gap:10px}
 .login h1{font-size:22px;margin:0;font-weight:600}.login .err{color:var(--rec);min-height:20px;font-size:13px}
 .tile img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#111}
-.tile .st{position:absolute;inset:0 0 auto 0;aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;color:#ddd;font-size:13px;text-align:center;padding:10px}
+.tile .st{position:absolute;inset:0 0 auto 0;aspect-ratio:16/9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#ddd;font-size:13px;text-align:center;padding:10px}
+.tile .st small{font-size:11px;color:#f0c27a;max-width:95%;line-height:1.3}
 .pvbox img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#111}
 .pvbox canvas{position:absolute;inset:0;width:100%;height:100%}
 .warnrow{font-size:13px;color:var(--rec)}
@@ -352,6 +353,11 @@ a.btn{display:inline-flex;align-items:center;min-height:28px;border-radius:3px;b
           <p class="hint">Small stream, used for live view and motion detection.</p>
           <div class="f"><label for="cRec">Main stream address</label><input type="text" id="cRec" data-k="recordUrl" placeholder="rtsp://user:pass@192.168.1.50:554/stream1" autocapitalize="off" spellcheck="false"></div>
           <p class="hint">Full-quality stream, used for recordings. Leave empty to record the substream.</p>
+          <div class="f"><label for="cUser">User name</label><input type="text" id="cUser" data-k="user" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+          <div class="f"><label for="cPass">Password</label><input type="password" id="cPass" data-k="pass" autocomplete="new-password"></div>
+          <p class="hint">The camera's own sign-in. Only needed if the addresses above don't already have it (like <code>rtsp://user:pass@…</code>).</p>
+          <div class="f"><label for="cTr">Connection</label><select id="cTr" data-k="transport"><option value="auto">Automatic (try TCP, then UDP)</option><option value="tcp">TCP</option><option value="udp">UDP</option></select></div>
+          <p class="hint">Automatic also uses the main stream for live view if the substream never gives a picture.</p>
           <div class="f"><label for="cFps">Frame rate (fps)</label><input type="number" id="cFps" min="0.2" max="15" step="0.1" data-k="fps"></div>
           <p class="hint">For live view and motion only. Recordings keep the camera's own frame rate. 5 is a good start.</p>
           <div class="f"><span class="lb">Camera status</span><span id="cStatus" class="small"></span></div>
@@ -745,7 +751,9 @@ function renderWall(){
 }
 function updateTiles(){
   for(const t of $$('.tile')){const c=cams.find(x=>x.id===t.dataset.id),s=state[t.dataset.id];if(!c||!s)continue;
-    const msg=STATUS[s.status]??s.status;t.querySelector('.st').textContent=msg;t.querySelector('.st').hidden=!msg;
+    const msg=STATUS[s.status]??s.status,st=t.querySelector('.st'),why=s.problem?s.problem.text:'';
+    const html=msg?esc(msg+(s.status==='reconnecting'&&s.tries>1?` (try ${s.tries})`:''))+(why?`<small>${esc(why)}</small>`:''):'';
+    if(st.dataset.h!==html){st.innerHTML=html;st.dataset.h=html}st.hidden=!msg;
     t.classList.toggle('off',s.status!=='live');
     t.querySelector('.fps').textContent=s.status==='live'?(s.calib?'calibrating':s.fps.toFixed(1)+' fps'):'';
     t.querySelector('.lv span').style.cssText=`width:${s.level}%;background:${s.inRange?'var(--go)':s.level>c.motion.max?'var(--warn)':'#7d8792'}`;
@@ -887,7 +895,7 @@ function drawPv(){
   if(!M.zones.length&&!drag){px.fillStyle='#000a';px.fillRect(8,326,300,26);px.fillStyle='#fff';px.font='600 14px "Segoe UI",Tahoma,sans-serif';px.fillText('No zones: the whole picture counts',16,344)}
   $('#mBand').style.cssText=`left:${M.min}%;width:${M.max-M.min}%`;$('#mVal').style.width=s.level+'%';$('#mNd').style.left=`calc(${s.level}% - 1px)`;
   const L=s.level;let msg;
-  if(s.status&&s.status!=='live')msg=esc(STATUS[s.status]||s.status);
+  if(s.status&&s.status!=='live')msg=esc((STATUS[s.status]||s.status)+(s.problem?' '+s.problem.text:''));
   else if(s.calib)msg=`<b>Calibrating</b> for ${s.calibLeft} more seconds after connecting. Motion is ignored until then.`;
   else if(M.detector==='none')msg='Motion detection is off.';
   else if(s.inRange)msg=`Motion level <b>${L}</b>: inside the ${M.min}–${M.max} range, so this <b>counts as motion</b>.`;
@@ -895,7 +903,17 @@ function drawPv(){
   else msg=`Motion level <b>${L}</b>: below ${M.min}, too small to count.`;
   if(s.rec)msg+=` <span style="color:var(--rec)">● Recording ${mmss((Date.now()-s.rec.since)/1000)}</span>`;
   if($('#mTxt').dataset.m!==msg){$('#mTxt').innerHTML=msg;$('#mTxt').dataset.m=msg}
-  $('#cStatus').textContent=s.status==='live'?`Live, ${s.fps} fps`:(STATUS[s.status]||s.status||'');
+  $('#cStatus').innerHTML=camStatus(s);
+}
+// Camera settings → Camera status: what's happening and, when it fails, why (with ffmpeg's own words).
+function camStatus(s){
+  const via=s.via&&(s.via.which!=='substream'||s.via.transport==='udp')?` (using the ${s.via.which}${s.via.transport?' over '+s.via.transport.toUpperCase():''})`:'';
+  if(s.status==='live')return esc(`Live, ${s.fps} fps${via}`);
+  let h=esc((STATUS[s.status]||s.status||'')+(s.status==='reconnecting'&&s.tries>1?` (try ${s.tries})`:''));
+  const p=s.problem;if(p){h+=`<br><b>Why:</b> ${esc(p.text)}`;
+    if(p.which)h+=`<br><span class="mute">Last try: ${esc(p.which)}${p.transport?' over '+esc(p.transport.toUpperCase()):''}, ${new Date(p.at).toLocaleTimeString()}</span>`;
+    if(p.detail)h+=`<br><span class="mute">ffmpeg said: <code>${esc(p.detail)}</code></span>`}
+  return h;
 }
 function pos(e){const r=pv.getBoundingClientRect();return{u:Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)),v:Math.min(1,Math.max(0,(e.clientY-r.top)/r.height))}}
 pv.addEventListener('pointerdown',e=>{const p=pos(e),z=ed.motion.zones;drag={a:p,r:{x:p.u,y:p.v,w:0,h:0},hit:z.findIndex(r=>p.u>=r.x&&p.u<=r.x+r.w&&p.v>=r.y&&p.v<=r.y+r.h)};pv.setPointerCapture(e.pointerId)});

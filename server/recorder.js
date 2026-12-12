@@ -10,9 +10,30 @@ import { videoCodec } from './playable.js';
 
 const SEG = 5; // seconds per piece
 
-export function inputArgs(url) {
-  if (/^rtsp:/i.test(url)) return ['-rtsp_transport', 'tcp', '-i', url];
-  if (/^(https?|rtmp):/i.test(url)) return ['-i', url];
+// Put the camera's user name and password into the address, unless the address already has them.
+export function withLogin(url, user, pass) {
+  if (!user || !/^(rtsps?|https?|rtmp):\/\//i.test(url)) return url;
+  const m = /^([a-z]+:\/\/)([^/?#]*)(.*)$/i.exec(url);
+  if (!m || m[2].includes('@')) return url;
+  return m[1] + encodeURIComponent(user) + (pass ? ':' + encodeURIComponent(pass) : '') + '@' + m[2] + m[3];
+}
+
+// ffmpeg input options for a camera address. opt.transport: 'tcp' or 'udp' for RTSP.
+// opt.live: for the live/motion reader only (stamp frames with the PC clock, so cameras with
+// broken timestamps can't stall the picture; drop damaged frames instead of stopping).
+// Web addresses that give one still picture per visit (iSpy calls these "JPEG" sources), not a video stream.
+export function looksLikeSnapshot(url) {
+  if (!/^https?:/i.test(url) || /mjpe?g|video\.cgi|videostream|\/stream(?!ing)|\.m3u8|faststream/i.test(url)) return false;
+  return /\.(jpe?g|png)(\?|$)|snapshot|snap\.cgi|image\.cgi|still|\/picture\b|\/jpg\/image|getimage|cgi-bin\/jpg/i.test(url);
+}
+
+export function inputArgs(url, opt = {}) {
+  url = withLogin(url, opt.user, opt.pass);
+  // Picture address: ask the camera for a new picture opt.snapshot times a second.
+  if (opt.snapshot) return ['-re', '-f', 'image2', '-loop', '1', '-framerate', String(opt.snapshot), '-i', url];
+  const live = opt.live ? ['-fflags', '+genpts+discardcorrupt', '-use_wallclock_as_timestamps', '1'] : [];
+  if (/^rtsps?:/i.test(url)) return [...live, '-rtsp_transport', opt.transport === 'udp' ? 'udp' : 'tcp', '-timeout', '10000000', '-i', url];
+  if (/^(https?|rtmp):/i.test(url)) return [...live, '-i', url];
   return ['-re', '-stream_loop', '-1', '-i', url]; // a video file: loop it (demo / testing)
 }
 
@@ -34,7 +55,11 @@ export class Recorder {
   start() {
     if (this.proc || !this.wanted() || this.cam.closed) return;
     const c = this.cam.cfg;
-    const args = ['-hide_banner', '-loglevel', 'error', '-fflags', '+genpts', ...inputArgs(this.url),
+    if (this.cam.isSnapshot(this.url)) { // a still-picture address can't be recorded as video
+      if (!this.warnedSnap) { this.warnedSnap = true; this.cam.log('Recording is off for this camera: its address gives still pictures, not video. Add a video (RTSP) address as the main stream to record.'); }
+      return;
+    }
+    const args = ['-hide_banner', '-loglevel', 'error', '-fflags', '+genpts', ...inputArgs(this.url, { transport: this.cam.transportFor(this.url), user: c.user, pass: c.pass }),
       '-map', '0:v:0', ...(c.rec.audio ? ['-map', '0:a:0?', '-c:a', 'aac'] : ['-an']), '-c:v', 'copy',
       '-f', 'segment', '-segment_time', String(SEG), '-segment_format', 'mpegts', '-reset_timestamps', '1', '-strftime', '1',
       path.join(this.segDir, '%Y%m%d-%H%M%S.ts')];
