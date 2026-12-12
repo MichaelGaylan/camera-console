@@ -13,6 +13,7 @@
 ## 🔵 Build list
 - [ ] CAM-082 · Safe remote access from anywhere (iPhone over cell data) without opening router ports, e.g. a private VPN like Tailscale or WireGuard; builds on CAM-037 HTTPS · Safety · M · added 2026-12-12
 - [ ] CAM-071 · More iSpy buttons in the panel's button box: Record on Detect, Record on Alert, Record Off, Record All, Stop Record, Alerts On, Alerts Off, Snapshot All (Apply Schedule comes with CAM-025) · UI · M · added 2026-12-11
+- [ ] CAM-100 · Vehicle kinds add-on: recognize delivery vehicles (USPS mail truck, UPS, FedEx, Amazon, DHL), vehicle type (car, SUV, pickup, van, box truck) and color, so alerts and actions can say "Mail truck arrived" or "Unknown white pickup" and lists can treat delivery vehicles as known; own cars stay matched by plate (CAM-053). Needs a small classifier run on each vehicle YOLOX finds, trained by us on an Apache-2.0/MIT backbone with commercially usable pictures (no Ultralytics/GPL YOLO); color worked out from the picture, no model · Scan · L · added 2026-12-12
 - [ ] CAM-055 · Connect outside AI servers (CodeProject.AI, Blue Onyx, Plate Recognizer with the customer's own key) · Infra · M · added 2026-12-11
 - [ ] CAM-056 · Home Assistant, MQTT and webhooks for AI events · Infra · M · added 2026-12-11
 - [ ] CAM-057 · AI alert descriptions and text search ("red truck in driveway") with the customer's own local or cloud AI · UI · M · added 2026-12-11

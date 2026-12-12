@@ -32,3 +32,13 @@ Plan and market research: https://claude.ai/artifact/2nzSKiM922G42xnwFmFRfx
 - Face prints, face pictures and plates live in `data/ai.json` and `data/faces` only, never in config.json and never sent out.
 - Faces and plates that match nobody are deleted after "Keep sightings" days (30); **Delete all face data** wipes prints and pictures.
 - The gate opens only when everything seen is known. Faces and plates can be fooled, so the guide calls it a convenience, not a lock.
+
+## Planned: vehicle kinds (CAM-100, Build list)
+
+- Second step after YOLOX: crop each car/truck/bus it finds and run a small classifier for
+  delivery vehicles (USPS, UPS, FedEx, Amazon, DHL) and body type (car, SUV, pickup, van, box truck).
+- Color comes from the crop's pixels (main color by hue), no model needed.
+- Results join `decide()`: lists can mark "Delivery vehicles" as known, and alert text says e.g. "Mail truck arrived".
+- License rules: train our own weights on an Apache-2.0 or MIT backbone, with pictures we may use commercially
+  (our own, or datasets whose terms allow selling). Not Ultralytics YOLO (AGPL), not YOLOv7/v9 (GPL), not YOLO-NAS weights.
+  Recognizing company vans by their look is fine; the guide names the companies only to describe what is found.
