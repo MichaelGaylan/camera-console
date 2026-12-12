@@ -203,6 +203,21 @@ video{display:block;width:100%;background:#000;max-height:70vh}
 .cols label{display:flex;align-items:center;gap:8px;border:1px solid #c8c8c8;background:#fff;padding:4px 8px;min-height:36px;font-size:13px}
 .cols input[type=color]{width:42px;height:26px;padding:0;border:1px solid #7a7a7a;background:#fff;flex:none}
 .wall:fullscreen{overflow:auto}
+/* Camera wall layout (CAM-103-105): free places and sizes in 48 units across, Save and Lock layout */
+.wallbar{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:0 0 8px}.wallbar .note{margin:0;flex:1}
+.lybar{display:flex;flex-wrap:wrap;align-items:center;gap:4px}.lybar button{min-height:24px;padding:1px 9px;font-size:13px}
+.lybar button[aria-pressed=true]{background:#cce4f7;border-color:#99c9ef}
+#lyState{font-size:12px;color:#fff;margin-right:4px}#lyState.dirty{color:#ffe08a;font-weight:600}
+.wall:fullscreen .lybar{display:none}
+.grid.free{display:block;position:relative;height:calc(var(--u) * var(--rows))}
+.grid.free .tile{position:absolute;display:flex;flex-direction:column;align-items:stretch;left:calc(var(--u) * var(--x) + 3px);top:calc(var(--u) * var(--y) + 3px);width:calc(var(--u) * var(--w) - 6px);height:calc(var(--u) * var(--h) - 6px)}
+.grid.free .tile img{flex:1 1 auto;min-height:0;aspect-ratio:auto;object-fit:contain;background:#000}
+.grid.free .tile .bar{flex:none}.grid.free .tile .st{aspect-ratio:auto;inset:0 0 21px 0}
+.grid .rsz{display:none}
+.grid.edit .tile{touch-action:none;user-select:none;-webkit-user-select:none;cursor:move}
+.grid.edit .rsz{display:block;position:absolute;right:0;bottom:0;width:16px;height:16px;cursor:nwse-resize;z-index:1;
+  background:linear-gradient(135deg,transparent 0 50%,#fff 50% 58%,transparent 58% 68%,#fff 68% 76%,transparent 76% 86%,#fff 86%)}
+.grid.edit .tile.drag{z-index:3;outline:2px dashed var(--hi);opacity:.9}
 @media(max-width:600px){.pane textarea{font-size:16px}#sTabs button{min-height:34px;flex:1 1 auto}}
 code{background:#f3f3f3;padding:0 3px;overflow-wrap:anywhere;font-size:13px}
 /* Updates (CAM-072-075) */
@@ -249,7 +264,12 @@ a.btn{display:inline-flex;align-items:center;min-height:28px;border-radius:3px;b
 
 <main id="v-live" class="live">
   <section class="wall" aria-label="Live cameras">
-    <p class="note" id="conn">Tap a camera to open its settings.</p>
+    <div class="wallbar"><p class="note" id="conn">Tap a camera to open its settings.</p>
+      <span class="lybar" id="lyBar" role="toolbar" aria-label="Screen layout" hidden><span id="lyState" aria-live="polite"></span>
+        <button id="lyUndo" hidden title="Put the cameras back where they were last saved">Undo changes</button>
+        <button id="lyArr" title="Line the cameras up in even rows">Arrange</button>
+        <button id="lySave" title="Keep the cameras where they are now">Save layout</button>
+        <button id="lyLock" aria-pressed="false" title="Locked: cameras can't be moved or resized by accident">Lock layout</button></span></div>
     <div class="grid" id="grid"></div>
   </section>
   <div class="shade" id="shade"></div>
@@ -483,6 +503,7 @@ a.btn{display:inline-flex;align-items:center;min-height:28px;border-radius:3px;b
       <input type="file" id="aiFile" accept=".xml,text/xml">
       <div id="aiList" class="small"></div>
       <div class="row" id="aiGoRow" hidden><button type="button" class="pri" id="aiGo">Add checked cameras</button></div>
+      <p class="small mute" style="margin:0">Moving from another Camera Console computer? Use <button type="button" class="lnk" id="aiToTransfer">Settings → Export / Import</button> instead.</p>
     </div>
     <div id="aFields" class="pane" data-legend="This camera">
       <div class="f"><label for="addName">Name</label><input type="text" id="addName" placeholder="Front Porch"></div>
@@ -558,6 +579,7 @@ a.btn{display:inline-flex;align-items:center;min-height:28px;border-radius:3px;b
       <button type="button" role="tab" data-st="logging">Logging</button>
       <button type="button" role="tab" data-st="colors">Colors</button>
       <button type="button" role="tab" data-st="updates">Updates</button>
+      <button type="button" role="tab" data-st="transfer">Export / Import</button>
     </div>
     <div class="pane" data-spane="general" data-legend="General">
       <div class="f"><label for="gName">Console name</label><input type="text" id="gName" maxlength="60" placeholder="Camera Console"></div>
@@ -653,6 +675,30 @@ a.btn{display:inline-flex;align-items:center;min-height:28px;border-radius:3px;b
       <p class="small" style="margin:0" id="upState"></p>
       <div><button type="button" id="upNow">Check now</button><span class="chkres" id="upRes" role="status"></span></div>
     </div>
+    <div class="pane" data-spane="transfer" data-legend="Export / Import" hidden>
+      <div class="mute small">Export camera list</div>
+      <p class="hint" style="margin:0">Saves every camera with all its settings in one file: addresses, motion settings, detection zones (boxes and shapes), alerts, recording, AI, and the screen layout. Import it on another computer to set it up the same way.</p>
+      <label class="chk"><input type="checkbox" id="xPw">Include camera passwords</label>
+      <div id="xPwRow" hidden style="display:grid;gap:6px">
+        <input type="password" id="xFp" placeholder="File password (at least 8 characters)" autocomplete="new-password" aria-label="File password">
+        <input type="password" id="xFp2" placeholder="Type the file password again" autocomplete="new-password" aria-label="Type the file password again">
+        <p class="hint" style="margin:0">The camera passwords are locked inside the file with this file password, and you type it when you import. It can't be recovered if you forget it. Still keep the file somewhere private.</p>
+      </div>
+      <p class="hint" id="xNoPw" style="margin:0">Without passwords, the file is safe to keep anywhere, and you type each camera's password again after importing (Camera tab).</p>
+      <div><button type="button" id="xGo">Export camera list</button><span class="chkres" id="xRes" role="status"></span></div>
+      <div class="mute small" style="margin-top:10px">Import camera list</div>
+      <p class="hint" style="margin:0">Pick a camera list exported from Camera Console (a <code>camera-list-….json</code> file). For iSpy's list use <b>Add camera → Import from iSpy</b>.</p>
+      <input type="file" id="iFile" accept=".json,application/json">
+      <div id="iInfo" class="small"></div>
+      <div id="iOpts" hidden style="display:grid;gap:6px">
+        <div id="iList" class="small cks" style="grid-template-columns:1fr"></div>
+        <label class="chk"><input type="checkbox" id="iRep" checked>Update cameras with the same name instead of adding a second one</label>
+        <label class="chk" id="iLayRow"><input type="checkbox" id="iLay" checked>Use the screen layout from the file</label>
+        <div id="iFpRow" hidden style="display:grid;gap:6px"><input type="password" id="iFp" placeholder="File password" autocomplete="off" aria-label="File password">
+          <p class="hint" style="margin:0">This file holds camera passwords. Type its file password to bring them along, or leave it empty to import without passwords.</p></div>
+        <div><button type="button" id="iGo">Import checked cameras</button><span class="chkres" id="iRes" role="status"></span></div>
+      </div>
+    </div>
     </div><div class="warnrow" id="setErr" role="alert"></div>
     <div class="sh-foot" style="padding:8px 0 0;border:0"><button type="button" id="setCancel">Cancel</button><button class="pri" type="submit">Save</button></div>
   </form></div></div>
@@ -731,6 +777,7 @@ async function boot(){
   if(!s.signedIn)return showAuth(s.needsSetup);
   $('#auth').hidden=true;$('#app').hidden=false;APP=b.APP_NAME;showName(s.name);applyColors(s.colors);$('#outBtn').hidden=!!s.trusted;
   [cams,events]=await Promise.all([api('/api/cams'),api('/api/events')]);
+  if(window.ccLayout)await window.ccLayout.load();
   renderWall();renderLog();setDock(dock);await loadClips();startStream();
   api('/api/update').then(showUpdate).catch(()=>{});
 }
@@ -743,6 +790,7 @@ function startStream(){
   es.addEventListener('clip',()=>{cp.all++;stats();if(cf.page===1)loadClipsSoon()});
   es.addEventListener('alert',e=>onAlert(JSON.parse(e.data)));
   es.addEventListener('update',e=>showUpdate(JSON.parse(e.data)));
+  es.addEventListener('layout',e=>window.ccLayout?.set(JSON.parse(e.data)));
   es.onerror=()=>{$('#conn').textContent='Lost connection to the console. Retrying…'};
 }
 function stopStream(){if(es){es.close();es=null}}
@@ -765,6 +813,7 @@ function renderWall(){
   $('#grid').innerHTML=cams.length?cams.map(c=>`<button class="tile" data-id="${esc(c.id)}"><img alt=""><span class="st"></span><span class="badge"></span><canvas hidden></canvas><div class="bar"><span class="nm">${esc(c.name)}</span><span class="small fps"></span><span class="lv"><span></span></span></div></button>`).join('')
     :'<div class="empty-wall"><b>No cameras yet.</b><p>Click <b>Add camera</b> at the top. You can import all your cameras from iSpy, or pick the brand and model.</p></div>';
   $$('.tile').forEach(t=>{pump(t.querySelector('img'),t.dataset.id,250);t.onclick=()=>openEd(t.dataset.id)});
+  if(window.ccLayout)window.ccLayout.render();
   $('#clipCam').innerHTML='<option value="">All cameras</option>'+cams.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');$('#clipCam').value=cf.cam;
   updateTiles();
 }
@@ -1078,7 +1127,7 @@ $('#coReset').onclick=()=>{$('#coMotion').value=COL_STD.motion;$('#coAlert').val
 for(const id of ['#coMotion','#coAlert','#coZone'])$(id).addEventListener('input',()=>applyColors(globalBody().colors)); // preview live
 $('#lgDl').onclick=()=>{location.href='/api/events/log.txt'};
 let savedColors=null;
-$('#setBtn').onclick=async()=>{const s=await api('/api/settings');$('#sRet').value=s.retentionDays;$('#sFf').value=s.ffmpeg;$('#sOld').value=$('#sNew').value=$('#sNew2').value='';fillNotify(s.notify);fillGlobal(s);savedColors=s.colors;sTab('general');$('#setErr').textContent='';$('#setOv').hidden=false};
+$('#setBtn').onclick=async()=>{const s=await api('/api/settings');$('#sRet').value=s.retentionDays;$('#sFf').value=s.ffmpeg;$('#sOld').value=$('#sNew').value=$('#sNew2').value='';fillNotify(s.notify);fillGlobal(s);savedColors=s.colors;sTab('general');window.ccTransfer?.reset();$('#setErr').textContent='';$('#setOv').hidden=false};
 function closeSet(){$('#setOv').hidden=true;if(savedColors)applyColors(savedColors)}
 $('#setX').onclick=$('#setCancel').onclick=closeSet;
 const notifyBody=()=>({email:{host:$('#eHost').value,port:+$('#ePort').value,secure:$('#eSec').checked,user:$('#eUser').value,pass:$('#ePass').value,clearPass:$('#ePassC').checked,
@@ -1230,10 +1279,13 @@ function waitForRestart(from){
   },4000);
 }
 
-window.cc={$,$$,esc,api,toast,addCam(c){cams.push(c);renderWall()},edit(id){tab='motion';openEd(id)},ed:()=>ed,queueSave,flush,cams:()=>cams,day,clock};
+async function openSettings(t){await $('#setBtn').onclick();sTab(t)}
+window.cc={$,$$,esc,api,toast,addCam(c){cams.push(c);renderWall()},setCams(list){cams=list;renderWall()},openSettings,edit(id){tab='motion';openEd(id)},ed:()=>ed,queueSave,flush,cams:()=>cams,day,clock};
 }
 </script>
 <script src="add-camera.js"></script>
 <script src="ai.js"></script>
+<script src="layout.js"></script>
+<script src="transfer.js"></script>
 </body>
 </html>

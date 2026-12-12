@@ -42,6 +42,17 @@ To open it on your iPhone, look under the password box, or at **About**: the con
 
 On a phone, windows stay full width and can't be moved.
 
+**Arranging the cameras on the screen.** On a computer, you can put each camera where you want it on the live screen and make it bigger or smaller, like in iSpy. The buttons for this sit above the cameras, on the right.
+
+- **Move a camera:** press on its picture and drag it to a new place. A short click still opens the camera's settings; only a drag moves it.
+- **Resize a camera:** drag the small striped corner at its bottom right. Tiles snap to an even grid, so they line up neatly.
+- Cameras never cover each other: a camera in the way slides down to make room.
+- **Arrange** lines all the cameras up in even rows (handy as a starting point).
+- **Save layout** keeps the cameras where they are now. Until you save, the line beside the buttons reads **Layout changed, not saved**, and **Undo changes** puts everything back where it was last saved.
+- **Lock layout** saves the layout and locks it, so cameras can't be moved or resized by accident; the line reads **🔒 Layout locked**. Click **Unlock layout** to change it again.
+
+The saved layout is kept on the camera computer, so it looks the same on every computer you open the console on, at any screen size, and in **Full screen**. A new camera goes below the others until you move it. On a phone the cameras show one under the other, in the order of the saved layout (top row first, left to right), and can't be dragged.
+
 ## 3. Add a camera
 
 Click **Add camera** at the top. The window has four tabs, one for each way to add a camera. The boxes at the bottom (**Name**, **Substream address**, **Main stream address**) are what gets saved; the tabs fill them in for you.
@@ -56,6 +67,10 @@ Click **Add camera** at the top. The window has four tabs, one for each way to a
 3. The list shows each iSpy camera with its addresses. The user name, password and RTSP mode from iSpy's camera settings come along too. iSpy keeps one address per camera, so the console guesses the substream from it when it knows the pattern (for example `subtype=0` becomes `subtype=1`). Untick any camera you don't want, then click **Add checked cameras**.
 
 If a guessed substream turns out to be wrong, the console uses the main address for live view by itself (with **Connection** set to **Automatic**, the standard). The file holds your camera passwords. The console reads it once and doesn't keep it.
+
+### Import a camera list from another Camera Console
+
+When you set up the console on a new computer, bring all your cameras over at once with **Settings → Export / Import** (see section 6). This tab's **Import from iSpy** has a link to it.
 
 ### Brand and model
 
@@ -194,7 +209,7 @@ The **Events** list under the clips shows connections, reconnections, alerts and
 
 ## 6. Settings
 
-Click **Settings** at the top. Its tabs match iSpy's Settings window: **General**, **Storage**, **Messaging**, **Email**, **Phone push**, **Connection alerts**, **IP access**, **Logging** and **Colors**, plus **Updates**. On a phone the tabs wrap onto several rows. **Save** keeps the changes on every tab. If something can't be saved (for example a folder the console can't write to), a red line under the tabs says why, and nothing is changed.
+Click **Settings** at the top. Its tabs match iSpy's Settings window: **General**, **Storage**, **Messaging**, **Email**, **Phone push**, **Connection alerts**, **IP access**, **Logging** and **Colors**, plus **Updates** and **Export / Import**. On a phone the tabs wrap onto several rows. **Save** keeps the changes on every tab. If something can't be saved (for example a folder the console can't write to), a red line under the tabs says why, and nothing is changed.
 
 ### General
 
@@ -306,6 +321,25 @@ The line under the settings says which version you have and when the console las
 
 While an update installs, the console is offline for about a minute: no live view, motion detection or recording. Your cameras, settings and recordings are kept.
 
+### Export / Import
+
+Use this to set up another computer the same way, or to keep a copy of your camera setup.
+
+**Export camera list** saves one file, named like `camera-list-2026-12-12.json`, to your Downloads folder. It holds every camera with all its settings: name, addresses, user name, connection, motion settings, **detection zones (boxes and shapes)**, alerts and their actions, recording, the AI tab, and the screen layout (including whether it's locked). It does not hold console-wide settings (email, push, storage folders and the rest of Settings), the people and face lists from **AI and people**, or recordings.
+
+**Camera passwords.** As standard the file has **no camera passwords**: they are taken out of every address too, so the file is safe to keep anywhere, and after importing you type each camera's password again on its **Camera** tab. To bring them along, tick **Include camera passwords** and choose a **file password** (at least 8 characters, typed twice). The camera passwords are then locked inside the file with that file password (strong AES-256 encryption), and you need it to import them. It can't be recovered if you forget it; you can still import the cameras without their passwords. Keep a file with passwords somewhere private anyway. Every export and import is noted in the Log.
+
+**Import camera list:**
+
+1. On the new computer, open **Settings → Export / Import** and click **Choose File** under **Import camera list**. Pick the exported file.
+2. The list shows each camera in the file, how many detection zones it has, and whether it will be a **new camera** or **update the camera with this name**. Untick any you don't want.
+3. **Update cameras with the same name instead of adding a second one** (ticked as standard) changes a camera that already has that name, so its recordings stay with it. Untick it to add every camera as a new one.
+4. **Use the screen layout from the file** (ticked as standard) puts the cameras where they were on the other computer.
+5. If the file holds camera passwords, type its **file password**, or leave the box empty to import without them. A wrong file password imports nothing and says so.
+6. Click **Import checked cameras**. The line beside the button says how many were added and updated, and the cameras start straight away.
+
+When an updated camera's file entry has no password, the password already on this computer is kept.
+
 ### Full screen
 
 On a computer, **Full screen** at the top shows the camera wall on the whole screen. Press **Esc** to leave. iPhone Safari doesn't allow full screen for web pages, so the button isn't shown there.
@@ -388,7 +422,7 @@ Everything is in `C:\CameraConsole\data` (Start menu → **Camera Console → Se
 - `updates`: the newest downloaded setup file and its install log (`setup.log`).
 - `ai.json` and `faces`: people, lists, plates, face prints and face pictures (AI and people). `models`: the AI models.
 
-Keep this folder private, and don't upload it to GitHub. To move to a new computer, install there, then copy the whole `data` folder over (restart the console afterwards). Only administrators can change files in `C:\CameraConsole`, so Windows may ask for permission when you delete something there by hand.
+Keep this folder private, and don't upload it to GitHub. To move your cameras to a new computer, use **Settings → Export / Import** (section 6). To move everything (settings, people lists and recordings too), install there, then copy the whole `data` folder over (restart the console afterwards). Only administrators can change files in `C:\CameraConsole`, so Windows may ask for permission when you delete something there by hand.
 
 What the console prints is in `C:\CameraConsole\logs`, which helps when something goes wrong.
 
