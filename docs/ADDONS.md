@@ -54,3 +54,13 @@ Licensing (CAM-043-051) will switch add-ons on by these ids; never rename one. A
 - Why Tailscale: no router ports, nothing public, free for personal use, WireGuard encryption, and an https address
   that also lets the iPhone microphone work later (CAM-036 Talk). Cloudflare Tunnel or port forwarding would put the
   console on the public internet behind only its password.
+
+## Planned: vehicle kinds (CAM-100, Build list)
+
+- Second step after YOLOX: crop each car/truck/bus it finds and run a small classifier for
+  delivery vehicles (USPS, UPS, FedEx, Amazon, DHL) and body type (car, SUV, pickup, van, box truck).
+- Color comes from the crop's pixels (main color by hue), no model needed.
+- Results join `decide()`: lists can mark "Delivery vehicles" as known, and alert text says e.g. "Mail truck arrived".
+- License rules: train our own weights on an Apache-2.0 or MIT backbone, with pictures we may use commercially
+  (our own, or datasets whose terms allow selling). Not Ultralytics YOLO (AGPL), not YOLOv7/v9 (GPL), not YOLO-NAS weights.
+  Recognizing company vans by their look is fine; the guide names the companies only to describe what is found.
