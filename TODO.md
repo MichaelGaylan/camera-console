@@ -8,10 +8,10 @@
 - [ ] CAM-015 · Bring your cameras over from iSpy: Add camera → Import from iSpy → pick objects.xml (0.8.0 and later) · Data · S · added 2026-12-11 — steps in docs/USER-GUIDE.md section 3
 - [ ] CAM-016 · Set up alert email: make a Gmail app password, enter it in Settings → Email, send a test · Infra · S · added 2026-12-11 — steps in docs/USER-GUIDE.md section 6
 - [ ] CAM-017 · Set up phone push: install ntfy on iPhone, subscribe to the topic in Settings → Phone push, send a test · Infra · S · added 2026-12-11 — steps in docs/USER-GUIDE.md section 6
+- [ ] CAM-095 · Set up Remote access: install Tailscale on the camera PC and iPhone, sign in with the same account, Run unattended, Enable HTTPS, then Turn on remote access · Infra · S · added 2026-12-12 — six steps in the Remote access window and docs/USER-GUIDE.md section 8
 - [ ] CAM-038 · Tell Claude the model of each camera you want to talk through (Night Owl model numbers are on the label or in the Night Owl app), so we can check two-way audio support · Data · S · added 2026-12-11 — from 0.8.0, Add camera → Brand and model shows Talk support for each brand and Night Owl model
 
 ## 🔵 Build list
-- [ ] CAM-082 · Safe remote access from anywhere (iPhone over cell data) without opening router ports, e.g. a private VPN like Tailscale or WireGuard; builds on CAM-037 HTTPS · Safety · M · added 2026-12-12
 - [ ] CAM-071 · More iSpy buttons in the panel's button box: Record on Detect, Record on Alert, Record Off, Record All, Stop Record, Alerts On, Alerts Off, Snapshot All (Apply Schedule comes with CAM-025) · UI · M · added 2026-12-11
 - [ ] CAM-055 · Connect outside AI servers (CodeProject.AI, Blue Onyx, Plate Recognizer with the customer's own key) · Infra · M · added 2026-12-11
 - [ ] CAM-056 · Home Assistant, MQTT and webhooks for AI events · Infra · M · added 2026-12-11
@@ -20,13 +20,18 @@
 - [ ] CAM-059 · Line crossing, loitering and package left · Scan · M · added 2026-12-11
 - [ ] CAM-061 · Own plate-finder model trained on an Apache-2.0 detector, if the open-image-models weights license can't be confirmed · Safety · L · added 2026-12-11
 - [ ] CAM-036 · Talk: speak through a camera's speaker from the console (only cameras with two-way audio; needs CAM-037 for iPhone) · UI · L · added 2026-12-11
-- [ ] CAM-037 · HTTPS for the console on your home network (iPhone only allows the microphone on secure pages) · Safety · M · added 2026-12-11
+- [ ] CAM-037 · HTTPS for the console on your home network without Tailscale (iPhone only allows the microphone on secure pages; the Remote access address from 0.13.0 is already https, at home too) · Safety · M · added 2026-12-11
 - [ ] CAM-025 · Camera schedules and an Apply Schedule button (turn cameras or alerts on and off by time of day, like iSpy) · UI · L · added 2026-12-11
 - [ ] CAM-021 · Code-sign the setup program so Windows stops showing "Windows protected your PC" (needs a signing certificate, paid) · Infra · M · added 2026-12-11
 
 ## 🟡 Hold
 
 ## 🟣 Done
+### 0.13.0 · build 2026.12.12-19
+- [x] CAM-082 · Safe remote access from anywhere (iPhone over cell data) without opening router ports · Safety · M
+- [x] CAM-092 · Remote access add-on: private https address through Tailscale serve (never public Funnel), Remote access window with six self-ticking steps, Turn on / Turn off, Funnel warning · Safety · M
+- [x] CAM-093 · Settings → Add-ons: every add-on with a fixed id (for licensing later), what it does, on or off, and where to turn it on · UI · S
+- [x] CAM-094 · Remote sign-ins: never treated as trusted devices (even with localhost listed), Secure sign-in cookie over https, each remote sign-in noted in Events with the Tailscale account · Safety · S
 ### 0.12.1 · build 2026.12.12-18
 - [x] CAM-091 · People tab: each person is a name bar; clicking one opens it and closes the one open before (new person opens after Add person) · UI · S
 ### 0.12.0 · build 2026.12.12-17

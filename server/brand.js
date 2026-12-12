@@ -2,12 +2,13 @@
 // The brand is not legally cleared yet: change CREDIT_NAME (and APP_NAME) here only.
 export const APP_NAME = 'Camera Console';
 export const CREDIT_NAME = 'VYBEON';
-export const VERSION = '0.12.1';
-export const BUILD = '2026.12.12-18';
+export const VERSION = '0.13.0';
+export const BUILD = '2026.12.12-19';
 // Where the console looks for updates: a public GitHub repository that holds only the setup
 // files (the source code stays private). The build copies each release there.
 export const UPDATE_REPO = 'MichaelGaylan/camera-console-releases';
 export const NEWS = [
+  ['0.13.0', 'New Remote access add-on: use the console from anywhere, like your iPhone on cell data, through your own private Tailscale network, with nothing to change on your router. Click Remote access at the top and follow the six steps; each ticks itself when done. Settings → Add-ons lists all add-ons and which are on. Devices coming in through Remote access always need the password.'],
   ['0.12.1', 'AI and people → People: each person is now a bar with their name on it. Click a name to open that person; opening another closes the one before, so the list stays short.'],
   ['0.12.0', 'Detection zones you can reshape: click a zone to show its grab handles, then drag a corner or edge to resize it, or drag inside to move it. New Shape option: click points around any area (a driveway, a path, a slab) to make an odd-shaped zone, then drag its points to adjust. Motion and AI only count inside the shape.'],
   ['0.11.3', 'Check for updates (About) and Check now (Settings → Updates) show the result right beside the button, for example "You have the newest version", instead of a note at the bottom of the screen.'],
