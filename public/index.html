@@ -447,10 +447,10 @@ a.btn{display:inline-flex;align-items:center;min-height:28px;border-radius:3px;b
           <p class="hint">Motion with none of these in a zone (shadows, rain, trees) doesn't alert.</p>
           <div class="f"><label for="aiAlertOn">Alert when</label><select id="aiAlertOn" data-k="ai.alertOn"><option value="seen">Any of these is seen</option><option value="unknown">Someone not on the lists below is seen</option></select></div>
           <div class="f"><span class="lb">Known here</span><div class="cks" id="aiKnown"></div></div>
-          <p class="hint">People and vehicles on these lists count as known on this camera. Edit the lists in <b>AI and people</b>.</p>
-          <div class="f"><span class="lb">Recognise</span><div class="cks"><label class="chk"><input type="checkbox" data-k="ai.faces">Faces</label><label class="chk"><input type="checkbox" data-k="ai.plates">Number plates</label></div></div>
-          <div class="f"><span class="lb">Picture</span><label class="chk"><input type="checkbox" data-k="ai.hiRes">Use the main stream for faces and plates</label></div>
-          <p class="hint">Sharper, so faces and plates further away are read, but each check takes 1 to 3 seconds longer.</p>
+          <p class="hint">People and vehicles on these lists count as known on this camera. Edit the lists in <b>AI and people</b>. Tick <b>Delivery vehicles</b> so mail, UPS, FedEx, Amazon and DHL trucks count as known too (needs vehicle recognition).</p>
+          <div class="f"><span class="lb">Recognise</span><div class="cks"><label class="chk"><input type="checkbox" data-k="ai.faces">Faces</label><label class="chk"><input type="checkbox" data-k="ai.plates">Number plates</label><label class="chk"><input type="checkbox" data-k="ai.vehicles">Vehicle kinds and delivery trucks</label></div></div>
+          <div class="f"><span class="lb">Picture</span><label class="chk"><input type="checkbox" data-k="ai.hiRes">Use the main stream for faces, plates and vehicles</label></div>
+          <p class="hint">Sharper, so faces, plates and delivery trucks further away are recognised, but each check takes 1 to 3 seconds longer.</p>
           <div class="f"><label for="aiMin">Minimum sureness</label><input type="number" id="aiMin" min="0.2" max="0.95" step="0.05" data-k="ai.minScore"></div>
           <p class="hint">0.5 is a good start. Raise it if the AI mistakes things for people; lower it if it misses them.</p>
           <div class="zrow"><button type="button" id="aiTest">Test now</button><span id="aiTestOut" class="small"></span></div>
@@ -533,6 +533,7 @@ a.btn{display:inline-flex;align-items:center;min-height:28px;border-radius:3px;b
       <label class="chk"><input type="checkbox" id="aiOn">Turn on AI: spot people, vehicles and animals</label>
       <p class="hint" style="margin-left:0">Runs on this computer only, and only when motion is detected. Then open each camera's <b>AI</b> tab to choose what it looks for.</p>
       <label class="chk"><input type="checkbox" id="aiPlates">Read number plates</label>
+      <label class="chk"><input type="checkbox" id="aiVehicles">Recognise vehicles: delivery trucks (USPS, UPS, FedEx, Amazon, DHL), kind and color</label>
       <label class="chk"><input type="checkbox" id="aiFaces">Recognise faces</label>
       <div id="aiNotice" class="small" hidden style="border:1px solid #c9a500;background:#fffbe6;padding:8px">
         <b>Before you turn on face recognition</b>
@@ -546,6 +547,8 @@ a.btn{display:inline-flex;align-items:center;min-height:28px;border-radius:3px;b
       <div class="mute small">Models (downloaded once, then work offline)</div>
       <div class="acts" id="aiModels" style="min-height:0"></div>
       <div class="zrow"><button type="button" id="aiDl">Download now</button><span id="aiDlState" class="small"></span></div>
+      <div class="zrow"><label class="btn" id="aiTryBtn" style="display:inline-flex;align-items:center;cursor:pointer;border:1px solid #adadad;background:#e1e1e1;padding:2px 10px;min-height:28px"><input type="file" accept="image/*" hidden id="aiTry">Try a picture…</label><span id="aiTryOut" class="small"></span></div>
+      <p class="hint" style="margin-left:0">Pick a photo (like a mail truck or your own car) to see what the AI finds in it. Nothing is kept.</p>
       <div><button type="button" class="del" id="aiWipe">Delete all face data…</button></div>
     </div>
     <div class="pane" data-ipane="people" data-legend="People and their vehicles" hidden>

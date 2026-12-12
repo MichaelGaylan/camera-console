@@ -1,6 +1,6 @@
 # Camera Console — User guide
 
-Version 0.18.0 · build 2026.12.12-25
+Version 0.23.0 · build 2026.12.12-30
 
 Camera Console replaces iSpy. It runs on your camera computer and you use it from any web browser on your home network, including your iPhone.
 
@@ -173,13 +173,13 @@ Lets the AI look at the picture before an alert goes out. Turn AI on first in **
 | Let AI look before alerting | When motion is detected in a zone, the AI checks the picture first. |
 | Look for | **People**, **Vehicles** and **Animals**. Motion with none of these in a zone (shadows, rain, swaying trees) gives no alert; the Events panel notes it at most once a minute. Things outside every zone are ignored, so a car parked outside the zones doesn't count. |
 | Alert when | **Any of these is seen**, or **Someone not on the lists below is seen**. With the second, family arriving gives no alert, only the **When known (AI)** actions. |
-| Known here | Which lists count as known on this camera, like **Family** for the front door or **Gate access** for the gate. |
-| Recognise | **Faces** and **Number plates**, if they're turned on in **AI and people**. |
-| Use the main stream for faces and plates | Takes one sharp picture from the main stream for faces and plates. Reads them from further away, but each check takes 1 to 3 seconds longer. |
+| Known here | Which lists count as known on this camera, like **Family** for the front door or **Gate access** for the gate. **Delivery vehicles** is always in this list: tick it so mail, UPS, FedEx, Amazon and DHL trucks count as known on this camera (needs vehicle recognition). |
+| Recognise | **Faces**, **Number plates** and **Vehicle kinds and delivery trucks**, if they're turned on in **AI and people**. |
+| Use the main stream for faces, plates and vehicles | Takes one sharp picture from the main stream for faces, plates and vehicles. Recognises them from further away, but each check takes 1 to 3 seconds longer. |
 | Minimum sureness | How sure the AI must be (0.2 to 0.95). 0.5 is a good start. |
-| Test now | Checks the current picture and says what would happen. |
+| Test now | Checks the current picture and says what would happen, and what each thing is, like "Mail truck 88%" or "white pickup 74%". |
 
-How it decides: each person whose face matches someone on a known list is known; any other person (including a person whose face can't be seen) is unknown. Each vehicle whose plate matches someone's plate is known; any other vehicle is unknown. Animals always count as unknown. If everyone and everything seen is known, the **When known (AI)** actions run (for example opening the gate); if anything is unknown, the alert goes out, saying who was recognised and what wasn't, like "Gaylan, unknown person".
+How it decides: each person whose face matches someone on a known list is known; any other person (including a person whose face can't be seen) is unknown. Each vehicle whose plate matches someone's plate is known. A delivery truck is known where **Delivery vehicles** is ticked. Any other vehicle is unknown, and with vehicle recognition on the alert says what it was, like "unknown white pickup" or "UPS truck arrived". Animals always count as unknown. If everyone and everything seen is known, the **When known (AI)** actions run (for example opening the gate); if anything is unknown, the alert goes out, saying who was recognised and what wasn't, like "Gaylan, unknown person".
 
 ### Copy To…
 
@@ -359,8 +359,8 @@ Click **AI and people** in the top bar. Everything runs on the camera computer: 
 
 ### Setup tab
 
-1. Tick **Turn on AI**, and also **Read number plates** and **Recognise faces** if you want them, then click **Save**.
-2. The first time, the console downloads the AI models (about 85 MB in all, once). The list shows each model and **Ready** when it's done. If a download fails, click **Download now** to try again.
+1. Tick **Turn on AI**, and also **Read number plates**, **Recognise vehicles** and **Recognise faces** if you want them, then click **Save**.
+2. The first time, the console downloads the AI models (about 85 MB in all, once, plus 100 MB for vehicle recognition). The list shows each model and **Ready** when it's done. If a download fails, click **Download now** to try again.
 3. Open each camera's **AI** tab (section 4) and tick **Let AI look before alerting**.
 
 **Recognise faces** shows a notice first. Some places require notice or written consent before face prints are recorded (for example Illinois, Texas and Washington, and Portland, Oregon limits it). Put up a sign that cameras with face recognition are in use, only add people who agreed, and don't aim cameras at neighbours' property or public footpaths. Tick the box to confirm, then **Save**.
@@ -369,9 +369,29 @@ Click **AI and people** in the top bar. Everything runs on the camera computer: 
 |---|---|
 | Keep sightings (days) | Faces and plates that matched nobody are deleted after this many days (30 to start). |
 | Face match strictness | How close a face must be to count as a match (0.3 to 0.8). 0.45 is a good start. Higher means fewer wrong matches, but family is called "unknown" more often. |
+| Try a picture… | Pick a photo, like one of a mail truck or your own car, to see what the AI finds in it. Nothing is kept. |
 | Delete all face data… | Deletes every face picture and face print and turns face recognition off. People and their plates stay. |
 
 The AI only runs when motion is detected, and a check usually takes well under a second, so it adds little load even with many cameras. If the AI ever fails or takes too long, the alert goes out as a plain motion alert, so you never miss one.
+
+### Recognising vehicles and delivery trucks
+
+**Recognise vehicles** tells you what each vehicle is:
+
+- **Delivery trucks**: USPS mail trucks, UPS, FedEx, Amazon and DHL. The alert says "Mail truck arrived", "UPS truck arrived", "FedEx truck arrived", "Amazon van arrived" or "DHL van arrived".
+- **Kind**: car, SUV, pickup, van, box truck, bus or motorcycle.
+- **Color**: white, black, silver, gray, red, blue, green, yellow, orange, brown or purple.
+
+So an alert can say "unknown white pickup" instead of only "vehicle". Your own cars are still recognised by their number plate (People tab).
+
+Getting a "Mail truck arrived" email or push:
+
+1. On the street camera's **AI** tab, tick **Let AI look before alerting** and **Vehicles** under **Look for**, and **Vehicle kinds and delivery trucks** under **Recognise**.
+2. Leave **Alert when** on **Any of these is seen**. The alert email and push now say "Mail truck arrived".
+
+Or, if you only want alerts for strangers: choose **Alert when: Someone not on the lists below is seen** and tick **Delivery vehicles** under **Known here**. Then delivery trucks don't set off the alert; they run the **When known (AI)** actions instead (add an email or push there if you still want a note when the mail comes). If that camera also opens a gate on **When known (AI)**, delivery trucks would open it too, so don't tick **Delivery vehicles** on a gate camera unless you want that.
+
+Each vehicle takes about a fifth of a second to recognise, and only when motion is seen. Sun glare, night pictures and far-away trucks make it less sure; when it isn't sure enough, it says only the kind and color, or just "vehicle". Use the main stream (AI tab) for trucks far from the camera. Trucks are recognised by their look and markings; a delivery van without markings counts as an ordinary van.
 
 ### People tab
 

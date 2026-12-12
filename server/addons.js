@@ -14,6 +14,7 @@ import { KINDS, kindOf, cosine, plateKey, plateMatch } from './ai/decode.js';
 import { NEEDS, MODELS, haveModel, modelStatus, download } from './ai/models.js';
 import { inputArgs } from './recorder.js';
 import { inZone } from './motion.js';
+import { DELIVERY, describe } from './ai/vehicle.js';
 export { camAiDefaults, cleanCamAi } from './ai/defaults.js';
 
 const FILE = path.join(DATA, 'ai.json');
@@ -23,7 +24,7 @@ const str = (v, n) => String(v ?? '').trim().slice(0, n);
 
 export function aiDefaults() {
   return {
-    settings: { enabled: false, faces: false, plates: false, consentAt: null, keepDays: 30, faceMatch: 0.45 },
+    settings: { enabled: false, faces: false, plates: false, vehicles: false, consentAt: null, keepDays: 30, faceMatch: 0.45 },
     groups: [{ id: 'family', name: 'Family' }],
     people: [], // { id, name, groups: [groupId], plates: ['ABC123'], faces: [{ id, print: [128], at }] }
     seen: [],   // recent faces and plates nobody was matched to, so they can be added to a person
@@ -64,18 +65,38 @@ export function decide(result, camAi, store) {
     // Someone recognised but not on this camera's lists still counts as unknown here.
     for (const f of faces.filter(f => f.person && !ok(f.person))) parts.push(f.person.name + ' (not on this camera\'s list)');
   }
+  const deliveries = [];
   if (cars) {
-    for (const p of plates) parts.push(ok(p.person) ? `${p.person.name}'s vehicle ${p.text}` : `unknown vehicle ${p.text}`);
-    const unread = Math.max(0, cars - plates.length); // vehicles whose plate couldn't be read
-    if (unread) parts.push(unread === 1 ? 'vehicle' : unread + ' vehicles');
-    if (cars > knownPlates.length) unknown.push('vehicle');
+    // Pair each plate with the vehicle it was found on (plates without a box go to vehicles in order).
+    const vehicles = seen.filter(o => kindOf(o.label) === 'vehicle'), free = [...plates];
+    const pairs = vehicles.map(v => { const i = free.findIndex(p => p.box && v.box && within(p.box, v.box)); return { v, p: i >= 0 ? free.splice(i, 1)[0] : null }; });
+    for (const x of pairs) if (!x.p && free.length) x.p = free.shift();
+    let plain = 0;
+    for (const { v, p } of pairs) {
+      const what = describe(v.vehicle), d = v.vehicle?.delivery;
+      if (p && ok(p.person)) parts.push(`${p.person.name}'s vehicle ${p.text}`);
+      else if (d) {
+        // Delivery trucks count as known where the camera ticks "Delivery vehicles" (CAM-100).
+        parts.push(DELIVERY[d] + ' arrived'); deliveries.push(DELIVERY[d]);
+        if (!allowed.has('delivery')) unknown.push(DELIVERY[d]);
+      }
+      else if (p) { parts.push(`unknown ${what || 'vehicle'} ${p.text}`); unknown.push('vehicle'); }
+      else if (what) { parts.push('unknown ' + what); unknown.push('vehicle'); }
+      else { plain++; unknown.push('vehicle'); }
+    }
+    for (const p of free) parts.push(ok(p.person) ? `${p.person.name}'s vehicle ${p.text}` : `unknown vehicle ${p.text}`); // more plates than vehicles
+    if (plain) parts.push(plain === 1 ? 'vehicle' : plain + ' vehicles'); // vehicles whose plate couldn't be read
   }
   if (animals) { const t = animals === 1 ? seen.find(o => kindOf(o.label) === 'animal').label : animals + ' animals'; parts.push(t); unknown.push(t); }
   const reason = parts.join(', ');
+  if (allowed.has('delivery')) for (const d of deliveries) if (!names.includes(d)) names.push(d);
   const anyKnown = names.length > 0;
   if (camAi.alertOn === 'unknown') return { verdict: unknown.length ? 'alert' : 'known', reason, names, plates: plates.map(p => p.text), unknown, anyKnown };
   return { verdict: 'alert', reason, names, plates: plates.map(p => p.text), unknown, anyKnown };
 }
+
+// Is box a (a plate) mostly inside box b (a vehicle)? Its middle is enough.
+function within(a, b) { const x = (a[0] + a[2]) / 2, y = (a[1] + a[3]) / 2; return x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3]; }
 
 // Only things that touch a motion zone count, so cars parked outside the zones don't set off alerts.
 export function inZones(objects, zones, w, h) {
@@ -107,7 +128,7 @@ export class AddOns {
   get settings() { return this.store.settings; }
 
   // Which models are needed for what's turned on, and whether they're here.
-  needed() { const S = this.settings; return [...NEEDS.objects, ...(S.faces ? NEEDS.faces : []), ...(S.plates ? NEEDS.plates : [])]; }
+  needed() { const S = this.settings; return [...NEEDS.objects, ...(S.faces ? NEEDS.faces : []), ...(S.plates ? NEEDS.plates : []), ...(S.vehicles ? NEEDS.vehicles : [])]; }
   ready() { return this.settings.enabled && NEEDS.objects.every(haveModel); }
   status() {
     return { settings: this.settings, models: modelStatus(), needed: this.needed(), missing: this.needed().filter(m => !haveModel(m)),
@@ -145,14 +166,29 @@ export class AddOns {
   async check(cam) {
     const S = this.settings, A = cam.cfg.ai;
     const want = { objects: true, faces: S.faces && A.faces && A.look.includes('person') && NEEDS.faces.every(haveModel),
-      plates: S.plates && A.plates && A.look.includes('vehicle') && NEEDS.plates.every(haveModel) };
+      plates: S.plates && A.plates && A.look.includes('vehicle') && NEEDS.plates.every(haveModel),
+      vehicles: S.vehicles && A.vehicles !== false && A.look.includes('vehicle') && NEEDS.vehicles.every(haveModel) };
     const small = cam.jpeg; if (!small) throw new Error('no picture yet');
-    const big = (want.faces || want.plates) && A.hiRes && cam.cfg.recordUrl ? await grabFrame(cam.ffmpegPath, cam.cfg.recordUrl, 5000, { transport: cam.transportFor(cam.cfg.recordUrl), user: cam.cfg.user, pass: cam.cfg.pass }).catch(() => null) : null;
-    const result = await this.call('analyze', { small, big, want, minScore: Math.min(0.4, A.minScore) }, big ? 10000 : 6000);
+    const big = (want.faces || want.plates || want.vehicles) && A.hiRes && cam.cfg.recordUrl ? await grabFrame(cam.ffmpegPath, cam.cfg.recordUrl, 5000, { transport: cam.transportFor(cam.cfg.recordUrl), user: cam.cfg.user, pass: cam.cfg.pass }).catch(() => null) : null;
+    const result = await this.call('analyze', { small, big, want, minScore: Math.min(0.4, A.minScore) }, (big ? 10000 : 6000) + (want.vehicles ? 2000 : 0));
     result.objects = inZones(result.objects, cam.cfg.motion.zones, result.w, result.h);
     const d = decide(result, A, this.store);
     this.remember(cam, result, d);
     return { ...d, result };
+  }
+
+  // "Try a picture" (AI and people → Setup): what the AI makes of a photo, with nothing saved.
+  async tryPicture(jpeg) {
+    if (!this.ready()) throw new Error('Turn on AI and let the models download first.');
+    const S = this.settings;
+    const want = { objects: true, faces: false, plates: S.plates && NEEDS.plates.every(haveModel), vehicles: S.vehicles && NEEDS.vehicles.every(haveModel) };
+    const r = await this.call('analyze', { small: jpeg, big: null, want, minScore: 0.4 }, 30000);
+    const things = r.objects.map(o => {
+      const v = o.vehicle, words = describe(v) || o.label;
+      const plate = r.plates.find(p => within(p.box, o.box));
+      return { label: o.label, score: +o.score.toFixed(2), text: words + (plate ? ' ' + plate.text : ''), vehicle: v || null };
+    });
+    return { ms: r.ms, w: r.w, h: r.h, things, vehiclesOn: want.vehicles };
   }
 
   // Keep faces and plates that matched nobody for a while, so they can be added to someone.
@@ -240,6 +276,7 @@ export class AddOns {
     const S = this.settings, n = (v, lo, hi, d) => { v = Number(v); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
     if (typeof b.enabled === 'boolean') S.enabled = b.enabled;
     if (typeof b.plates === 'boolean') S.plates = b.plates;
+    if (typeof b.vehicles === 'boolean') S.vehicles = b.vehicles;
     if (typeof b.faces === 'boolean') {
       if (b.faces && !S.consentAt && b.consent !== true) throw new Error('Face recognition: tick the box to confirm you read the notice.');
       if (b.faces && !S.consentAt) S.consentAt = Date.now();

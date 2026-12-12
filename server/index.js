@@ -268,11 +268,16 @@ app.get('/api/ai/pic/:id.jpg', (req, res) => {
   if (!/^[a-f0-9]{12}$/.test(req.params.id)) return res.status(404).end();
   res.set('Cache-Control', 'private, max-age=86400').sendFile(path.join(FACE_DIR, req.params.id + '.jpg'), err => { if (err && !res.headersSent) res.status(404).end(); });
 });
+// "Try a picture" (AI and people → Setup): what the AI sees in a photo you pick. Nothing is kept.
+app.post('/api/ai/try', express.raw({ type: 'image/jpeg', limit: '8mb' }), async (req, res) => {
+  try { if (!req.body?.length) throw new Error('Pick a photo.'); res.json(await ai.tryPicture(req.body)); }
+  catch (e) { res.status(400).json({ error: e.message }); }
+});
 // "Test now" on a camera's AI tab: look at the current picture and say what the AI would do.
 app.post('/api/cams/:id/ai-test', async (req, res) => {
   const cam = cams.get(req.params.id); if (!cam) return res.status(404).json({ error: 'No such camera.' });
   if (!ai.ready()) return res.status(400).json({ error: 'Turn on AI and let the models download first (AI and people → Setup).' });
-  try { const d = await ai.check(cam); res.json({ verdict: d.verdict, reason: d.reason, ms: d.result.ms, objects: d.result.objects.map(o => ({ label: o.label, score: +o.score.toFixed(2), box: o.box })) }); }
+  try { const d = await ai.check(cam); res.json({ verdict: d.verdict, reason: d.reason, ms: d.result.ms, objects: d.result.objects.map(o => ({ label: o.label, score: +o.score.toFixed(2), box: o.box, vehicle: o.vehicle || null })) }); }
   catch (e) { res.status(400).json({ error: e.message }); }
 });
 

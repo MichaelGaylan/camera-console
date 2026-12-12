@@ -13,7 +13,6 @@
 ## 🔵 Build list
 - [ ] CAM-082 · Safe remote access from anywhere (iPhone over cell data) without opening router ports, e.g. a private VPN like Tailscale or WireGuard; builds on CAM-037 HTTPS · Safety · M · added 2026-12-12
 - [ ] CAM-071 · More iSpy buttons in the panel's button box: Record on Detect, Record on Alert, Record Off, Record All, Stop Record, Alerts On, Alerts Off, Snapshot All (Apply Schedule comes with CAM-025) · UI · M · added 2026-12-11
-- [ ] CAM-100 · Vehicle kinds add-on: recognize delivery vehicles (USPS mail truck, UPS, FedEx, Amazon, DHL), vehicle type (car, SUV, pickup, van, box truck) and color, so alerts and actions can say "Mail truck arrived" or "Unknown white pickup" and lists can treat delivery vehicles as known; own cars stay matched by plate (CAM-053). Needs a small classifier run on each vehicle YOLOX finds, trained by us on an Apache-2.0/MIT backbone with commercially usable pictures (no Ultralytics/GPL YOLO); color worked out from the picture, no model · Scan · L · added 2026-12-12
 - [ ] CAM-055 · Connect outside AI servers (CodeProject.AI, Blue Onyx, Plate Recognizer with the customer's own key) · Infra · M · added 2026-12-11
 - [ ] CAM-056 · Home Assistant, MQTT and webhooks for AI events · Infra · M · added 2026-12-11
 - [ ] CAM-057 · AI alert descriptions and text search ("red truck in driveway") with the customer's own local or cloud AI · UI · M · added 2026-12-11
@@ -28,6 +27,8 @@
 ## 🟡 Hold
 
 ## 🟣 Done
+### 0.23.0 · build 2026.12.12-30
+- [x] CAM-100 · Vehicle recognition add-on: delivery trucks (USPS, UPS, FedEx, Amazon, DHL), kind (car, SUV, pickup, van, box truck, bus, motorcycle) and color for each vehicle YOLOX finds; alerts say "Mail truck arrived" / "unknown white pickup"; "Delivery vehicles" under Known here; Try a picture in AI and people → Setup. Built on Google SigLIP B/16 (Apache-2.0) used zero-shot (no training needed), converted to 8-bit ONNX (99 MB) and hosted on the downloads repo's ai-models branch; color from pixels · Scan · L
 ### 0.18.0 · build 2026.12.12-25
 - [x] CAM-110 · Motion graph along the recording player's play line: the motion level of every second is saved with each clip (<name>.json beside the .mp4) and drawn as one plain line, low to high and back; click or drag to jump; thin dotted mark at the trigger · UI · M
 - [x] CAM-111 · Recording player's play bar always stays on screen (own play/pause, time, sound, full screen with the bar; space and arrow keys) instead of the browser's hiding controls · UI · S

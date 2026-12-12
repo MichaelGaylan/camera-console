@@ -4,6 +4,7 @@ import ort from 'onnxruntime-node';
 import { decode, encode, letterbox, crop, alignFace } from './image.js';
 import { yolox, yunet, plates, plateText, kindOf } from './decode.js';
 import { MODELS, PLATE_OCR, modelPath, haveModel } from './models.js';
+import { classify, colorOf } from './vehicle.js';
 
 const sessions = {};
 async function session(id) {
@@ -61,15 +62,24 @@ export async function platesIn(img, box = [0, 0, img.width, img.height], minScor
   return res;
 }
 
+// What one vehicle is: delivery truck, kind and color. box in picture pixels.
+export async function vehicleIn(img, box, label) {
+  const c = crop(img, box, 224, 224, 0.05), S = 224 * 224, t = new Float32Array(3 * S);
+  for (let i = 0; i < S; i++) for (let ch = 0; ch < 3; ch++) t[ch * S + i] = c.rgb[i * 3 + ch] / 127.5 - 1;
+  const out = await run('vehicleKind', { pixels: new ort.Tensor('float32', t, [1, 3, 224, 224]) });
+  return { ...classify(out.embedding.data, label), color: colorOf(crop(img, box, 96, 64).img) };
+}
+
 // Look at one camera picture. small = the live (substream) JPEG; big = an optional main-stream JPEG
-// used for faces and plates. want = { objects, faces, plates }.
+// used for faces, plates and vehicles. want = { objects, faces, plates, vehicles }.
 export async function analyze({ small, big, want, minScore = 0.5 }) {
   const t0 = Date.now(), img = decode(small), res = { objects: [], faces: [], plates: [], w: img.width, h: img.height };
   res.objects = want.objects !== false ? await objects(img, minScore) : [];
-  if (!want.faces && !want.plates) return { ...res, ms: Date.now() - t0 };
+  if (!want.faces && !want.plates && !want.vehicles) return { ...res, ms: Date.now() - t0 };
   let hi = img, k = 1;
   if (big) { try { hi = decode(big); k = hi.width / img.width; } catch { hi = img; } }
   const scale = b => b.map(v => Math.round(v * k));
+  let vehicles = 0;
   for (const o of res.objects) {
     const kind = kindOf(o.label), b = scale(o.box);
     if (want.faces && kind === 'person' && res.faces.length < 5) {
@@ -78,6 +88,10 @@ export async function analyze({ small, big, want, minScore = 0.5 }) {
     }
     if (want.plates && kind === 'vehicle' && res.plates.length < 5)
       for (const p of await platesIn(hi, b)) res.plates.push({ ...p, box: p.box.map(v => Math.round(v / k)) });
+    // Bicycles are left out; at most 4 vehicles per look, so a full street doesn't hold up the alert.
+    if (want.vehicles && kind === 'vehicle' && o.label !== 'bicycle' && vehicles < 4 && b[2] - b[0] >= 24 && b[3] - b[1] >= 24) {
+      vehicles++; o.vehicle = await vehicleIn(hi, b, o.label);
+    }
   }
   return { ...res, ms: Date.now() - t0 };
 }

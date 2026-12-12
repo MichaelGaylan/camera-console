@@ -2,12 +2,13 @@
 // The brand is not legally cleared yet: change CREDIT_NAME (and APP_NAME) here only.
 export const APP_NAME = 'Camera Console';
 export const CREDIT_NAME = 'VYBEON';
-export const VERSION = '0.18.0';
-export const BUILD = '2026.12.12-25';
+export const VERSION = '0.23.0';
+export const BUILD = '2026.12.12-30';
 // Where the console looks for updates: a public GitHub repository that holds only the setup
 // files (the source code stays private). The build copies each release there.
 export const UPDATE_REPO = 'MichaelGaylan/camera-console-releases';
 export const NEWS = [
+  ['0.23.0', 'Vehicle recognition: AI and people → Setup → Recognise vehicles tells delivery trucks (USPS mail truck, UPS, FedEx, Amazon, DHL) apart from other vehicles, and says each vehicle\'s kind (car, SUV, pickup, van, box truck) and color. Alerts say "Mail truck arrived" or "unknown white pickup". Tick Delivery vehicles under Known here on a camera\'s AI tab so delivery trucks count as known there. Try a picture shows what the AI makes of any photo.'],
   ['0.18.0', 'Recording player: the play bar now stays on screen all the time instead of hiding. The play line shows a line graph of how much motion there was through the clip, so you can see where the most movement is and click straight to it. A thin dotted mark shows where the alert or motion started the recording. Works for recordings made from this version on.'],
   ['0.15.1', 'Update available is now orange and sits in the Recordings panel\'s title bar, so it stands out. If the Recordings panel is hidden, it shows on the top bar instead. Click it to see what\'s new and install.'],
   ['0.15.0', 'Arrange the camera wall like iSpy: drag a camera to move it, drag its corner to resize it, then Save layout. Lock layout stops cameras moving by accident, and Arrange lines them up in even rows. New Settings → Export / Import: save your whole camera list (every setting, detection zones and the layout) to one file and import it on another computer. Camera passwords stay out of the file unless you choose to include them, locked with a file password.'],

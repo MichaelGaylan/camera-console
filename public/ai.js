@@ -8,12 +8,12 @@ function fillCam(ed) {
   if (!st) api('/api/ai').then(s => { st = s; const e = window.cc.ed(); if (e) fillCam(e); }).catch(() => {});
   const A = ed.ai;
   $$('#aiLook input').forEach(i => { i.checked = A.look.includes(i.value); });
-  const groups = st ? st.groups : [{ id: 'family', name: 'Family' }];
+  const groups = [...(st ? st.groups : [{ id: 'family', name: 'Family' }]), { id: 'delivery', name: 'Delivery vehicles' }];
   $('#aiKnown').innerHTML = groups.map(g => `<label class="chk"><input type="checkbox" value="${esc(g.id)}"${A.known.includes(g.id) ? ' checked' : ''}>${esc(g.name)}</label>`).join('');
   const S = st && st.settings;
   $('#aiCamState').textContent = !S || !S.enabled ? 'AI is off for the whole console. Turn it on in AI and people (top bar).'
     : st.missing.length ? 'The AI models are still downloading (AI and people → Setup).'
-    : (!S.faces ? 'Face recognition is off in AI and people. ' : '') + (!S.plates ? 'Plate reading is off in AI and people.' : '');
+    : (!S.faces ? 'Face recognition is off in AI and people. ' : '') + (!S.plates ? 'Plate reading is off in AI and people. ' : '') + (!S.vehicles ? 'Vehicle recognition is off in AI and people.' : '');
   $('#aiTestOut').textContent = '';
 }
 function camChanged() {
@@ -30,9 +30,16 @@ $('#aiTest').onclick = async () => {
   try {
     const r = await api('/api/cams/' + encodeURIComponent(ed.id) + '/ai-test', { method: 'POST' });
     const what = { nothing: 'No alert', alert: 'Would alert', known: 'Known only, no alert (known actions run)' }[r.verdict];
-    $('#aiTestOut').textContent = `${what}: ${r.reason || 'nothing on the list'} · ${r.objects.map(o => o.label + ' ' + Math.round(o.score * 100) + '%').join(', ') || 'nothing seen'} · ${r.ms} ms`;
+    $('#aiTestOut').textContent = `${what}: ${r.reason || 'nothing on the list'} · ${r.objects.map(o => thing(o) + ' ' + Math.round(o.score * 100) + '%').join(', ') || 'nothing seen'} · ${r.ms} ms`;
   } catch (e) { $('#aiTestOut').textContent = e.message; }
 };
+
+// One thing the AI saw, in words: "Mail truck", "white pickup" or just "car".
+const DELIVERY = { usps: 'Mail truck', ups: 'UPS truck', fedex: 'FedEx truck', amazon: 'Amazon van', dhl: 'DHL van' };
+function thing(o) {
+  const v = o.vehicle; if (!v) return o.label;
+  return v.delivery ? DELIVERY[v.delivery] : [v.color, v.type].filter(Boolean).join(' ') || o.label;
+}
 
 // ---- The AI and people window ----
 function iTab(t) { $$('#iTabs [data-it]').forEach(b => b.setAttribute('aria-selected', b.dataset.it === t)); $$('[data-ipane]').forEach(p => { p.hidden = p.dataset.ipane !== t; }); $('#aiSave').hidden = t !== 'setup'; }
@@ -40,7 +47,7 @@ $('#iTabs').addEventListener('click', e => { const b = e.target.closest('[data-i
 async function load() { st = await api('/api/ai'); render(); }
 function render() {
   const S = st.settings;
-  $('#aiOn').checked = S.enabled; $('#aiPlates').checked = S.plates; $('#aiFaces').checked = S.faces;
+  $('#aiOn').checked = S.enabled; $('#aiPlates').checked = S.plates; $('#aiFaces').checked = S.faces; $('#aiVehicles').checked = !!S.vehicles;
   $('#aiKeep').value = S.keepDays; $('#aiMatch').value = S.faceMatch;
   $('#aiNotice').hidden = !($('#aiFaces').checked && !S.consentAt); $('#aiConsent').checked = false;
   $('#aiModels').innerHTML = Object.entries(st.models).filter(([id]) => st.needed.includes(id)).map(([, m]) =>
@@ -87,11 +94,21 @@ $('#aiBtn').onclick = async () => { err(); iTab('setup'); $('#aiOv').hidden = fa
 const close = () => { $('#aiOv').hidden = true; clearTimeout(poll); };
 $('#aiX').onclick = close; $('#aiClose').onclick = close;
 $('#aiFaces').onchange = () => { $('#aiNotice').hidden = !($('#aiFaces').checked && !st.settings.consentAt); };
-$('#aiSave').onclick = () => act(() => api('/api/ai/settings', { method: 'PUT', body: { enabled: $('#aiOn').checked, plates: $('#aiPlates').checked,
+$('#aiSave').onclick = () => act(() => api('/api/ai/settings', { method: 'PUT', body: { enabled: $('#aiOn').checked, plates: $('#aiPlates').checked, vehicles: $('#aiVehicles').checked,
   faces: $('#aiFaces').checked, consent: $('#aiConsent').checked, keepDays: +$('#aiKeep').value, faceMatch: +$('#aiMatch').value } })).then(ok => { if (ok) toast('AI settings saved'); });
 $('#aiDl').onclick = () => act(() => api('/api/ai/download', { method: 'POST' }));
 $('#aiWipe').onclick = () => { if (confirm('Delete every face picture and face print, and turn face recognition off? People and plates stay.')) act(() => api('/api/ai/delete-face-data', { method: 'POST' })).then(ok => { if (ok) toast('Face data deleted'); }); };
 
+$('#aiTry').onchange = async () => {
+  const f = $('#aiTry').files[0]; if (!f) return; err(); $('#aiTryOut').textContent = 'Looking…';
+  try {
+    const r = await fetch('/api/ai/try', { method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: await toJpeg(f) });
+    const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status);
+    $('#aiTryOut').textContent = (j.things.map(t => t.text + ' ' + Math.round(t.score * 100) + '%').join(', ') || 'Nothing found') + ` · ${j.ms} ms`
+      + (j.vehiclesOn ? '' : ' · Vehicle recognition is off or still downloading');
+  } catch (e) { $('#aiTryOut').textContent = e.message; }
+  $('#aiTry').value = '';
+};
 const platesOf = v => v.split(/[,;\s]+/).filter(Boolean);
 $('#pAdd').onclick = () => {
   const name = $('#pName').value.trim(); if (!name) { $('#pName').focus(); return; }

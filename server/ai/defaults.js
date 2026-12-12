@@ -3,7 +3,7 @@ import { KINDS } from './decode.js';
 const str = (v, n) => String(v ?? '').trim().slice(0, n);
 
 export function camAiDefaults() {
-  return { on: false, look: ['person', 'vehicle'], minScore: 0.5, alertOn: 'seen', known: ['family'], faces: true, plates: true, hiRes: false };
+  return { on: false, look: ['person', 'vehicle'], minScore: 0.5, alertOn: 'seen', known: ['family'], faces: true, plates: true, vehicles: true, hiRes: false };
 }
 export function cleanCamAi(b, prev = camAiDefaults()) {
   const a = b || {}, n = (v, lo, hi, d) => { v = Number(v); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
@@ -15,6 +15,7 @@ export function cleanCamAi(b, prev = camAiDefaults()) {
     known: Array.isArray(a.known) ? a.known.map(x => str(x, 40)).slice(0, 20) : prev.known,
     faces: typeof a.faces === 'boolean' ? a.faces : prev.faces,
     plates: typeof a.plates === 'boolean' ? a.plates : prev.plates,
+    vehicles: typeof a.vehicles === 'boolean' ? a.vehicles : prev.vehicles ?? true,
     hiRes: typeof a.hiRes === 'boolean' ? a.hiRes : prev.hiRes,
   };
 }
