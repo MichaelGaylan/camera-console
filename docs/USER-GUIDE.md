@@ -1,6 +1,6 @@
 # Camera Console — User guide
 
-Version 0.18.0 · build 2026.12.12-25
+Version 0.21.0 · build 2026.12.12-28
 
 Camera Console replaces iSpy. It runs on your camera computer and you use it from any web browser on your home network, including your iPhone.
 
@@ -164,6 +164,21 @@ To get a push on your phone for every camera, add **Send a phone push** to one c
 
 Video is copied straight from the camera and never re-encoded, so recording uses very little CPU. Clips are joined from 5-second pieces, so a clip can start up to 5 seconds before the buffer.
 
+### Schedule tab
+
+Turns the camera, its recording or its alerts on and off by itself at set times, like iSpy's schedule. For example: alerts on at 10:00 PM and off at 7:00 AM every day, or record continuously on weekdays from 8:00 AM and back to recording on alerts at 6:00 PM.
+
+| Setting | What it does |
+|---|---|
+| Use this schedule | Turns this camera's schedule on. Untick it to keep the lines but stop them running. |
+| Add | Adds a line. A new line copies the days of the line above it. The first line you add also ticks **Use this schedule**. |
+| Su Mo Tu We Th Fr Sa | The days the line runs. |
+| Time | When it runs, on the camera computer's clock. |
+| What happens | **Camera on**, **Camera off**, **Record on motion**, **Record on alert**, **Record continuously**, **Recording off**, **Alerts on** or **Alerts off**. These change the same settings as **Camera active** (Camera tab), **Recording mode** (Recording tab) and **Alerts enabled** (Alerts tab). |
+| Remove | Deletes that line. |
+
+The console checks the schedule every 15 seconds, and each line runs once at its time, so you can still change things by hand in between. The **Events** list notes each change, like "Schedule: Alerts on". If the camera computer was asleep or the console was stopped at a line's time, that line is skipped (unless it was less than 10 minutes ago); click **Apply Schedule** (section 5) to catch up.
+
 ### AI tab
 
 Lets the AI look at the picture before an alert goes out. Turn AI on first in **AI and people** (section 7).
@@ -183,7 +198,7 @@ How it decides: each person whose face matches someone on a known list is known;
 
 ### Copy To…
 
-Copies this camera's motion settings, zones, alerts (including the AI tab) and recording settings to the cameras you tick.
+Copies this camera's motion settings, zones, alerts (including the AI tab), recording settings and schedule to the cameras you tick. **Schedule** is unticked at first.
 
 ## 5. Recordings and events
 
@@ -212,7 +227,21 @@ The motion graph is saved with each recording made from version 0.18.0 on. Older
 
 **Clips that show a black picture.** Many cameras (Night Owl among them) record in H.265. iPhone Safari plays those as they are, but Chrome and Edge on most Windows PCs can't. When that happens, the player says "This clip is H.265, which this browser can't show. Making a viewing copy…" and a few seconds later the picture appears. The line under the video then ends with "Showing a viewing copy". The copy is only for watching: your recording is never changed, and only the newest 12 copies are kept, in a temporary folder that doesn't count toward the recordings size limit. **Keep** and **Delete recording** still act on the original.
 
-**All On / All Off** turn every camera on or off at once, like the **Camera active** box in each camera's settings. **All Off** asks you to click twice. Recording and alerts stop while a camera is off.
+**Buttons for every camera at once.** The buttons under the recordings work like iSpy's. Buttons that turn something off (**All Off**, **Record Off**, **Alerts Off**) ask you to click twice.
+
+| Button | What it does |
+|---|---|
+| All On / All Off | Turns every camera on or off, like the **Camera active** box on each camera's Camera tab. Recording and alerts stop while a camera is off. |
+| Record on Detect | Sets every camera's **Recording mode** to **On motion**. |
+| Record on Alert | Sets every camera's **Recording mode** to **On alert**. |
+| Record Off | Sets every camera's **Recording mode** to **No recording**. |
+| Record All | Starts recording every camera that's on right now, whatever its recording mode, and keeps recording until you click **Stop Record** (a long recording is saved as a new clip every **Max** seconds). These clips show **manual** as their trigger, so **Find** → `manual` finds them. A camera set to **No recording** has no buffer, so its clip starts when you click. |
+| Stop Record | Ends every recording now and saves the clips. A camera set to **Continuous** starts a new clip straight away. |
+| Alerts On / Alerts Off | Ticks or unticks **Alerts enabled** on every camera. |
+| Snapshot All | Saves the current picture from every camera that's showing one, as a `.jpg` named after the camera and the time, in a **snapshots** folder inside your recordings folder (Settings → Storage), one folder per day. The message says where. Snapshots are not deleted automatically. |
+| Apply Schedule | Puts every camera that uses a schedule (Schedule tab, section 4) how its schedule says it should be right now. For example, if alerts go on at 10:00 PM and off at 7:00 AM, at noon it turns that camera's alerts off. Use it after changing things by hand, or after the computer was off. |
+
+Each of these is noted in the **Events** list.
 
 The **Events** list under the clips shows connections, reconnections, alerts and saved recordings.
 
@@ -426,6 +455,7 @@ Everything is in `C:\CameraConsole\data` (Start menu → **Camera Console → Se
 
 - `config.json`: your settings and camera addresses, including camera passwords, the mail password and the push topic.
 - `clips`: your recordings, unless you chose another recordings folder in **Settings → Storage** Each recording is an `.mp4` with a `.jpg` picture and, from 0.18.0, a small `.json` file holding its motion graph.
+- `clips\snapshots`: pictures from **Snapshot All**, one folder per day (inside your chosen recordings folder, if you picked another one).
 - `segments`: the short rolling buffer.
 - `events.jsonl`: the event log.
 - `updates`: the newest downloaded setup file and its install log (`setup.log`).

@@ -12,7 +12,6 @@
 
 ## 🔵 Build list
 - [ ] CAM-082 · Safe remote access from anywhere (iPhone over cell data) without opening router ports, e.g. a private VPN like Tailscale or WireGuard; builds on CAM-037 HTTPS · Safety · M · added 2026-12-12
-- [ ] CAM-071 · More iSpy buttons in the panel's button box: Record on Detect, Record on Alert, Record Off, Record All, Stop Record, Alerts On, Alerts Off, Snapshot All (Apply Schedule comes with CAM-025) · UI · M · added 2026-12-11
 - [ ] CAM-100 · Vehicle kinds add-on: recognize delivery vehicles (USPS mail truck, UPS, FedEx, Amazon, DHL), vehicle type (car, SUV, pickup, van, box truck) and color, so alerts and actions can say "Mail truck arrived" or "Unknown white pickup" and lists can treat delivery vehicles as known; own cars stay matched by plate (CAM-053). Needs a small classifier run on each vehicle YOLOX finds, trained by us on an Apache-2.0/MIT backbone with commercially usable pictures (no Ultralytics/GPL YOLO); color worked out from the picture, no model · Scan · L · added 2026-12-12
 - [ ] CAM-055 · Connect outside AI servers (CodeProject.AI, Blue Onyx, Plate Recognizer with the customer's own key) · Infra · M · added 2026-12-11
 - [ ] CAM-056 · Home Assistant, MQTT and webhooks for AI events · Infra · M · added 2026-12-11
@@ -22,12 +21,14 @@
 - [ ] CAM-061 · Own plate-finder model trained on an Apache-2.0 detector, if the open-image-models weights license can't be confirmed · Safety · L · added 2026-12-11
 - [ ] CAM-036 · Talk: speak through a camera's speaker from the console (only cameras with two-way audio; needs CAM-037 for iPhone) · UI · L · added 2026-12-11
 - [ ] CAM-037 · HTTPS for the console on your home network (iPhone only allows the microphone on secure pages) · Safety · M · added 2026-12-11
-- [ ] CAM-025 · Camera schedules and an Apply Schedule button (turn cameras or alerts on and off by time of day, like iSpy) · UI · L · added 2026-12-11
 - [ ] CAM-021 · Code-sign the setup program so Windows stops showing "Windows protected your PC" (needs a signing certificate, paid) · Infra · M · added 2026-12-11
 
 ## 🟡 Hold
 
 ## 🟣 Done
+### 0.21.0 · build 2026.12.12-28
+- [x] CAM-071 · More iSpy buttons in the Recordings panel's button box: Record on Detect, Record on Alert, Record Off (every camera's recording mode), Record All / Stop Record (record every camera now until stopped), Alerts On / Off, Snapshot All (pictures to <recordings folder>\snapshots\<day>), Apply Schedule; buttons that turn things off ask for a second click · UI · M
+- [x] CAM-025 · Schedule tab on each camera: lines with days, time and an action (camera on/off, record on motion/alert/continuously/off, alerts on/off); checked every 15 s on the camera computer's clock; Apply Schedule sets each camera to what its schedule says now; Copy To can copy the schedule · UI · L
 ### 0.18.0 · build 2026.12.12-25
 - [x] CAM-110 · Motion graph along the recording player's play line: the motion level of every second is saved with each clip (<name>.json beside the .mp4) and drawn as one plain line, low to high and back; click or drag to jump; thin dotted mark at the trigger · UI · M
 - [x] CAM-111 · Recording player's play bar always stays on screen (own play/pause, time, sound, full screen with the bar; space and arrow keys) instead of the browser's hiding controls · UI · S

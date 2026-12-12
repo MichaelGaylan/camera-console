@@ -14,12 +14,13 @@ import * as brand from './brand.js';
 import { Notifier, publicNotify, cleanNotify } from './notify.js';
 import { AddOns, cleanCamAi, FACE_DIR } from './addons.js';
 import { cleanGlobal, compose, isTrusted, clientIp, MESSAGE_TAGS } from './settings.js';
-import { DEFAULT_MEDIA, clipPath, removeClipFiles, startStorageJobs, archiveKept } from './storage.js';
+import { DEFAULT_MEDIA, clipPath, removeClipFiles, startStorageJobs, archiveKept, mediaRoot } from './storage.js';
 import { playableCopy, videoCodec } from './playable.js';
 import { queryClips, keepClips, removeClips, expiredClips, cleanIds } from './clips.js';
 import { Updater, cleanUpdates } from './updates.js';
 import { cleanLayout } from './layout.js';
 import { buildExport, readExport, planImport } from './transfer.js';
+import { cleanSchedule, due, current, withAction, ACTION_WORDS } from './schedule.js';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const app = express();
@@ -117,6 +118,7 @@ function clean(body, prev) {
       inactivity: num(r.inactivity, 0, 600, pr.inactivity), min: num(r.min, 0, 3600, pr.min), max: num(r.max, 10, 7200, pr.max),
       calib: num(r.calib, 0, 300, pr.calib), audio: r.audio ?? pr.audio },
     ai: cleanCamAi(b.ai, prev.ai),
+    schedule: cleanSchedule(b.schedule, prev.schedule),
   };
 }
 function persist() { config.cams = [...cams.values()].map(c => c.cfg); saveConfig(); }
@@ -143,15 +145,77 @@ app.post('/api/cams/:id/copy', (req, res) => {
     if (p.zones) next.motion.zones = copy(src.motion.zones);
     if (p.alerts) { next.alerts = copy(src.alerts); next.ai = copy(src.ai); }
     if (p.rec) next.rec = copy(src.rec);
+    if (p.schedule) next.schedule = copy(src.schedule);
     cam.apply(next);
   }
   persist(); res.json({ ok: true });
 });
-// All On / All Off: turn every camera on or off at once.
+// The Recordings panel's buttons, like iSpy's (CAM-071). All On / All Off: every camera on or off.
+// Record on Detect / Record on Alert / Record Off: every camera's recording mode. Alerts On / Off.
+const allCfgs = () => [...cams.values()].map(c => c.cfg);
 app.post('/api/cams/all', (req, res) => {
-  const active = req.body.active !== false;
-  for (const cam of cams.values()) if (cam.cfg.active !== active) cam.apply({ ...cam.cfg, active });
-  persist(); res.json([...cams.values()].map(c => c.cfg));
+  const b = req.body || {}, mode = ['none', 'motion', 'alert', 'continuous'].includes(b.recMode) ? b.recMode : null;
+  const alerts = typeof b.alerts === 'boolean' ? b.alerts : null, active = mode || alerts !== null ? null : b.active !== false;
+  for (const cam of cams.values()) {
+    const c = cam.cfg;
+    if (active !== null && c.active !== active) cam.apply({ ...c, active });
+    if (mode && c.rec.mode !== mode) cam.apply({ ...c, rec: { ...c.rec, mode } });
+    if (alerts !== null && c.alerts.enabled !== alerts) cam.apply({ ...c, alerts: { ...c.alerts, enabled: alerts } });
+  }
+  if (mode) consoleLog(`Every camera set to ${{ none: 'no recording', motion: 'record on motion', alert: 'record on alert', continuous: 'record continuously' }[mode]} (from ${clientIp(req)}).`);
+  if (alerts !== null) consoleLog(`Alerts turned ${alerts ? 'on' : 'off'} for every camera (from ${clientIp(req)}).`);
+  persist(); res.json(allCfgs());
+});
+// Record All / Stop Record: start recording every camera that's on now, or end every recording now.
+app.post('/api/cams/record', (req, res) => {
+  const on = req.body?.on !== false; let n = 0;
+  for (const cam of cams.values()) if (on ? cam.recordNow() : cam.stopRecording()) n++;
+  consoleLog(on ? `Record All: recording ${n} camera${n === 1 ? '' : 's'} until Stop Record (from ${clientIp(req)}).` : `Stop Record: stopped ${n} recording${n === 1 ? '' : 's'} (from ${clientIp(req)}).`);
+  res.json({ count: n });
+});
+// Snapshot All: save the current picture of every camera to <recordings folder>\snapshots\<day>.
+app.post('/api/cams/snapshots', (req, res) => {
+  const d = new Date(), p = n => String(n).padStart(2, '0');
+  const day = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`, hms = `${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
+  const dir = path.join(mediaRoot(), 'snapshots', day);
+  const live = [...cams.values()].filter(cam => cam.jpeg && cam.status === 'live');
+  let n = 0;
+  if (!live.length) return res.json({ count: 0, folder: dir });
+  try {
+    fs.mkdirSync(dir, { recursive: true });
+    for (const cam of live) {
+      const name = (cam.cfg.name.replace(/[^\w -]+/g, '').trim() || cam.cfg.id) + ' ' + hms + '.jpg';
+      fs.writeFileSync(path.join(dir, name), cam.jpeg); n++;
+    }
+  } catch (e) { return res.status(500).json({ error: 'Could not save snapshots: ' + e.message }); }
+  consoleLog(`Snapshot All: saved ${n} picture${n === 1 ? '' : 's'} to ${dir}`);
+  res.json({ count: n, folder: dir });
+});
+
+// ---- Schedules (CAM-025): each camera's own times, checked every 15 seconds ----
+function runActs(cam, acts, why) {
+  let changed = 0;
+  for (const act of acts) {
+    const next = withAction(cam.cfg, act); if (!next) continue;
+    cam.apply(next); changed++; cam.log(`${why}: ${ACTION_WORDS[act]}`);
+  }
+  return changed;
+}
+let schedAt = Date.now();
+setInterval(() => {
+  // After the computer sleeps, catch up on at most the last 10 minutes; Apply Schedule does the rest.
+  const now = Date.now(), from = Math.max(schedAt, now - 600000); schedAt = now;
+  let changed = 0;
+  for (const cam of cams.values()) if (cam.cfg.schedule?.on) changed += runActs(cam, due(cam.cfg.schedule.items, from, now).map(x => x.act), 'Schedule');
+  if (changed) { persist(); hub.push('cams', allCfgs()); }
+}, 15000);
+// Apply Schedule: put every camera that uses a schedule how its schedule says it should be right now.
+app.post('/api/schedule/apply', (req, res) => {
+  let changed = 0, used = 0;
+  for (const cam of cams.values()) if (cam.cfg.schedule?.on) { used++; changed += runActs(cam, current(cam.cfg.schedule.items, Date.now()), 'Apply Schedule'); }
+  if (changed) persist();
+  consoleLog(`Apply Schedule: ${used} camera${used === 1 ? ' uses' : 's use'} a schedule, ${changed} setting${changed === 1 ? '' : 's'} changed (from ${clientIp(req)}).`);
+  hub.push('cams', allCfgs()); res.json({ used, changed, cams: allCfgs() });
 });
 // ---- Camera wall layout: Save layout and Lock layout (CAM-103-105) ----
 app.get('/api/layout', (req, res) => res.json(config.layout));

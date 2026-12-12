@@ -2,12 +2,13 @@
 // The brand is not legally cleared yet: change CREDIT_NAME (and APP_NAME) here only.
 export const APP_NAME = 'Camera Console';
 export const CREDIT_NAME = 'VYBEON';
-export const VERSION = '0.18.0';
-export const BUILD = '2026.12.12-25';
+export const VERSION = '0.21.0';
+export const BUILD = '2026.12.12-28';
 // Where the console looks for updates: a public GitHub repository that holds only the setup
 // files (the source code stays private). The build copies each release there.
 export const UPDATE_REPO = 'MichaelGaylan/camera-console-releases';
 export const NEWS = [
+  ['0.21.0', 'More iSpy buttons under the recordings: Record on Detect, Record on Alert and Record Off set every camera\'s recording at once; Record All records every camera now until Stop Record; Alerts On and Alerts Off; Snapshot All saves a picture from every camera. New Schedule tab on each camera: at set times on set days, turn the camera on or off, change how it records, or turn its alerts on or off. Apply Schedule puts every camera how its schedule says it should be right now.'],
   ['0.18.0', 'Recording player: the play bar now stays on screen all the time instead of hiding. The play line shows a line graph of how much motion there was through the clip, so you can see where the most movement is and click straight to it. A thin dotted mark shows where the alert or motion started the recording. Works for recordings made from this version on.'],
   ['0.15.1', 'Update available is now orange and sits in the Recordings panel\'s title bar, so it stands out. If the Recordings panel is hidden, it shows on the top bar instead. Click it to see what\'s new and install.'],
   ['0.15.0', 'Arrange the camera wall like iSpy: drag a camera to move it, drag its corner to resize it, then Save layout. Lock layout stops cameras moving by accident, and Arrange lines them up in even rows. New Settings → Export / Import: save your whole camera list (every setting, detection zones and the layout) to one file and import it on another computer. Camera passwords stay out of the file unless you choose to include them, locked with a file password.'],

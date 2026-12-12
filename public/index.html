@@ -77,7 +77,8 @@ nav button{background:none;border-color:transparent}nav button[aria-current=true
 .clip.now div{color:#fff;background:var(--rec)}
 .daydiv{grid-column:1/-1;font-size:13px;font-weight:600;padding:4px 0 0;border-bottom:1px solid #e0e0e0}
 .empty{grid-column:1/-1;color:var(--mute);font-size:13px;padding:6px 2px}
-.cfoot{display:flex;gap:4px;padding:5px 6px;border-top:1px solid #d0d0d0;background:#f5f5f5}.cfoot button{flex:1;min-height:26px;font-size:13px}
+.cfoot{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:4px;padding:5px 6px;border-top:1px solid #d0d0d0;background:#f5f5f5}.cfoot button{min-height:26px;font-size:13px;padding:1px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cfoot button[data-sure]{background:#fde7e9;border-color:#c42b1c}
 .log{border-top:1px solid #a0a0a0;overflow:auto;font-size:12px}
 .log h2{position:sticky;top:0}.log #logList{padding:2px 8px 8px}.log p{margin:3px 0;color:#333}.log p b{color:#000;font-weight:600}
 .shade{display:none}
@@ -90,7 +91,7 @@ nav button{background:none;border-color:transparent}nav button[aria-current=true
 .bsplit{flex:none;height:6px;cursor:ns-resize;border-top:1px solid #d0d0d0;background:linear-gradient(#f5f5f5,#e6e6e6);position:relative}
 .bsplit::after{content:"";position:absolute;left:50%;top:1px;width:28px;margin-left:-14px;height:3px;border-top:1px dotted #888;border-bottom:1px dotted #888}
 .rbot{display:flex;flex-direction:column;flex:none;min-height:0;max-height:45%}
-.rbot.sized{max-height:none}.rbot .cfoot{flex-wrap:wrap;border-top:0}.rbot .log{flex:1;max-height:none;min-height:0}
+.rbot.sized{max-height:none}.rbot .cfoot{border-top:0}.rbot .log{flex:1;max-height:none;min-height:0}
 .rbot:not(.sized) .log{max-height:30vh}
 .live[data-dock=bottom] .rbot:not(.sized){max-height:40%}
 @media(max-width:900px){
@@ -161,6 +162,10 @@ input[type=range]{accent-color:var(--hi);width:100%}
 .mini{width:min(560px,100%)}.mini .body{padding:12px;display:grid;gap:8px}
 .seen{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.seen figure{margin:0;border:1px solid #c8c8c8;padding:4px;display:grid;gap:4px;font-size:12px}.seen img{width:100%;aspect-ratio:1;object-fit:contain;background:#eee}
 .pp{border:1px solid #c8c8c8;margin-bottom:-1px}.pp.open{margin:4px 0}.ppbar{display:flex;width:100%;align-items:baseline;gap:8px;text-align:left;border:0;border-radius:0;background:#f0f0f0;padding:4px 8px;min-height:30px;overflow:hidden;white-space:nowrap}.ppbar:hover{background:#e5f1fb}.pp.open .ppbar{background:#cce4f7;border-bottom:1px solid #c8c8c8}.ppbar .tw{width:10px;flex:none}.ppbar span.small{overflow:hidden;text-overflow:ellipsis}.ppbody{padding:6px;display:grid;gap:6px}.ppbody[hidden]{display:none}#pplList{margin-bottom:8px}.pp .faces{display:flex;flex-wrap:wrap;gap:4px}.pp .faces span{position:relative}.pp .faces img{width:56px;height:56px;display:block}.pp .faces button{position:absolute;top:0;right:0;min-height:18px;padding:0 4px;font-size:11px}
+.sched{border:1px solid #828790;background:#fff;min-height:60px;margin-top:6px}
+.srow{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:4px 6px;font-size:13px}.srow:nth-child(odd){background:#f5f5f5}
+.srow .days{display:flex;gap:1px}.srow .days label{display:flex;flex-direction:column;align-items:center;font-size:11px;min-width:22px;cursor:pointer}
+.srow input[type=time]{width:auto;border:1px solid #7a7a7a;border-radius:0;padding:1px 4px;min-height:24px;font:inherit}.srow select{min-height:24px;font-size:13px;width:auto;flex:1 1 140px}.srow button{min-height:24px;padding:1px 8px;font-size:12px;margin-left:auto}
 .cks{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:0 10px}
 #pb{display:block;width:100%;aspect-ratio:16/9;background:#000}
 .toasts{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);display:grid;gap:6px;z-index:30;width:min(400px,92vw)}
@@ -304,7 +309,13 @@ a.btn{display:inline-flex;align-items:center;min-height:28px;border-radius:3px;b
     <div class="clips" id="clips"></div>
     <div class="bsplit" id="bSplit" title="Drag up or down to resize" aria-hidden="true"></div>
     <div class="rbot" id="rBot">
-    <div class="cfoot"><button id="allOn" title="Turn every camera on">All On</button><button id="allOff" title="Turn every camera off">All Off</button></div>
+    <div class="cfoot" role="toolbar" aria-label="All cameras">
+      <button id="allOn" title="Turn every camera on">All On</button><button id="allOff" title="Turn every camera off">All Off</button>
+      <button id="recDetect" title="Set every camera to record when motion is detected">Record on Detect</button><button id="recAlert" title="Set every camera to record when an alert goes off">Record on Alert</button>
+      <button id="recOff" title="Set every camera to No recording">Record Off</button><button id="recAll" title="Start recording every camera now, until Stop Record">Record All</button>
+      <button id="recStop" title="End every recording now">Stop Record</button><button id="alertsOn" title="Turn alerts on for every camera">Alerts On</button>
+      <button id="alertsOff" title="Turn alerts off for every camera">Alerts Off</button><button id="snapAll" title="Save a picture from every camera to the recordings folder">Snapshot All</button>
+      <button id="applySched" title="Put every camera that uses a schedule how its schedule says it should be right now">Apply Schedule</button></div>
     <div class="log"><h2>Events</h2><div id="logList"></div></div>
     </div>
     <div class="rsplit" id="rSplit" title="Drag to resize the panel" aria-hidden="true"></div>
@@ -378,6 +389,7 @@ a.btn{display:inline-flex;align-items:center;min-height:28px;border-radius:3px;b
           <button role="tab" data-tab="motion">Motion detection</button>
           <button role="tab" data-tab="alerts">Alerts</button>
           <button role="tab" data-tab="recording">Recording</button>
+          <button role="tab" data-tab="schedule">Schedule</button>
           <button role="tab" data-tab="ai">AI</button>
         </div>
         <div class="pane" data-pane="camera" data-legend="Video source">
@@ -439,6 +451,12 @@ a.btn{display:inline-flex;align-items:center;min-height:28px;border-radius:3px;b
           <div class="f"><span class="lb">Sound</span><label class="chk"><input type="checkbox" data-k="rec.audio">Record the camera's audio</label></div>
           <p class="hint">Video is copied straight from the camera, never re-encoded, so recording uses very little CPU.</p>
         </div>
+        <div class="pane" data-pane="schedule" data-legend="Schedule">
+          <label class="chk"><input type="checkbox" data-k="schedule.on">Use this schedule</label>
+          <div class="sched" id="schedRows"></div>
+          <div class="zrow"><button type="button" id="schedAdd">Add</button></div>
+          <p class="hint" style="margin-left:0">At each time, on the ticked days, the camera does that by itself. Times are the camera computer's clock. <b>Apply Schedule</b> (under the recordings) puts every camera how its schedule says it should be right now, for example after you turned one off by hand.</p>
+        </div>
         <div class="pane" data-pane="ai" data-legend="AI check (add-on)">
           <label class="chk"><input type="checkbox" data-k="ai.on">Let AI look before alerting</label>
           <p class="small mute" id="aiCamState" style="margin:0"></p>
@@ -465,7 +483,7 @@ a.btn{display:inline-flex;align-items:center;min-height:28px;border-radius:3px;b
 <div class="ov" id="cpOv" hidden><div class="sheet mini" role="dialog" aria-modal="true" aria-labelledby="cpT">
   <div class="sh-head"><h2 id="cpT">Copy settings to other cameras</h2></div>
   <div class="body"><div class="mute small">Copy what:</div>
-    <div class="cks"><label class="chk"><input type="checkbox" id="cpM" checked>Motion settings</label><label class="chk"><input type="checkbox" id="cpZ">Zones</label><label class="chk"><input type="checkbox" id="cpA" checked>Alerts</label><label class="chk"><input type="checkbox" id="cpR" checked>Recording</label></div>
+    <div class="cks"><label class="chk"><input type="checkbox" id="cpM" checked>Motion settings</label><label class="chk"><input type="checkbox" id="cpZ">Zones</label><label class="chk"><input type="checkbox" id="cpA" checked>Alerts</label><label class="chk"><input type="checkbox" id="cpR" checked>Recording</label><label class="chk"><input type="checkbox" id="cpS">Schedule</label></div>
     <div class="mute small">To these cameras:</div><div class="cks" id="cpList"></div></div>
   <div class="sh-foot"><button id="cpX">Cancel</button><button class="pri" id="cpGo">Copy</button></div></div></div>
 
@@ -799,6 +817,7 @@ function startStream(){
   es.addEventListener('clip',()=>{cp.all++;stats();if(cf.page===1)loadClipsSoon()});
   es.addEventListener('alert',e=>onAlert(JSON.parse(e.data)));
   es.addEventListener('update',e=>showUpdate(JSON.parse(e.data)));
+  es.addEventListener('cams',e=>camsChanged(JSON.parse(e.data)));
   es.addEventListener('layout',e=>window.ccLayout?.set(JSON.parse(e.data)));
   es.onerror=()=>{$('#conn').textContent='Lost connection to the console. Retrying…'};
 }
@@ -925,11 +944,28 @@ $('#cDay').onchange=()=>{cf.day=$('#cDay').value;cf.page=1;loadClips()};
 $('#cKept').onchange=()=>{cf.kept=$('#cKept').checked;cf.page=1;loadClips()};
 $('#cClear').onclick=()=>{$('#cQ').value='';$('#clipCam').value='';$('#cDay').value='';$('#cKept').checked=false;Object.assign(cf,{q:'',cam:'',day:'',kept:false,page:1});loadClips()};
 
-// ---- All On / All Off ----
-async function allCams(active){try{cams=await api('/api/cams/all',{method:'POST',body:{active}});renderWall();toast(active?'All cameras on':'All cameras off')}catch(err){toast(err.message)}}
-$('#allOn').onclick=()=>allCams(true);
-$('#allOff').onclick=()=>{const b=$('#allOff');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Click again';setTimeout(()=>{delete b.dataset.sure;b.textContent='All Off'},4000);return}
-  delete b.dataset.sure;b.textContent='All Off';allCams(false)};
+// ---- The panel's buttons for every camera at once, like iSpy's (CAM-071) ----
+// Buttons that turn something off ask for a second click, so a stray tap can't stop the cameras.
+function twice(b,fn){return()=>{if(!b.dataset.sure){const t=b.textContent;b.dataset.sure=t;b.textContent='Click again';
+  setTimeout(()=>{if(b.dataset.sure){b.textContent=b.dataset.sure;delete b.dataset.sure}},4000);return}
+  b.textContent=b.dataset.sure;delete b.dataset.sure;fn()}}
+// Settings changed on the camera computer (a schedule, Apply Schedule): keep the open camera window in step.
+function camsChanged(list){cams=list;renderWall();if(!ed)return;const c=cams.find(x=>x.id===ed.id);if(!c)return;
+  ed.active=c.active;ed.rec.mode=c.rec.mode;ed.alerts.enabled=c.alerts.enabled;
+  $$('#edOv [data-k="active"],#edOv [data-k="alerts.enabled"]').forEach(el=>el.checked=!!getP(ed,el.dataset.k));$$('#edOv [data-k="rec.mode"]').forEach(el=>el.checked=el.value===ed.rec.mode)}
+async function allCams(body,msg){try{camsChanged(await api('/api/cams/all',{method:'POST',body}));toast(msg)}catch(err){toast(err.message)}}
+$('#allOn').onclick=()=>allCams({active:true},'All cameras on');
+$('#allOff').onclick=twice($('#allOff'),()=>allCams({active:false},'All cameras off'));
+$('#recDetect').onclick=()=>allCams({recMode:'motion'},'Every camera records on motion');
+$('#recAlert').onclick=()=>allCams({recMode:'alert'},'Every camera records on alert');
+$('#recOff').onclick=twice($('#recOff'),()=>allCams({recMode:'none'},'Recording off for every camera'));
+$('#alertsOn').onclick=()=>allCams({alerts:true},'Alerts on for every camera');
+$('#alertsOff').onclick=twice($('#alertsOff'),()=>allCams({alerts:false},'Alerts off for every camera'));
+$('#recAll').onclick=async()=>{try{const r=await api('/api/cams/record',{method:'POST',body:{on:true}});toast(r.count?`Recording ${r.count} camera${r.count===1?'':'s'} until you click Stop Record`:'No camera is on to record')}catch(err){toast(err.message)}};
+$('#recStop').onclick=async()=>{try{const r=await api('/api/cams/record',{method:'POST',body:{on:false}});toast(r.count?`Stopped ${r.count} recording${r.count===1?'':'s'}. Saving the clips…`:'Nothing was recording')}catch(err){toast(err.message)}};
+$('#snapAll').onclick=async()=>{try{const r=await api('/api/cams/snapshots',{method:'POST',body:{}});toast(r.count?`Saved ${r.count} picture${r.count===1?'':'s'} to ${r.folder}`:'No camera has a picture right now')}catch(err){toast(err.message)}};
+$('#applySched').onclick=async()=>{try{const r=await api('/api/schedule/apply',{method:'POST',body:{}});camsChanged(r.cams);
+  toast(!r.used?'No camera uses a schedule yet (camera window → Schedule tab)':r.changed?`Schedule applied: ${r.changed} change${r.changed===1?'':'s'}`:'Every camera already matches its schedule')}catch(err){toast(err.message)}};
 
 function renderLog(){$('#logList').innerHTML=events.slice(0,80).map(l=>`<p>${clock(l.t)} <b>${esc(l.name)}</b> ${esc(l.text)}</p>`).join('')||'<p>No events yet.</p>'}
 
@@ -942,7 +978,7 @@ async function closeEd(){await flush();ed=null;$('#pvImg').onload=null;$('#edOv'
 function fill(){
   $('#edTitle').textContent='Edit Camera ('+ed.name+')';
   $$('#edOv [data-k]').forEach(el=>{const v=getP(ed,el.dataset.k);if(el.type==='checkbox')el.checked=!!v;else if(el.type==='radio')el.checked=el.value===v;else el.value=v??''});
-  syncDual();renderActs();zoneInfo();if(window.ccAi)window.ccAi.fillCam(ed);
+  syncDual();renderActs();renderSched();zoneInfo();if(window.ccAi)window.ccAi.fillCam(ed);
 }
 function syncDual(){$('#dTr').style.cssText=`left:${ed.motion.min}%;right:${100-ed.motion.max}%`;$('#gainV').textContent=ed.motion.gain}
 function queueSave(){$('#saveState').textContent='Saving…';clearTimeout(saveT);saveT=setTimeout(flush,600)}
@@ -957,7 +993,7 @@ $('#edOv').addEventListener('input',e=>{
   setP(ed,k,v);$$(`#edOv [data-k="${k}"]`).forEach(o=>{if(o!==el&&o.type!=='radio')o.value=v});
   if(k==='name')$('#edTitle').textContent='Edit Camera ('+v+')';syncDual();queueSave();
 });
-const ORDER=['camera','motion','alerts','recording','ai'];
+const ORDER=['camera','motion','alerts','recording','schedule','ai'];
 function showTab(t){tab=t;$$('#tabs [data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));$$('.pane').forEach(p=>p.hidden=p.dataset.pane!==t);const i=ORDER.indexOf(t);$('#edBack').disabled=i<=0;$('#edNext').disabled=i>=ORDER.length-1}
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)showTab(b.dataset.tab)});
 $('#edBack').onclick=()=>showTab(ORDER[Math.max(0,ORDER.indexOf(tab)-1)]);$('#edNext').onclick=()=>showTab(ORDER[Math.min(ORDER.length-1,ORDER.indexOf(tab)+1)]);
@@ -1083,6 +1119,19 @@ const ACTS={banner:'Show a banner',chime:'Play a chime',flash:'Flash the camera 
 const WHEN={alert:'On alert',end:'When alert ends',known:'When someone known is seen'};
 function renderActs(){const A=ed.alerts.actions;
   $('#acts').innerHTML=A.length?A.map((a,i)=>`<div class="act"><span>${WHEN[a.when]||a.when}: ${esc(ACTS[a.type]||a.type)}${a.p?' · '+esc(a.p):''}</span><button data-rm="${i}" aria-label="Remove action">Remove</button></div>`).join(''):'<p class="mute small" style="margin:6px">No actions. Alerts still count, but nothing happens.</p>'}
+// ---- Schedule tab (CAM-025): one line per time; days, time and what happens ----
+const SACTS={on:'Camera on',off:'Camera off','rec-motion':'Record on motion','rec-alert':'Record on alert','rec-continuous':'Record continuously','rec-off':'Recording off','alerts-on':'Alerts on','alerts-off':'Alerts off'};
+const DAYS=['Su','Mo','Tu','We','Th','Fr','Sa'];
+function renderSched(){const S=ed.schedule||(ed.schedule={on:false,items:[]}),I=S.items;
+  $('#schedRows').innerHTML=I.length?I.map((x,i)=>`<div class="srow" data-si="${i}"><span class="days" role="group" aria-label="Days">${DAYS.map((d,n)=>`<label><input type="checkbox" data-day="${n}"${x.days.includes(n)?' checked':''}>${d}</label>`).join('')}</span>
+    <input type="time" value="${x.time}" aria-label="Time" data-sf="time"><select data-sf="act" aria-label="What happens">${Object.entries(SACTS).map(([v,t])=>`<option value="${v}"${v===x.act?' selected':''}>${t}</option>`).join('')}</select>
+    <button data-srm="${i}" aria-label="Remove this line">Remove</button></div>`).join(''):'<p class="mute small" style="margin:6px">No times yet. Click Add.</p>'}
+$('#schedRows').addEventListener('change',e=>{const r=e.target.closest('[data-si]');if(!r||!ed)return;const x=ed.schedule.items[+r.dataset.si],el=e.target;
+  if(el.dataset.day!=null)x.days=[...r.querySelectorAll('[data-day]')].filter(c=>c.checked).map(c=>+c.dataset.day);
+  else if(el.dataset.sf==='time'){if(!el.value)return;x.time=el.value}else if(el.dataset.sf==='act')x.act=el.value;queueSave()});
+$('#schedRows').addEventListener('click',e=>{const b=e.target.closest('[data-srm]');if(b){ed.schedule.items.splice(+b.dataset.srm,1);queueSave();renderSched()}});
+$('#schedAdd').onclick=()=>{const I=ed.schedule.items,last=I[I.length-1];I.push({days:last?[...last.days]:[0,1,2,3,4,5,6],time:'22:00',act:'alerts-on'});
+  if(!ed.schedule.on&&I.length===1){ed.schedule.on=true;$('#edOv [data-k="schedule.on"]').checked=true}queueSave();renderSched()};
 $('#acts').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(b){ed.alerts.actions.splice(+b.dataset.rm,1);queueSave();renderActs()}});
 $('#aType').onchange=()=>{const t=$('#aType').value;$('#aParam').hidden=t!=='webhook'&&t!=='relay';$('#aParam').placeholder=t==='relay'?'Relay address, like http://192.168.1.60/relay/0?turn=on&timer=3':'Web address (https://…)'};
 $('#aAdd').onclick=()=>{const a={when:$('#aWhen').value,type:$('#aType').value};if(a.type==='webhook'||a.type==='relay'){const p=$('#aParam').value.trim();if(!/^https?:\/\//.test(p)){$('#aParam').focus();toast('Enter a web address starting with http:// or https://');return}a.p=p}
@@ -1092,7 +1141,7 @@ $('#aAdd').onclick=()=>{const a={when:$('#aWhen').value,type:$('#aType').value};
 $('#copyBtn').onclick=()=>{$('#cpList').innerHTML=cams.filter(c=>c.id!==ed.id).map(c=>`<label class="chk"><input type="checkbox" value="${esc(c.id)}">${esc(c.name)}</label>`).join('')||'<span class="mute small">No other cameras yet.</span>';$('#cpOv').hidden=false};
 $('#cpX').onclick=()=>$('#cpOv').hidden=true;
 $('#cpGo').onclick=async()=>{await flush();const to=$$('#cpList input:checked').map(i=>i.value);
-  try{await api('/api/cams/'+encodeURIComponent(ed.id)+'/copy',{method:'POST',body:{to,parts:{motion:$('#cpM').checked,zones:$('#cpZ').checked,alerts:$('#cpA').checked,rec:$('#cpR').checked}}});cams=await api('/api/cams');toast(`Copied to ${to.length} camera${to.length===1?'':'s'}`)}catch(e){toast(e.message)}
+  try{await api('/api/cams/'+encodeURIComponent(ed.id)+'/copy',{method:'POST',body:{to,parts:{motion:$('#cpM').checked,zones:$('#cpZ').checked,alerts:$('#cpA').checked,rec:$('#cpR').checked,schedule:$('#cpS').checked}}});cams=await api('/api/cams');toast(`Copied to ${to.length} camera${to.length===1?'':'s'}`)}catch(e){toast(e.message)}
   $('#cpOv').hidden=true};
 
 // ---- Add camera, settings ----

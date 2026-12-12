@@ -241,13 +241,28 @@ export class Camera {
   }
   beginRec(why) { if (this.rec.begin(why, this.jpeg)) { this.recLastMo = Date.now(); this.log('Recording started (' + why + ')'); } }
   recording(now) {
-    const R = this.cfg.rec;
-    if (R.mode === 'none') { if (this.rec.active) this.rec.end(); return; }
-    if (!this.rec.active && !this.calib && (R.mode === 'continuous' || (R.mode === 'motion' && this.motion))) this.beginRec(R.mode);
+    const R = this.cfg.rec, man = this.manualRec; // man: Record All in the Recordings panel (CAM-071)
+    if (R.mode === 'none' && !man) { if (this.rec.active) this.rec.end(); return; }
+    if (!this.rec.active && (man || (!this.calib && (R.mode === 'continuous' || (R.mode === 'motion' && this.motion))))) this.beginRec(man ? 'manual' : R.mode);
     const a = this.rec.active; if (!a) return;
     if (this.motion) this.recLastMo = now;
-    const dur = (now - a.from) / 1000;
-    if (dur >= R.max || (R.mode !== 'continuous' && dur >= R.min && now - this.recLastMo >= R.inactivity * 1000)) this.rec.end();
+    const dur = (now - a.from) / 1000, nonstop = man || R.mode === 'continuous';
+    if (dur >= R.max || (!nonstop && dur >= R.min && now - this.recLastMo >= R.inactivity * 1000)) this.rec.end();
+  }
+  // Record All: record this camera now, whatever its recording mode, until Stop Record (a new clip every Max seconds).
+  recordNow() {
+    if (!this.cfg.active || this.closed || !this.rec.url) return false;
+    this.manualRec = true;
+    if (!this.rec.proc) this.rec.start(); // cameras set to No recording keep no video pieces until now
+    return true;
+  }
+  // Stop Record: end the clip being recorded now. Cameras set to Continuous start a new clip straight away.
+  stopRecording() {
+    const was = !!this.rec.active || this.manualRec;
+    this.manualRec = false;
+    if (this.rec.active) { this.rec.end(); this.log('Recording stopped (Stop Record)'); }
+    if (!this.rec.wanted()) this.rec.stop();
+    return was;
   }
   clipSaved(clip) { this.hub.addClip(clip); this.log(`Saved a ${Math.floor(clip.dur / 60)}:${String(clip.dur % 60).padStart(2, '0')} recording`); }
 
@@ -258,6 +273,7 @@ export class Camera {
     const recChange = ['transport', 'user', 'pass'].some(k => prev[k] !== next[k]) || prev.recordUrl !== next.recordUrl || prev.active !== next.active || prev.rec.mode !== next.rec.mode || prev.rec.audio !== next.rec.audio;
     this.maskInfo = buildMask(next.motion.zones);
     if (prev.motion.detector !== next.motion.detector || prev.motion.suppress !== next.motion.suppress) this.det = {};
+    if (!next.active) this.manualRec = false;
     if (feed) { this.stop(); this.reset(); this.pick = 0; this.tries = 0; this.problem = null; this.okTransport = null; this.backoff = 2000; this.start(); }
     if (recChange) this.rec.restart();
   }
