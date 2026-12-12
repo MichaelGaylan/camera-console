@@ -16,6 +16,7 @@ import { cleanGlobal, compose, isTrusted, clientIp, MESSAGE_TAGS } from './setti
 import { DEFAULT_MEDIA, clipPath, removeClipFiles, startStorageJobs, archiveKept } from './storage.js';
 import { playableCopy, videoCodec } from './playable.js';
 import { queryClips, keepClips, removeClips, expiredClips, cleanIds } from './clips.js';
+import { Updater, cleanUpdates } from './updates.js';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const app = express();
@@ -42,6 +43,15 @@ hub.ai = new AddOns(text => hub.push('log', logEvent('', 'AI', text)));
 const serverName = () => config.general.name || brand.APP_NAME;
 const cams = new Map();
 for (const c of config.cams) cams.set(c.id, new Camera(c, hub));
+
+// ---- Updates (Settings → Updates, About, and the Update available button) ----
+const updater = new Updater({
+  dataDir: DATA, serviceDir: path.join(ROOT, '..', 'service'), feed: config.updates.feed,
+  getSettings: () => ({ check: config.updates.check, auto: config.updates.auto, hour: config.updates.hour }),
+  busy: () => [...cams.values()].some(c => c.rec.active),
+  log: text => hub.push('log', logEvent('', 'Update', text)),
+  push: (type, data) => hub.push(type, data),
+});
 
 // ---- Sign in ----
 // Sign-ins survive a restart (kept in data/sessions.json), so phones don't have to sign in again.
@@ -229,9 +239,14 @@ app.post('/api/clips/keep', (req, res) => {
   const n = keepClips(clips, cleanIds(req.body.ids), req.body.keep !== false); if (n) { saveClips(); archiveKept().catch(() => {}); } res.json({ ok: true, changed: n });
 });
 app.get('/api/events', (req, res) => res.json(recentEvents().slice(0, 200)));
+app.get('/api/update', (req, res) => res.json(updater.view()));
+app.post('/api/update/check', async (req, res) => res.json(await updater.check()));
+app.post('/api/update/install', async (req, res) => {
+  try { res.json(await updater.install('button')); } catch (e) { res.status(400).json({ error: e.message }); }
+});
 const GLOBAL = ['general', 'storage', 'messages', 'conn', 'access', 'logging', 'colors'];
 const settingsView = () => ({ retentionDays: config.retentionDays, ffmpeg: config.ffmpeg, port, notify: publicNotify(config.notify),
-  ...Object.fromEntries(GLOBAL.map(k => [k, config[k]])), defaultMediaDir: DEFAULT_MEDIA, tags: MESSAGE_TAGS });
+  ...Object.fromEntries(GLOBAL.map(k => [k, config[k]])), updates: updater.view().settings, defaultMediaDir: DEFAULT_MEDIA, tags: MESSAGE_TAGS });
 app.get('/api/settings', (req, res) => res.json({ ...settingsView(), ip: clientIp(req) }));
 app.put('/api/settings', (req, res) => {
   // Check the console-wide settings first, so a bad folder or address saves nothing.
@@ -246,9 +261,12 @@ app.put('/api/settings', (req, res) => {
     setPassword(String(req.body.newPassword));
   }
   if (req.body.notify) config.notify = cleanNotify(req.body.notify, config.notify);
+  const checkNow = req.body.updates?.check === true && !config.updates.check;
+  if (req.body.updates) config.updates = cleanUpdates(req.body.updates, config.updates);
   const logChanged = req.body.logging && (g.logging.keepDays !== config.logging.keepDays || g.logging.maxKB !== config.logging.maxKB);
   Object.assign(config, g);
   saveConfig(); if (logChanged) trimEvents();
+  if (checkNow) updater.check();
   res.json({ ok: true, ...settingsView(), ip: clientIp(req) });
 });
 // Send a test email or push, using the saved settings.
@@ -299,6 +317,7 @@ function retention() {
 retention(); setInterval(retention, 3600000);
 startStorageJobs(); // size limit + archive copies, every 10 minutes
 trimEvents(); setInterval(trimEvents, 6 * 3600000);
+updater.afterRestart(); updater.start(); // check for updates a minute after start, then every 6 hours
 
 app.use(express.static(path.join(ROOT, 'public'), { index: 'index.html' }));
 app.listen(port, '0.0.0.0', () => {

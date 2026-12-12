@@ -5,6 +5,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { withNotifyDefaults } from './notify.js';
 import { withGlobalDefaults } from './settings.js';
+import { updateDefaults } from './updates.js';
 import { camAiDefaults } from './ai/defaults.js';
 
 // 8080 is avoided on purpose: iSpy's own web server uses it, and both run side by side
@@ -46,6 +47,7 @@ export const config = {
   password: cfg.password || null, // { salt, hash } — never the plain password
   notify: withNotifyDefaults(cfg.notify), // email + phone push; secrets stay in this file only
   ...withGlobalDefaults(cfg), // general, storage, messages, conn, access, logging, colors (see settings.js)
+  updates: { ...updateDefaults(), ...cfg.updates }, // Settings → Updates (see updates.js)
   cams: (cfg.cams || []).map(withDefaults),
 };
 // The ffmpeg program to run. A full path typed in Settings wins. Otherwise use the copy

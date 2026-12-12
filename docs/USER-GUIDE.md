@@ -1,6 +1,6 @@
 # Camera Console — User guide
 
-Version 0.10.1 · build 2026.12.12-14
+Version 0.11.1 · build 2026.12.12-14
 
 Camera Console replaces iSpy. It runs on your camera computer and you use it from any web browser on your home network, including your iPhone.
 
@@ -8,7 +8,7 @@ Camera Console replaces iSpy. It runs on your camera computer and you use it fro
 
 You only download one file. It has everything inside, so there is nothing else to install and no PowerShell.
 
-1. **Download.** On the camera computer, sign in to GitHub and open [the latest release](https://github.com/MichaelGaylan/camera-console/releases/latest). Under **Assets**, click **CameraConsole-Setup-0.5.0.exe** (the number changes with each version).
+1. **Download.** On the camera computer, open [the latest release](https://github.com/MichaelGaylan/camera-console-releases/releases/latest) (no GitHub sign-in needed). Under **Assets**, click **CameraConsole-Setup-0.11.1.exe** (the number changes with each version).
 2. **Run it.** Double-click the downloaded file. If Windows shows **Windows protected your PC**, click **More info**, then **Run anyway**. When Windows asks "Do you want to allow this app to make changes", click **Yes**.
 3. **Click through.** Click **Next** on each page, then **Install**, then **Finish**. The console opens in your browser.
 
@@ -183,7 +183,7 @@ The **Events** list under the clips shows connections, reconnections, alerts and
 
 ## 6. Settings
 
-Click **Settings** at the top. Its tabs match iSpy's Settings window: **General**, **Storage**, **Messaging**, **Email**, **Phone push**, **Connection alerts**, **IP access**, **Logging** and **Colors**. On a phone the tabs wrap onto several rows. **Save** keeps the changes on every tab. If something can't be saved (for example a folder the console can't write to), a red line under the tabs says why, and nothing is changed.
+Click **Settings** at the top. Its tabs match iSpy's Settings window: **General**, **Storage**, **Messaging**, **Email**, **Phone push**, **Connection alerts**, **IP access**, **Logging** and **Colors**, plus **Updates**. On a phone the tabs wrap onto several rows. **Save** keeps the changes on every tab. If something can't be saved (for example a folder the console can't write to), a red line under the tabs says why, and nothing is changed.
 
 ### General
 
@@ -281,6 +281,20 @@ Anyone using a listed device gets full access, so list only your own devices, an
 
 Pick the colors for **Motion** (changed pixels and the motion grid in the camera window), **Alert** (the flashing border on a camera tile) and **Detection zones**. The page previews them as you pick. **Reset colors** puts the originals back.
 
+### Updates
+
+![Settings, Updates tab](images/settings-updates.png)
+
+| Setting | What it does |
+|---|---|
+| Check for updates (every 6 hours) | The console asks for a newer version a minute after it starts and then every 6 hours. When there is one, **Update available** appears at the top (see section 12). On as standard. |
+| Install updates by themselves | Installs a new version without asking, in the hour you pick. On as standard. |
+| Install between | The hour for automatic installs, 3 AM to 4 AM as standard (the camera computer's own clock). If a camera is recording, the console waits and tries again every 5 minutes within that hour; if the hour passes, it tries the next night. |
+
+The line under the settings says which version you have and when the console last checked. **Check now** asks straight away.
+
+While an update installs, the console is offline for about a minute: no live view, motion detection or recording. Your cameras, settings and recordings are kept.
+
 ### Full screen
 
 On a computer, **Full screen** at the top shows the camera wall on the whole screen. Press **Esc** to leave. iPhone Safari doesn't allow full screen for web pages, so the button isn't shown there.
@@ -358,6 +372,7 @@ Everything is in `C:\CameraConsole\data` (Start menu → **Camera Console → Se
 - `clips`: your recordings, unless you chose another recordings folder in **Settings → Storage**.
 - `segments`: the short rolling buffer.
 - `events.jsonl`: the event log.
+- `updates`: the newest downloaded setup file and its install log (`setup.log`).
 - `ai.json` and `faces`: people, lists, plates, face prints and face pictures (AI and people). `models`: the AI models.
 
 Keep this folder private, and don't upload it to GitHub. To move to a new computer, install there, then copy the whole `data` folder over (restart the console afterwards). Only administrators can change files in `C:\CameraConsole`, so Windows may ask for permission when you delete something there by hand.
@@ -372,5 +387,20 @@ iSpy's own web page uses port 8080 (`http://localhost:8080` shows "iSpy is runni
 
 ## 12. Upgrading and uninstalling
 
-- **Upgrade:** download the newest setup file from [the latest release](https://github.com/MichaelGaylan/camera-console/releases/latest) and run it, the same way as the first time. Your settings, cameras and recordings are kept. The console is offline for about a minute while it upgrades.
+From version 0.11.0 the console updates itself. You never need to download anything again.
+
+- **Update available:** when a new version is out, a green **Update available** button appears at the top of the console, and a line in **Events** says so.
+
+  ![The Update available button at the top](images/update-button.png)
+
+  1. Click **Update available**. A window shows the new version and what's new in it.
+  2. Click **Install update**. The console downloads the setup file, checks that it arrived exactly as published (its checksum), and installs it.
+  3. Wait about a minute. The page reloads by itself on the new version, and **Events** says "Updated from version … to …".
+
+  ![The Update available window](images/update-window.png)
+
+  Click **Later** to close the window; the button stays until you install. You can also install from **About → Updates**, which has a **Check for updates** button too.
+- **Overnight, by itself:** with **Install updates by themselves** ticked in **Settings → Updates** (the standard), a new version installs in the hour you chose, after any recording in progress has finished.
+- **If an update fails,** the console keeps running the version you had, and **Events** says why. Details are in `C:\CameraConsole\data\updates\setup.log`.
+- **By hand (versions before 0.11.0, or a console not installed with the setup program):** download the newest setup file from [the latest release](https://github.com/MichaelGaylan/camera-console-releases/releases/latest) and run it, the same way as the first time. Your settings, cameras and recordings are kept. The console is offline for about a minute while it upgrades.
 - **Uninstall:** Windows **Settings → Apps → Installed apps → Camera Console → Uninstall**, or Start menu → **Camera Console → Uninstall**. At the end it asks whether to delete your settings and recordings too. The answer **No** is the default and keeps them in `C:\CameraConsole\data`.
