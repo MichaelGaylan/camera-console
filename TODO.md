@@ -27,6 +27,8 @@
 ## 🟡 Hold
 
 ## 🟣 Done
+### 0.15.1 · build 2026.12.12-22
+- [x] CAM-109 · Orange Update available button in the Recordings panel title bar; on the top bar instead when the panel is hidden or closed; opens the same Update window · UI · S
 ### 0.12.1 · build 2026.12.12-18
 - [x] CAM-091 · People tab: each person is a name bar; clicking one opens it and closes the one open before (new person opens after Add person) · UI · S
 ### 0.12.0 · build 2026.12.12-17

@@ -1,6 +1,6 @@
 # Camera Console — User guide
 
-Version 0.12.1 · build 2026.12.12-18
+Version 0.15.1 · build 2026.12.12-22
 
 Camera Console replaces iSpy. It runs on your camera computer and you use it from any web browser on your home network, including your iPhone.
 
@@ -8,7 +8,7 @@ Camera Console replaces iSpy. It runs on your camera computer and you use it fro
 
 You only download one file. It has everything inside, so there is nothing else to install and no PowerShell.
 
-1. **Download.** On the camera computer, open [the latest release](https://github.com/MichaelGaylan/camera-console-releases/releases/latest) (no GitHub sign-in needed). Under **Assets**, click **CameraConsole-Setup-0.12.1.exe** (the number changes with each version).
+1. **Download.** On the camera computer, open [the latest release](https://github.com/MichaelGaylan/camera-console-releases/releases/latest) (no GitHub sign-in needed). Under **Assets**, click **CameraConsole-Setup-0.15.1.exe** (the number changes with each version).
 2. **Run it.** Double-click the downloaded file. If Windows shows **Windows protected your PC**, click **More info**, then **Run anyway**. When Windows asks "Do you want to allow this app to make changes", click **Yes**.
 3. **Click through.** Click **Next** on each page, then **Install**, then **Finish**. The console opens in your browser.
 
@@ -298,7 +298,7 @@ Pick the colors for **Motion** (changed pixels and the motion grid in the camera
 
 | Setting | What it does |
 |---|---|
-| Check for updates (every 6 hours) | The console asks for a newer version a minute after it starts and then every 6 hours. When there is one, **Update available** appears at the top (see section 12). On as standard. |
+| Check for updates (every 6 hours) | The console asks for a newer version a minute after it starts and then every 6 hours. When there is one, an orange **Update available** button appears in the Recordings panel, or on the top bar when that panel is hidden (see section 12). On as standard. |
 | Install updates by themselves | Installs a new version without asking, in the hour you pick. On as standard. |
 | Install between | The hour for automatic installs, 3 AM to 4 AM as standard (the camera computer's own clock). If a camera is recording, the console waits and tries again every 5 minutes within that hour; if the hour passes, it tries the next night. |
 
@@ -402,7 +402,7 @@ iSpy's own web page uses port 8080 (`http://localhost:8080` shows "iSpy is runni
 
 From version 0.11.0 the console updates itself. You never need to download anything again.
 
-- **Update available:** when a new version is out, a green **Update available** button appears at the top of the console, and a line in **Events** says so.
+- **Update available:** when a new version is out, an orange **Update available** button appears in the title bar of the **Recordings** panel (next to "Recordings" and the clip count), and a line in **Events** says so. If the Recordings panel is hidden (or closed, on a phone), the orange button shows on the top bar instead. While the update installs, it says **Updating…**.
 
   ![The Update available button at the top](images/update-button.png)
 
