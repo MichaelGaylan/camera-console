@@ -1,6 +1,6 @@
 # Camera Console — User guide
 
-Version 0.16.0 · build 2026.12.12-23
+Version 0.19.0 · build 2026.12.12-26
 
 Camera Console replaces iSpy. It runs on your camera computer and you use it from any web browser on your home network, including your iPhone, and from anywhere with the Remote access add-on (section 8).
 
@@ -8,7 +8,7 @@ Camera Console replaces iSpy. It runs on your camera computer and you use it fro
 
 You only download one file. It has everything inside, so there is nothing else to install and no PowerShell.
 
-1. **Download.** On the camera computer, open [the latest release](https://github.com/MichaelGaylan/camera-console-releases/releases/latest) (no GitHub sign-in needed). Under **Assets**, click **CameraConsole-Setup-0.15.1.exe** (the number changes with each version).
+1. **Download.** On the camera computer, open [the latest release](https://github.com/MichaelGaylan/camera-console-releases/releases/latest) (no GitHub sign-in needed). Under **Assets**, click **CameraConsole-Setup-0.18.0.exe** (the number changes with each version).
 2. **Run it.** Double-click the downloaded file. If Windows shows **Windows protected your PC**, click **More info**, then **Run anyway**. When Windows asks "Do you want to allow this app to make changes", click **Yes**.
 3. **Click through.** Click **Next** on each page, then **Install**, then **Finish**. The console opens in your browser.
 
@@ -198,6 +198,15 @@ The **Recordings** panel holds every saved clip as a picture with its start time
 - **◀ 1 / 3 ▶** pages through the clips, 60 at a time. ◀ goes to newer clips, ▶ to older ones.
 - **Find** opens the search row: type part of a camera name or a trigger (`motion` or `alert`), pick a camera, pick a day, or tick **Kept only**. **Clear** shows everything again. While a search is on, the button reads **Find (on)** and the count at the top shows, for example, "50 of 150".
 - **Select** lets you tick several clips (or **Select this page**). Then **Delete** removes them (click twice to confirm), and **Keep** marks them so they are never deleted automatically. Kept clips have a blue **KEEP** label. Selecting only kept clips turns the button into **Don't keep**. Tap **Done** to go back to playing clips.
+
+**Play bar.** The bar under the video always stays on screen (it doesn't hide like a normal video player's). From left to right:
+
+- **▶ / ❚❚** plays or pauses. Clicking the picture or pressing the space bar does the same.
+- The time, for example **0:38 / 0:56**.
+- **The play line.** The line graph along it shows how much motion the camera saw in each second of the clip: low where nothing moved, rising to its highest point where the most movement was, and back down. Click or drag anywhere on it to jump there. The part already played is brighter, and the white upright line is where you are now. A thin dotted mark shows the trigger, the moment the alert or motion started the recording (everything before it is from the buffer). The **←** and **→** keys jump back or forward 5 seconds.
+- **🔊** turns the sound on or off, and **⛶** fills the screen with the video and its play bar (on an iPhone, the phone's own full-screen player opens instead).
+
+The motion graph is saved with each recording made from version 0.18.0 on. Older recordings show a plain play line with the trigger mark.
 
 **Player.** **◀ Newer** and **Older ▶** step through the clips, across pages. **Keep** marks this clip (it changes to **Kept ✓**; tap again to stop keeping it). **Delete recording** asks you to click twice.
 
@@ -451,7 +460,7 @@ Nothing to set up: the console starts with Windows by itself.
 Everything is in `C:\CameraConsole\data` (Start menu → **Camera Console → Settings and recordings folder**):
 
 - `config.json`: your settings and camera addresses, including camera passwords, the mail password and the push topic.
-- `clips`: your recordings, unless you chose another recordings folder in **Settings → Storage**.
+- `clips`: your recordings, unless you chose another recordings folder in **Settings → Storage** Each recording is an `.mp4` with a `.jpg` picture and, from 0.18.0, a small `.json` file holding its motion graph.
 - `segments`: the short rolling buffer.
 - `events.jsonl`: the event log.
 - `updates`: the newest downloaded setup file and its install log (`setup.log`).

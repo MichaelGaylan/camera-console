@@ -27,11 +27,14 @@
 ## 🟡 Hold
 
 ## 🟣 Done
-### 0.16.0 · build 2026.12.12-23
+### 0.19.0 · build 2026.12.12-26
 - [x] CAM-082 · Safe remote access from anywhere (iPhone over cell data) without opening router ports · Safety · M
 - [x] CAM-092 · Remote access add-on: private https address through Tailscale serve (never public Funnel), Remote access window with six self-ticking steps, Turn on / Turn off, Funnel warning · Safety · M
 - [x] CAM-093 · Settings → Add-ons: every add-on with a fixed id (for licensing later), what it does, on or off, and where to turn it on · UI · S
 - [x] CAM-094 · Remote sign-ins: never treated as trusted devices (even with localhost listed), Secure sign-in cookie over https, each remote sign-in noted in Events with the Tailscale account · Safety · S
+### 0.18.0 · build 2026.12.12-25
+- [x] CAM-110 · Motion graph along the recording player's play line: the motion level of every second is saved with each clip (<name>.json beside the .mp4) and drawn as one plain line, low to high and back; click or drag to jump; thin dotted mark at the trigger · UI · M
+- [x] CAM-111 · Recording player's play bar always stays on screen (own play/pause, time, sound, full screen with the bar; space and arrow keys) instead of the browser's hiding controls · UI · S
 ### 0.15.1 · build 2026.12.12-22
 - [x] CAM-109 · Orange Update available button in the Recordings panel title bar; on the top bar instead when the panel is hidden or closed; opens the same Update window · UI · S
 ### 0.15.0 · build 2026.12.12-21

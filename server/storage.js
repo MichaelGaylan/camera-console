@@ -9,13 +9,13 @@ export const mediaRoot = () => config.storage.mediaDir || DEFAULT_MEDIA;
 const roots = () => [...new Set([mediaRoot(), ...config.storage.oldDirs, DEFAULT_MEDIA])];
 
 // A clip's file is stored as "<camera id>/<name>.mp4" relative to whichever recordings folder was in use.
-const SAFE = /^[\w-]+\/[\w-]+\.(mp4|jpg)$/;
+const SAFE = /^[\w-]+\/[\w-]+\.(mp4|jpg|json)$/; // .json = motion levels per second (CAM-110)
 export function clipPath(rel) {
   if (!SAFE.test(String(rel || ''))) return null;
   for (const r of roots()) { const f = path.join(r, rel); if (fs.existsSync(f)) return f; }
   return null;
 }
-export function removeClipFiles(c) { for (const f of [c.file, c.thumb]) { const p = f && clipPath(f); if (p) fs.rm(p, { force: true }, () => {}); } }
+export function removeClipFiles(c) { for (const f of [c.file, c.thumb, c.motion]) { const p = f && clipPath(f); if (p) fs.rm(p, { force: true }, () => {}); } }
 
 const sizeOf = c => { if (c.size == null) { try { c.size = fs.statSync(clipPath(c.file) || '').size; } catch { c.size = 0; } } return c.size; };
 

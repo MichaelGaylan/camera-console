@@ -7,6 +7,7 @@ import { spawn } from 'node:child_process';
 import { DATA } from './store.js';
 import { mediaRoot } from './storage.js';
 import { videoCodec } from './playable.js';
+import { motionFile } from './motionlog.js';
 
 const SEG = 5; // seconds per piece
 
@@ -137,9 +138,12 @@ export class Recorder {
       probe.on('error', () => {});
       probe.on('close', () => {
       const dur = Math.round(parseFloat(txt)) || Math.round((ev.end - start) / 1000);
+      // Motion level for each second of the clip, for the graph along the playback window's play line (CAM-110).
+      let motion = null;
+      if (this.cam.mlog) try { fs.writeFileSync(path.join(ev.dir, ev.name + '.json'), motionFile(this.cam.mlog.range(start, dur))); motion = `${this.cam.cfg.id}/${ev.name}.json`; } catch {}
       this.cam.clipSaved({ id: this.cam.cfg.id + '-' + ev.name, cam: this.cam.cfg.id, name: this.cam.cfg.name, start, dur,
         pre: Math.round((ev.trig - start) / 1000), why: ev.why,
-        file: `${this.cam.cfg.id}/${ev.name}.mp4`, thumb: fs.existsSync(path.join(ev.dir, ev.name + '.jpg')) ? `${this.cam.cfg.id}/${ev.name}.jpg` : null });
+        file: `${this.cam.cfg.id}/${ev.name}.mp4`, thumb: fs.existsSync(path.join(ev.dir, ev.name + '.jpg')) ? `${this.cam.cfg.id}/${ev.name}.jpg` : null, motion });
       });
     });
   }
