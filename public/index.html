@@ -22,6 +22,7 @@ button.lnk{border:0;background:none;color:#0066cc;text-decoration:underline;padd
 :focus-visible{outline:1px dotted #000;outline-offset:1px}
 input[type=text],input[type=number],input[type=url],select{background:#fff;border:1px solid #7a7a7a;border-radius:0;padding:3px 5px;min-height:26px;width:100%}
 .mute{color:var(--mute)}.small{font-size:13px}
+.chkres{margin-left:8px;font-weight:600}.chkres.ok{color:var(--go)}.chkres.new{color:var(--hi)}.chkres.bad{color:var(--al)}
 [hidden]{display:none!important}
 @media(max-width:600px){button{min-height:40px}input[type=text],input[type=number],input[type=url],select{font-size:16px;min-height:36px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -290,7 +291,7 @@ a.btn{display:inline-flex;align-items:center;min-height:28px;border-radius:3px;b
   <p class="phoneAt"></p>
   <h2>Updates</h2>
   <p id="abUpd" class="updline">Checking…</p>
-  <p><button id="abCheck">Check for updates</button> <button id="abInstall" class="pri" hidden>Install update</button></p>
+  <p><button id="abCheck">Check for updates</button> <button id="abInstall" class="pri" hidden>Install update</button><span class="chkres" id="abRes" role="status"></span></p>
   <p class="mute small">To install updates by themselves overnight, or to stop checking, open <b>Settings → Updates</b>.</p>
   <h2>What's new</h2><ul id="news"></ul>
 </section>
@@ -646,7 +647,7 @@ a.btn{display:inline-flex;align-items:center;min-height:28px;border-radius:3px;b
       <div class="f"><label for="upHour">Install between</label><select id="upHour"></select></div>
       <p class="hint">Updates install only in this hour, and wait while a camera is recording. The console is offline for about a minute while it updates; your cameras, settings and recordings are kept. With this off, click <b>Update available</b> at the top when it appears.</p>
       <p class="small" style="margin:0" id="upState"></p>
-      <div><button type="button" id="upNow">Check now</button></div>
+      <div><button type="button" id="upNow">Check now</button><span class="chkres" id="upRes" role="status"></span></div>
     </div>
     </div><div class="warnrow" id="setErr" role="alert"></div>
     <div class="sh-foot" style="padding:8px 0 0;border:0"><button type="button" id="setCancel">Cancel</button><button class="pri" type="submit">Save</button></div>
@@ -1125,8 +1126,19 @@ async function installUpdate(){
   catch(err){if(err.message!=='signed out')$('#updErr').textContent=err.message}
 }
 $('#updGo').onclick=$('#abInstall').onclick=installUpdate;
-async function checkNow(btn){btn.disabled=true;try{const u=await api('/api/update/check',{method:'POST'});showUpdate(u);if(!u.available&&!u.error)toast('You have the newest version')}catch(e){toast(e.message)}finally{btn.disabled=false}}
-$('#abCheck').onclick=()=>checkNow($('#abCheck'));$('#upNow').onclick=()=>checkNow($('#upNow'));
+// The result shows right beside the button that was clicked (CAM-089), not as a note at the bottom of the screen.
+function checkRes(el,txt,kind){el.textContent=txt;el.className='chkres'+(kind?' '+kind:'')}
+async function checkNow(btn,res){
+  btn.disabled=true;checkRes(res,'Checking…');
+  try{
+    const u=await api('/api/update/check',{method:'POST'});showUpdate(u);
+    if(u.error)checkRes(res,`Check failed: ${u.error}`,'bad');
+    else if(u.available)checkRes(res,`Version ${u.latest} is available.`,'new');
+    else checkRes(res,`✓ You have the newest version (${u.current}).`,'ok');
+  }catch(e){checkRes(res,e.message==='signed out'?'':`Check failed: ${e.message}`,'bad')}
+  finally{btn.disabled=false}
+}
+$('#abCheck').onclick=()=>checkNow($('#abCheck'),$('#abRes'));$('#upNow').onclick=()=>checkNow($('#upNow'),$('#upRes'));
 // While the setup program runs the console is offline; reload once the new version answers.
 function waitForRestart(from){
   if(updWait)return;const t0=Date.now();
