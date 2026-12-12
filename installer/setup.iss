@@ -81,10 +81,14 @@ Filename: "{app}\Open {#AppName}.url"; Section: "InternetShortcut"; Key: "URL"; 
 Name: "{autoprograms}\{#AppName}\Open {#AppName}"; Filename: "{app}\Open {#AppName}.url"
 Name: "{autoprograms}\{#AppName}\Restart {#AppName}"; Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -WindowStyle Hidden -Command ""Start-Process -FilePath '{app}\service\service.exe' -ArgumentList 'restart' -Verb RunAs -WindowStyle Hidden"""
 Name: "{autoprograms}\{#AppName}\Reset console password"; Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -WindowStyle Hidden -Command ""Start-Process -FilePath '{app}\service\reset-password.cmd' -Verb RunAs"""
+; Camera Finder: the small app that finds cameras on the network (server/finder.js). It runs as
+; the signed-in user, only on this computer (127.0.0.1), and quits by itself when its window closes.
+Name: "{autoprograms}\{#AppName}\Camera Finder"; Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -WindowStyle Hidden -Command ""Start-Process -FilePath '{app}\runtime\node.exe' -ArgumentList '{app}\app\server\finder.js --console-port {code:GetPort}' -WorkingDirectory '{app}\app' -WindowStyle Hidden"""; IconFilename: "{sys}\shell32.dll"; IconIndex: 22; Comment: "Find the cameras on your network"
 Name: "{autoprograms}\{#AppName}\Settings and recordings folder"; Filename: "{app}\data"
 Name: "{autoprograms}\{#AppName}\User guide"; Filename: "{app}\USER-GUIDE.pdf"
 Name: "{autoprograms}\{#AppName}\Uninstall {#AppName}"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\Open {#AppName}.url"; Tasks: desktopicon
+Name: "{autodesktop}\Camera Finder"; Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -WindowStyle Hidden -Command ""Start-Process -FilePath '{app}\runtime\node.exe' -ArgumentList '{app}\app\server\finder.js --console-port {code:GetPort}' -WorkingDirectory '{app}\app' -WindowStyle Hidden"""; IconFilename: "{sys}\shell32.dll"; IconIndex: 22; Comment: "Find the cameras on your network"; Tasks: desktopicon
 
 [Run]
 ; Only administrators and Windows itself may change the program (it runs as a service);
@@ -212,11 +216,22 @@ end;
 
 // Before copying files: stop the running service (an upgrade) and close a copy that was
 // started by hand with start-camera-console.bat, so it can't hold the port or files.
+// Camera Finder runs node.exe from runtime\, which would stop setup replacing it.
+procedure StopFinder;
+var
+  rc: Integer;
+begin
+  Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
+    '-NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { $_.Name -eq ''node.exe'' -and $_.CommandLine -like ''*finder.js*'' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }"',
+    '', SW_HIDE, ewWaitUntilTerminated, rc);
+end;
+
 procedure StopOldCopies;
 var
   rc: Integer;
   svc: String;
 begin
+  StopFinder;
   svc := ExpandConstant('{app}\service\service.exe');
   if FileExists(svc) then
   begin
@@ -240,6 +255,7 @@ procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
   data: String;
 begin
+  if CurUninstallStep = usUninstall then StopFinder;
   if CurUninstallStep = usPostUninstall then
   begin
     data := ExpandConstant('{app}\data');

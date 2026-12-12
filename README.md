@@ -7,6 +7,7 @@ Home camera software for IP cameras, built to replace iSpy. It runs on the camer
 - Alerts with actions: banner, chime, tile flash, event log, email, phone push (through the free ntfy app), and calling a web address. Email and push include a camera snapshot.
 - Recording copies the camera's own video with no re-encoding, so CPU use stays low. Each clip includes a buffer from before the trigger.
 - A recordings panel you can dock left, right or at the bottom, or hide (slides up on iPhone), with pages, search, bulk delete and Keep.
+- Camera Finder, a small app that comes with it: scans every network the computer is on (Wi-Fi and wired) and other ranges for cameras and recorders, names the maker, finds the stream addresses, shows a picture and sends the camera to the console.
 - Copy settings between cameras, All On / All Off, automatic deletion of old recordings (except clips marked Keep), and password sign-in.
 
 ## Install (Windows 11)
@@ -27,6 +28,8 @@ GitHub Actions (`.github/workflows/windows-installer.yml`) builds it on every pu
 | `server/camera.js` | One camera: ffmpeg reader, motion, alerts, reconnect watchdog |
 | `server/clips.js` | Clip search, pages, Keep and bulk delete |
 | `server/recorder.js` | Rolling 5-second pieces and clip assembly, without re-encoding |
+| `server/finder.js`, `public/finder.html`, `public/finder.js` | Camera Finder: its own small server on 127.0.0.1 (port 8770 and up) and window (`npm run finder`) |
+| `server/scan.js`, `server/camera-oui.json` | Network scan: ranges, ports, ONVIF asked at each address, maker from MAC (IEEE list), web/RTSP answers |
 | `server/notify.js` | Email (SMTP) and phone push (ntfy) for alerts, with an hourly limit |
 | `server/motion.js` | Motion detection on 80 x 45 grey frames |
 | `server/store.js` | Settings, clip list and event log, saved in `data/` |

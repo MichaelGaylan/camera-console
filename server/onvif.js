@@ -8,19 +8,28 @@ const tag = (xml, name) => { const m = new RegExp(`<(?:\\w+:)?${name}\\b[^>]*>([
 const tags = (xml, name) => [...xml.matchAll(new RegExp(`<(?:\\w+:)?${name}\\b([^>]*)>([\\s\\S]*?)</(?:\\w+:)?${name}>`, 'gi'))].map(m => ({ attrs: m[1], body: m[2] }));
 const scope = (scopes, key) => decodeURIComponent((new RegExp(`onvif://www\\.onvif\\.org/${key}/([^\\s]+)`, 'i').exec(scopes) || [])[1] || '').replace(/_/g, ' ');
 
+// The WS-Discovery probe a camera answers (sent to the multicast group, or straight to one address).
+export const probeXml = () => `<?xml version="1.0" encoding="UTF-8"?><e:Envelope xmlns:e="http://www.w3.org/2003/05/soap-envelope" xmlns:w="http://schemas.xmlsoap.org/ws/2004/08/addressing" xmlns:d="http://schemas.xmlsoap.org/ws/2005/04/discovery" xmlns:dn="http://www.onvif.org/ver10/network/wsdl"><e:Header><w:MessageID>uuid:${uuid()}</w:MessageID><w:To e:mustUnderstand="true">urn:schemas-xmlsoap-org:ws:2005:04:discovery</w:To><w:Action e:mustUnderstand="true">http://schemas.xmlsoap.org/ws/2005/04/discovery/Probe</w:Action></e:Header><e:Body><d:Probe><d:Types>dn:NetworkVideoTransmitter</d:Types></d:Probe></e:Body></e:Envelope>`;
+
+// Read a camera's answer to the probe: { ip, xaddr, name, hardware }, or null if it isn't one.
+export function parseProbe(xml, address) {
+  xml = String(xml);
+  const xaddrs = tag(xml, 'XAddrs').split(/\s+/).filter(x => /^https?:\/\//.test(x));
+  const scopes = tag(xml, 'Scopes');
+  const xaddr = xaddrs.find(x => x.includes(address)) || xaddrs[0];
+  if (!xaddr) return null;
+  return { ip: address, xaddr, name: scope(scopes, 'name'), hardware: scope(scopes, 'hardware') };
+}
+
 // Send a WS-Discovery probe and collect answers for `ms` milliseconds.
 export function discover(ms = 3000) {
   return new Promise(resolve => {
     const found = new Map();
     const sock = dgram.createSocket({ type: 'udp4', reuseAddr: true });
-    const probe = `<?xml version="1.0" encoding="UTF-8"?><e:Envelope xmlns:e="http://www.w3.org/2003/05/soap-envelope" xmlns:w="http://schemas.xmlsoap.org/ws/2004/08/addressing" xmlns:d="http://schemas.xmlsoap.org/ws/2005/04/discovery" xmlns:dn="http://www.onvif.org/ver10/network/wsdl"><e:Header><w:MessageID>uuid:${uuid()}</w:MessageID><w:To e:mustUnderstand="true">urn:schemas-xmlsoap-org:ws:2005:04:discovery</w:To><w:Action e:mustUnderstand="true">http://schemas.xmlsoap.org/ws/2005/04/discovery/Probe</w:Action></e:Header><e:Body><d:Probe><d:Types>dn:NetworkVideoTransmitter</d:Types></d:Probe></e:Body></e:Envelope>`;
+    const probe = probeXml();
     sock.on('message', (msg, rinfo) => {
-      const xml = msg.toString();
-      const xaddrs = tag(xml, 'XAddrs').split(/\s+/).filter(x => /^https?:\/\//.test(x));
-      const scopes = tag(xml, 'Scopes');
-      const xaddr = xaddrs.find(x => x.includes(rinfo.address)) || xaddrs[0];
-      if (!xaddr || found.has(rinfo.address)) return;
-      found.set(rinfo.address, { ip: rinfo.address, xaddr, name: scope(scopes, 'name'), hardware: scope(scopes, 'hardware') });
+      if (found.has(rinfo.address)) return;
+      const c = parseProbe(msg, rinfo.address); if (c) found.set(rinfo.address, c);
     });
     sock.on('error', () => { try { sock.close(); } catch {} resolve([...found.values()]); });
     sock.bind(0, () => {

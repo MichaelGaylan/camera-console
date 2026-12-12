@@ -124,12 +124,25 @@ function aTab(t) {
   $('#aFields').hidden = t === 'ispy'; $('#addGo').hidden = t === 'ispy';
 }
 $('#aTabs').addEventListener('click', e => { const b = e.target.closest('[data-at]'); if (b) aTab(b.dataset.at); });
-$('#addBtn').onclick = async () => {
+async function openAdd(tab = 'model') {
   $('#addForm').reset(); $$('#amOut,#asList,#asOut,#aiList,#amInfo').forEach(el => el.innerHTML = ''); $('#asAuth').hidden = true; $('#aiGoRow').hidden = true;
-  aTab('model'); $('#addOv').hidden = false;
+  aTab(tab); $('#addOv').hidden = false;
   try { await loadCatalog(); showBrand(); } catch (e) { toast(e.message); }
-  $('#amBrand').focus();
-};
+  if (tab === 'model') $('#amBrand').focus();
+}
+$('#addBtn').onclick = () => openAdd();
+// Camera Finder's "Add to Camera Console" opens the console at #add?name=…&det=…&rec=…
+// Fill in the Add camera window with them (once signed in), then drop them from the address bar.
+async function fromFinder() {
+  const m = /^#add\?(.*)$/.exec(location.hash); if (!m || $('#app').hidden) return;
+  history.replaceState(null, '', location.pathname + location.search);
+  const p = new URLSearchParams(m[1]);
+  await openAdd('paste');
+  $('#addName').value = (p.get('name') || '').slice(0, 60); $('#addDet').value = p.get('det') || ''; $('#addRec').value = p.get('rec') || '';
+  toast('Camera from Camera Finder: check the name, then click Add'); $('#addName').focus();
+}
+new MutationObserver(fromFinder).observe($('#app'), { attributes: true, attributeFilter: ['hidden'] });
+window.addEventListener('hashchange', fromFinder); fromFinder();
 $('#aiToTransfer').onclick = () => { $('#addOv').hidden = true; window.cc.openSettings('transfer'); };
 $('#addX').onclick = $('#addCancel').onclick = () => $('#addOv').hidden = true;
 $('#addForm').onsubmit = async e => {

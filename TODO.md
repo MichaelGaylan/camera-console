@@ -27,6 +27,13 @@
 ## 🟡 Hold
 
 ## 🟣 Done
+### 0.17.0 · build 2026.12.12-24
+- [x] CAM-096 · Camera Finder: a small app of its own (Start menu and desktop shortcut) that finds cameras on the network; runs on this computer only and closes itself after its window closes · UI · L
+- [x] CAM-097 · Scan every network this computer is on (Wi-Fi and wired), typed ranges and common home ranges; ONVIF asked at each address so cameras on other subnets answer; slow Wi-Fi setting · Scan · M
+- [x] CAM-098 · Tell cameras, recorders, app-only cameras and routers apart, with the maker from the network card ID (IEEE list), web page, video service and ports; notes for a second router and empty ranges · Scan · M
+- [x] CAM-099 · Camera panel in Camera Finder: Find working address by brand and model, Ask the camera (ONVIF), picture preview, Copy · UI · M
+- [x] CAM-101 · Add to Camera Console: the console's Add camera window opens with the addresses filled in · UI · S
+- [x] CAM-102 · ONVIF search and Import from iSpy inside Camera Finder too · UI · S
 ### 0.15.0 · build 2026.12.12-21
 - [x] CAM-103 · Move camera tiles on the live screen by dragging, and resize them from the corner; tiles snap to a grid and never cover each other; same layout on every screen size, phones follow its order · UI · M
 - [x] CAM-104 · Save layout, Undo changes and Arrange buttons above the cameras; layout kept on the camera computer · UI · S

@@ -41,6 +41,17 @@ $s = Wait-Console 8766
 Check ($s.brand.VERSION -eq $brand.version) "console $($brand.version) answers on 8766 (8080 and 8765 were busy)"
 Check ((Get-Content "$Dir\Open $($brand.name).url" -Raw) -match 'localhost:8766') 'Start menu shortcut points at port 8766'
 Check ((Get-Service $brand.dir).Status -eq 'Running') 'Windows service is running'
+# Camera Finder: Start menu shortcut, and it starts, answers on this computer only and serves its page.
+$finderLnk = "$env:ProgramData\Microsoft\Windows\Start Menu\Programs\$($brand.name)\Camera Finder.lnk"
+Check (Test-Path $finderLnk) 'Start menu has Camera Finder'
+$finder = Start-Process "$Dir\runtime\node.exe" -ArgumentList "`"$Dir\app\server\finder.js`"", '--console-port', '8766', '--no-open' -WorkingDirectory "$Dir\app" -PassThru -WindowStyle Hidden
+for ($i = 0; $i -lt 30; $i++) { try { $fp = Invoke-RestMethod 'http://127.0.0.1:8770/api/ping' -TimeoutSec 2; break } catch { Start-Sleep 1 } }
+Check ($fp.app -eq 'camera-finder') 'Camera Finder answers on 127.0.0.1:8770'
+Check ((Invoke-WebRequest 'http://localhost:8770/' -UseBasicParsing).Content -match 'Camera Finder') 'Camera Finder page loads'
+$ft = (Invoke-RestMethod 'http://localhost:8770/api/token').token
+$fi = Invoke-RestMethod 'http://localhost:8770/api/info' -Headers @{ 'X-Finder' = $ft }
+Check ($fi.consoleOk -eq $true) 'Camera Finder sees the console on 8766'
+Stop-Process -Id $finder.Id -Force
 Check ((Get-Service $brand.dir).StartType -eq 'Automatic') 'service starts with Windows'
 Check ($null -ne (Get-NetFirewallRule -DisplayName $brand.name -ErrorAction SilentlyContinue)) 'firewall rule added'
 Check ("$((Get-NetFirewallRule -DisplayName $brand.name).Profile)" -eq 'Private') 'firewall rule is for Private networks only'

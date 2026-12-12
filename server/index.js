@@ -376,6 +376,7 @@ startStorageJobs(); // size limit + archive copies, every 10 minutes
 trimEvents(); setInterval(trimEvents, 6 * 3600000);
 updater.afterRestart(); updater.start(); // check for updates a minute after start, then every 6 hours
 
+app.get(/^\/finder\.(html|js)$/, (req, res) => res.status(404).end()); // Camera Finder's own page, served by server/finder.js
 app.use(express.static(path.join(ROOT, 'public'), { index: 'index.html' }));
 app.listen(port, '0.0.0.0', () => {
   console.log(`${brand.APP_NAME} ${brand.VERSION} is running.`);
