@@ -1,6 +1,6 @@
 # Camera Console — User guide
 
-Version 0.18.0 · build 2026.12.12-25
+Version 0.23.1 · build 2026.12.12-31
 
 Camera Console replaces iSpy. It runs on your camera computer and you use it from any web browser on your home network, including your iPhone.
 
@@ -9,7 +9,7 @@ Camera Console replaces iSpy. It runs on your camera computer and you use it fro
 You only download one file. It has everything inside, so there is nothing else to install and no PowerShell.
 
 1. **Download.** On the camera computer, open [the latest release](https://github.com/MichaelGaylan/camera-console-releases/releases/latest) (no GitHub sign-in needed). Under **Assets**, click **CameraConsole-Setup-0.18.0.exe** (the number changes with each version).
-2. **Run it.** Double-click the downloaded file. If Windows shows **Windows protected your PC**, click **More info**, then **Run anyway**. When Windows asks "Do you want to allow this app to make changes", click **Yes**.
+2. **Run it.** Double-click the downloaded file. If Windows shows **Windows protected your PC**, click **More info**, then **Run anyway**. (Signed versions show the publisher's name on that box and in the next one. The release notes say **Signed by** and the name; check they match. Windows stops showing this box once a signed version has been downloaded enough.) When Windows asks "Do you want to allow this app to make changes", click **Yes**.
 3. **Click through.** Click **Next** on each page, then **Install**, then **Finish**. The console opens in your browser.
 
 One page, **Web address**, shows the console's address, such as `http://localhost:8765`. Setup picks a number (the port) that no other program on the computer uses, so it never clashes with iSpy, which uses 8080. Leave it as it is. Upgrades keep the same address.

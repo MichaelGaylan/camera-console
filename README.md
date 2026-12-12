@@ -46,4 +46,4 @@ A video file path works as a camera address. It loops, so you can try the whole 
 
 © 2026 VYBEON. All rights reserved. Private repository, not for distribution.
 
-From 0.11.0 the console updates itself from that downloads repository (Settings → Updates, `server/updates.js`). How releases get there: [docs/RELEASES.md](docs/RELEASES.md).
+From 0.11.0 the console updates itself from that downloads repository (Settings → Updates, `server/updates.js`). How releases get there: [docs/RELEASES.md](docs/RELEASES.md). Code signing of the setup program: [docs/SIGNING.md](docs/SIGNING.md).
