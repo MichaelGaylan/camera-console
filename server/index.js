@@ -13,7 +13,9 @@ import { cleanZone } from './motion.js';
 import * as brand from './brand.js';
 import { Notifier, publicNotify, cleanNotify } from './notify.js';
 import { AddOns, cleanCamAi, FACE_DIR } from './addons.js';
-import { cleanGlobal, compose, isTrusted, clientIp, MESSAGE_TAGS } from './settings.js';
+import { cleanGlobal, compose, isTrusted, clientIp, fromText, MESSAGE_TAGS } from './settings.js';
+import { RemoteAccess, forwarded } from './remote.js';
+import { addonList } from './addon-list.js';
 import { DEFAULT_MEDIA, clipPath, removeClipFiles, startStorageJobs, archiveKept } from './storage.js';
 import { playableCopy, videoCodec } from './playable.js';
 import { queryClips, keepClips, removeClips, expiredClips, cleanIds } from './clips.js';
@@ -66,9 +68,11 @@ const SESSION_MS = 30 * 24 * 3600 * 1000;
 const token = req => (req.headers.cookie || '').split(';').map(s => s.trim()).find(s => s.startsWith('cc_session='))?.slice(11);
 // A device on the trusted list (Settings → IP access) counts as signed in.
 const signedIn = req => { const t = token(req), e = t && sessions.get(t); return (!!e && e > Date.now()) || isTrusted(req, config.access.trusted); };
-function startSession(res) {
+function startSession(res, req) {
   const t = crypto.randomBytes(32).toString('hex'); sessions.set(t, Date.now() + SESSION_MS); saveSessions();
-  res.setHeader('Set-Cookie', `cc_session=${t}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${SESSION_MS / 1000}`);
+  // Over the Remote access https address, the sign-in cookie is only ever sent over https.
+  const secure = req && forwarded(req) && String(req.headers['x-forwarded-proto'] || '').toLowerCase() === 'https' ? '; Secure' : '';
+  res.setHeader('Set-Cookie', `cc_session=${t}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${SESSION_MS / 1000}${secure}`);
 }
 app.get('/api/session', (req, res) => {
   const ok = signedIn(req);
@@ -77,7 +81,7 @@ app.get('/api/session', (req, res) => {
 app.post('/api/setup', (req, res) => {
   if (config.password) return res.status(403).json({ error: 'A password is already set.' });
   const pw = cleanPassword(req.body.password); if (pw.length < 6) return res.status(400).json({ error: 'Use at least 6 characters.' });
-  setPassword(pw); startSession(res); consoleLog(`Console password chosen (from ${clientIp(req)}).`); res.json({ ok: true });
+  setPassword(pw); startSession(res, req); consoleLog(`Console password chosen (from ${fromText(req)}).`); res.json({ ok: true });
 });
 let lastFail = 0;
 app.post('/api/login', async (req, res) => {
@@ -86,10 +90,12 @@ app.post('/api/login', async (req, res) => {
   if (!checkPassword(req.body.password)) {
     lastFail = Date.now();
     // In the Log, so a password that "stopped working" can be traced (never the password itself).
-    consoleLog(`Sign-in refused: wrong password (from ${clientIp(req)}).`);
+    consoleLog(`Sign-in refused: wrong password (from ${fromText(req)}).`);
     return res.status(401).json({ error: 'Wrong password.' });
   }
-  startSession(res); res.json({ ok: true });
+  startSession(res, req);
+  if (forwarded(req)) consoleLog(`Signed in from ${fromText(req)}.`); // every sign-in from outside the house is in the Log
+  res.json({ ok: true });
 });
 app.post('/api/logout', (req, res) => { sessions.delete(token(req)); saveSessions(); res.setHeader('Set-Cookie', 'cc_session=; Path=/; Max-Age=0'); res.json({ ok: true }); });
 app.use(['/api', '/media'], (req, res, next) => signedIn(req) ? next() : res.status(401).json({ error: 'Please sign in.' }));
@@ -300,7 +306,7 @@ app.post('/api/update/install', async (req, res) => {
 const GLOBAL = ['general', 'storage', 'messages', 'conn', 'access', 'logging', 'colors'];
 const settingsView = () => ({ retentionDays: config.retentionDays, ffmpeg: config.ffmpeg, port, notify: publicNotify(config.notify),
   ...Object.fromEntries(GLOBAL.map(k => [k, config[k]])), updates: updater.view().settings, defaultMediaDir: DEFAULT_MEDIA, tags: MESSAGE_TAGS });
-app.get('/api/settings', (req, res) => res.json({ ...settingsView(), ip: clientIp(req) }));
+app.get('/api/settings', (req, res) => res.json({ ...settingsView(), ip: forwarded(req) ? "remote access (always asks for the password)" : clientIp(req) }));
 app.put('/api/settings', (req, res) => {
   // Check the console-wide settings first, so a bad folder or address saves nothing.
   let g;
@@ -316,7 +322,7 @@ app.put('/api/settings', (req, res) => {
   }
   config.retentionDays = num(req.body.retentionDays, 1, 3650, config.retentionDays);
   if (req.body.ffmpeg) config.ffmpeg = String(req.body.ffmpeg).trim();
-  if (newPw) { setPassword(newPw); consoleLog(`Console password changed in Settings (from ${clientIp(req)}).`); }
+  if (newPw) { setPassword(newPw); consoleLog(`Console password changed in Settings (from ${fromText(req)}).`); }
   if (req.body.notify) config.notify = cleanNotify(req.body.notify, config.notify);
   const checkNow = req.body.updates?.check === true && !config.updates.check;
   if (req.body.updates) config.updates = cleanUpdates(req.body.updates, config.updates);
@@ -324,7 +330,20 @@ app.put('/api/settings', (req, res) => {
   Object.assign(config, g);
   saveConfig(); if (logChanged) trimEvents();
   if (checkNow) updater.check();
-  res.json({ ok: true, ...settingsView(), ip: clientIp(req) });
+  res.json({ ok: true, ...settingsView(), ip: forwarded(req) ? "remote access (always asks for the password)" : clientIp(req) });
+});
+// ---- Add-ons list (Settings → Add-ons) and Remote access (CAM-092-094) ----
+const remote = new RemoteAccess({ port, log: text => hub.push('log', logEvent('', 'Remote', text)) });
+app.get('/api/addons', async (req, res) => {
+  let r = null; try { r = await remote.status(); } catch {}
+  res.json({ addons: addonList({ ai: hub.ai.settings, cams: config.cams, remote: r }) });
+});
+app.get('/api/remote', async (req, res) => res.json({ ...(await remote.status()), here: forwarded(req) }));
+app.post('/api/remote/on', async (req, res) => res.json(await remote.turnOn()));
+app.post('/api/remote/off', async (req, res) => {
+  // Turning it off from the remote address itself would cut this page off: ask to do it at home.
+  if (forwarded(req) && !req.body?.sure) return res.status(409).json({ error: 'You are using the remote address right now, so turning it off will close this page. Click Turn off again to go ahead.', confirm: true });
+  res.json(await remote.turnOff());
 });
 // Send a test email or push, using the saved settings.
 app.post('/api/notify/test', async (req, res) => {

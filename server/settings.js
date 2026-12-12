@@ -3,6 +3,7 @@
 // Everything here is checked before it's saved, so a bad value falls back to the last good one.
 import fs from 'node:fs';
 import path from 'node:path';
+import { forwarded, remoteWho } from './remote.js';
 
 const str = (v, max) => String(v ?? '').trim().slice(0, max);
 const int = (v, lo, hi, d) => { v = Math.round(Number(v)); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
@@ -127,8 +128,12 @@ export function parseTrusted(text) {
   return out;
 }
 export const clientIp = req => String(req.socket?.remoteAddress || '').replace(/^::ffff:/i, '').toLowerCase();
+// Where a request is from, for the Log: the device's address, or "remote access, <account>, <address>".
+export const fromText = req => forwarded(req) ? remoteWho(req) : clientIp(req);
 export function isTrusted(req, text) {
-  if (!text) return false;
+  // Requests passed on by Remote access (Tailscale serve) arrive from 127.0.0.1 on this computer:
+  // they must always sign in, even if 127.0.0.1 is on the trusted list (CAM-094).
+  if (!text || forwarded(req)) return false;
   try { const ip = clientIp(req); return parseTrusted(text).some(e => e.test(ip)); } catch { return false; }
 }
 

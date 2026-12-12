@@ -33,6 +33,28 @@ Plan and market research: https://claude.ai/artifact/2nzSKiM922G42xnwFmFRfx
 - Faces and plates that match nobody are deleted after "Keep sightings" days (30); **Delete all face data** wipes prints and pictures.
 - The gate opens only when everything seen is known. Faces and plates can be fooled, so the guide calls it a convenience, not a lock.
 
+## The add-ons list (Settings → Add-ons)
+
+`server/addon-list.js` holds every add-on with a fixed id: `ai`, `plates`, `faces`, `gate`, `remote`.
+Licensing (CAM-043-051) will switch add-ons on by these ids; never rename one. All are included for now.
+
+## Remote access (CAM-092-094)
+
+`server/remote.js`. The console reaches itself from anywhere through Tailscale, the owner's own private network:
+
+- The owner installs Tailscale and signs in (the console never does that for them). The window reads
+  `tailscale status --json`, `tailscale serve status --json` and `tailscale debug prefs` (Run unattended).
+- **Turn on remote access** runs `tailscale serve --bg --yes --https=443 http://127.0.0.1:<port>`: a private
+  `https://<computer>.<tailnet>.ts.net/` address with a real certificate. If HTTPS or Serve isn't allowed on the
+  account yet, Tailscale prints a login.tailscale.com page and waits; after 15 s the window shows that link.
+- **Funnel (public sharing) is never used.** If it is on, the window shows a red warning; Turn off clears Funnel and Serve.
+- Requests passed on by Serve come from 127.0.0.1 with `X-Forwarded-For` / `Tailscale-User-Login`. They never
+  count as trusted devices (settings.js `isTrusted`), get a `Secure` cookie, and each sign-in is logged with the account.
+- The Windows service runs as LocalSystem, which Tailscale lets change settings (the same rights `psexec -s` has).
+- Why Tailscale: no router ports, nothing public, free for personal use, WireGuard encryption, and an https address
+  that also lets the iPhone microphone work later (CAM-036 Talk). Cloudflare Tunnel or port forwarding would put the
+  console on the public internet behind only its password.
+
 ## Planned: vehicle kinds (CAM-100, Build list)
 
 - Second step after YOLOX: crop each car/truck/bus it finds and run a small classifier for

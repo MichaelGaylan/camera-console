@@ -173,6 +173,13 @@ input[type=range]{accent-color:var(--hi);width:100%}
 .pvbox img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#111}
 .pvbox canvas{position:absolute;inset:0;width:100%;height:100%}
 .warnrow{font-size:13px;color:var(--rec)}
+.steps{margin:8px 0;padding-left:0;list-style:none;display:grid;gap:8px;font-size:13px}
+.steps li{display:grid;grid-template-columns:22px 1fr;gap:4px;align-items:start}.steps li>b:first-child{font-size:15px;line-height:18px}
+.steps li.done>b:first-child{color:#107c10}.steps li.todo>b:first-child{color:var(--mute)}.steps p{margin:2px 0 0}
+.remnow{border:1px solid #828790;background:#fff;padding:8px;font-size:13px;margin-bottom:8px}.remnow.on{border-color:#107c10;background:#effaef}.remnow.bad{border-color:#c50f1f;background:#fdf0f0}
+.remnow a{word-break:break-all;font-weight:600}
+.adlist{display:grid;gap:6px;margin-top:6px}.adlist>div{border:1px solid #828790;background:#fff;padding:6px 8px;font-size:13px}
+.adlist .st{float:right;font-weight:600}.adlist .st.on{color:#107c10}.adlist .st.off{color:var(--mute)}
 .wall .empty-wall{background:#fff;border:1px solid #666;padding:20px;max-width:520px}
 video{display:block;width:100%;background:#000;max-height:70vh}
 .del{color:var(--rec)}
@@ -258,6 +265,7 @@ a.btn{display:inline-flex;align-items:center;min-height:28px;border-radius:3px;b
     <button data-view="live" aria-current="true">Live</button>
     <button id="recBtn" aria-controls="rail" aria-expanded="false" hidden>Recordings</button>
     <button id="aiBtn" title="AI add-ons: people, vehicles, faces and number plates">AI and people</button>
+    <button id="remBtn" title="Add-on: use the console from anywhere, like your iPhone on cell data">Remote access</button>
     <button id="updBtn" hidden title="A newer version is ready to install">Update available</button>
     <button id="setBtn">Settings</button>
     <button id="fsBtn" hidden title="Show the camera wall on the whole screen (Esc to leave)">Full screen</button>
@@ -571,6 +579,21 @@ a.btn{display:inline-flex;align-items:center;min-height:28px;border-radius:3px;b
   <div class="sh-foot"><button type="button" id="aiClose">Close</button><button type="button" class="pri" id="aiSave">Save</button></div>
 </div></div>
 
+<div class="ov" id="remOv" hidden><div class="sheet mini" role="dialog" aria-modal="true" aria-labelledby="remT">
+  <div class="sh-head"><h2 id="remT">Remote access</h2><button class="x" id="remX" aria-label="Close">✕</button></div>
+  <div class="body"><div>
+    <div class="pane" data-legend="Use the console from anywhere (add-on)">
+      <div id="remNow" class="remnow"></div>
+      <p class="small mute" style="margin:0">This uses <b>Tailscale</b>, a free app that links your own phone and this computer into a private network. Nothing changes on your router and nothing is open to the internet: only devices signed in to <b>your</b> Tailscale account can reach the address, everything is encrypted, and the console still asks for its password.</p>
+      <ol class="steps" id="remSteps"></ol>
+      <div class="zrow"><button type="button" class="pri" id="remOn">Turn on remote access</button><button type="button" id="remOff">Turn off</button><button type="button" id="remCheck">Check again</button><span id="remState" class="small"></span></div>
+      <p class="small mute" style="margin:0">Live pictures from home use your home internet's upload speed. If it's slow away from home, open one camera at a time.</p>
+    </div>
+    <div class="warnrow" id="remErr" role="alert"></div>
+  </div></div>
+  <div class="sh-foot"><button type="button" id="remClose">Close</button></div>
+</div></div>
+
 <div class="ov" id="setOv" hidden><div class="sheet mini" role="dialog" aria-modal="true" aria-labelledby="setT">
   <div class="sh-head"><h2 id="setT">Settings</h2><button class="x" id="setX" aria-label="Close">✕</button></div>
   <form class="body" id="setForm"><div>
@@ -586,6 +609,11 @@ a.btn{display:inline-flex;align-items:center;min-height:28px;border-radius:3px;b
       <button type="button" role="tab" data-st="colors">Colors</button>
       <button type="button" role="tab" data-st="updates">Updates</button>
       <button type="button" role="tab" data-st="transfer">Export / Import</button>
+      <button type="button" role="tab" data-st="addons">Add-ons</button>
+    </div>
+    <div class="pane" data-spane="addons" data-legend="Add-ons" hidden>
+      <p class="small mute" style="margin:0">Extras on top of cameras, motion, alerts and recording. All add-ons are included for now.</p>
+      <div id="adList" class="adlist"></div>
     </div>
     <div class="pane" data-spane="general" data-legend="General">
       <div class="f"><label for="gName">Console name</label><input type="text" id="gName" maxlength="60" placeholder="Camera Console"></div>
@@ -655,7 +683,7 @@ a.btn{display:inline-flex;align-items:center;min-height:28px;border-radius:3px;b
     <div class="pane" data-spane="access" data-legend="IP access" hidden>
       <label for="acList">Addresses allowed in without the password (comma separated)</label>
       <textarea id="acList" placeholder="localhost, 192.168.1.20" autocapitalize="off" spellcheck="false"></textarea>
-      <p class="small mute" style="margin:0">Exact addresses (<code>192.168.1.20</code>), a wildcard (<code>192.168.1.*</code>) or a range (<code>192.168.1.0/24</code>). <code>localhost</code> means the camera computer itself. Anyone using a listed device gets full access, so list only devices you trust, and give your phone a fixed address in your router first.</p>
+      <p class="small mute" style="margin:0">Exact addresses (<code>192.168.1.20</code>), a wildcard (<code>192.168.1.*</code>) or a range (<code>192.168.1.0/24</code>). <code>localhost</code> means the camera computer itself. Anyone using a listed device gets full access, so list only devices you trust, and give your phone a fixed address in your router first. Devices using <b>Remote access</b> always need the password, even when <code>localhost</code> is listed.</p>
       <p class="small" style="margin:0">This device's address: <b id="acMine"></b></p>
     </div>
     <div class="pane" data-spane="logging" data-legend="Logging" hidden>
@@ -1325,5 +1353,6 @@ window.cc={$,$$,esc,api,toast,addCam(c){cams.push(c);renderWall()},setCams(list)
 <script src="ai.js"></script>
 <script src="layout.js"></script>
 <script src="transfer.js"></script>
+<script src="remote.js"></script>
 </body>
 </html>

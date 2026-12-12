@@ -1,8 +1,8 @@
 # Camera Console — User guide
 
-Version 0.18.0 · build 2026.12.12-25
+Version 0.19.0 · build 2026.12.12-26
 
-Camera Console replaces iSpy. It runs on your camera computer and you use it from any web browser on your home network, including your iPhone.
+Camera Console replaces iSpy. It runs on your camera computer and you use it from any web browser on your home network, including your iPhone, and from anywhere with the Remote access add-on (section 8).
 
 ## 1. Install (once, on the camera computer)
 
@@ -304,7 +304,7 @@ Devices listed here can use the console without the password, like iSpy's IP Acc
 - a range: `192.168.1.0/24`
 - `localhost`: the camera computer itself.
 
-Anyone using a listed device gets full access, so list only your own devices, and give your phone a fixed address in your router first (otherwise its address can change). Lists that are too broad, like `*` or `10.0.0.0/8`, are refused. The tab shows the address of the device you're using. On a trusted device, **Sign out** is hidden.
+Anyone using a listed device gets full access, so list only your own devices, and give your phone a fixed address in your router first (otherwise its address can change). Lists that are too broad, like `*` or `10.0.0.0/8`, are refused. The tab shows the address of the device you're using. On a trusted device, **Sign out** is hidden. Devices using Remote access (section 8) always need the password, even when `localhost` is listed.
 
 ### Logging
 
@@ -322,7 +322,7 @@ Pick the colors for **Motion** (changed pixels and the motion grid in the camera
 
 | Setting | What it does |
 |---|---|
-| Check for updates (every 6 hours) | The console asks for a newer version a minute after it starts and then every 6 hours. When there is one, an orange **Update available** button appears in the Recordings panel, or on the top bar when that panel is hidden (see section 12). On as standard. |
+| Check for updates (every 6 hours) | The console asks for a newer version a minute after it starts and then every 6 hours. When there is one, an orange **Update available** button appears in the Recordings panel, or on the top bar when that panel is hidden (see section 13). On as standard. |
 | Install updates by themselves | Installs a new version without asking, in the hour you pick. On as standard. |
 | Install between | The hour for automatic installs, 3 AM to 4 AM as standard (the camera computer's own clock). If a camera is recording, the console waits and tries again every 5 minutes within that hour; if the hour passes, it tries the next night. |
 
@@ -348,6 +348,9 @@ Use this to set up another computer the same way, or to keep a copy of your came
 6. Click **Import checked cameras**. The line beside the button says how many were added and updated, and the cameras start straight away.
 
 When an updated camera's file entry has no password, the password already on this computer is kept.
+### Add-ons
+
+Lists every add-on, whether it's on, and where to turn it on. See section 8 for Remote access.
 
 ### Full screen
 
@@ -395,7 +398,39 @@ Faces and plates the cameras saw that matched nobody. Pick a person and click **
 
 The gate opens only when everyone seen is on the list; if a stranger is there too, you get an alert instead. Treat face and plate recognition as a convenience, not as a lock: a good photo or a copied plate can fool it.
 
-## 8. Frozen feeds and cameras that won't connect
+## 8. Remote access (add-on)
+
+Use the console from anywhere, for example your iPhone on cell data, without changing anything on your router. Click **Remote access** in the top bar.
+
+It works through **Tailscale**, a free app (free for personal use) that links your own iPhone and the camera computer into a private network:
+
+- Nothing is opened on your router and the console is not on the public internet. Only phones and computers signed in to **your** Tailscale account can reach it.
+- Everything between your phone and the camera computer is encrypted, and the address starts with **https**, so it's a secure page.
+- The console still asks for its password. Devices on the **IP access** list don't skip the password when they come in through Remote access, and every sign-in from outside the house is noted in **Events** with the Tailscale account it came from.
+
+The window lists six steps. Each one gets a green tick by itself when it's done; click **Check again** after doing one.
+
+1. **Install Tailscale on this camera computer.** On the camera computer, open [tailscale.com/download/windows](https://tailscale.com/download/windows), click **Download Tailscale for Windows**, open the downloaded file and click **Install**.
+2. **Sign in to Tailscale on this computer.** Click the Tailscale icon next to the clock (it may be hidden under the **^** arrow) and click **Log in**. Your browser opens: sign in with Google, Microsoft or Apple. Use an account you can also use on your iPhone. Then click **Connect**. The window shows **Connected as** and your account.
+3. **Keep it running after a restart.** Right-click the Tailscale icon next to the clock → **Preferences** → **Run unattended** → **Yes**. Without this, remote access stops after the computer restarts, until someone signs in to Windows.
+4. **Allow private https addresses (once).** Open [DNS settings](https://login.tailscale.com/admin/dns) on the Tailscale website, signed in with the same account. Check that **MagicDNS** is enabled (click **Enable MagicDNS** if it isn't), then scroll down to **HTTPS Certificates** and click **Enable HTTPS**.
+5. **Turn on remote access.** Click **Turn on remote access** at the bottom of the window. The first time can take up to 15 seconds. The box at the top turns green and shows your address, like `https://camera-pc.tail1234.ts.net/`. Click **Copy** to copy it. If instead it says **Tailscale needs your OK once**, click the link in that box, sign in, click **Enable**, then click **Turn on remote access** again.
+6. **Set up your iPhone.** In the App Store, search **Tailscale** and tap **Get**. Open it, sign in with the same account as step 2, and tap **Allow** when it asks to add a VPN configuration. Then open the address from step 5 in Safari, sign in with the console password, and tap **Share** → **Add to Home Screen** for a one-tap icon. The step ticks itself once the console sees your iPhone on your Tailscale account.
+
+Good to know:
+
+- On your iPhone, Tailscale has to be connected (the switch in the Tailscale app is on) for the address to open. You can leave it on all the time; it only carries traffic for your own devices.
+- The same address also works at home, on Wi-Fi.
+- Live pictures from home use your home internet's upload speed. If it's slow away from home, open one camera at a time.
+- **Turn off** takes the address away again. If you're using the address at that moment, the console asks first, because the page will close.
+- A red box saying **Public sharing (Tailscale Funnel) is on** means someone turned on Tailscale's public sharing for this computer outside the console. Click **Turn off**, then **Turn on remote access**: the console only ever uses private sharing.
+- If the box says **Tailscale is installed but the console can't reach it**, open Tailscale from the Start menu and sign in, then click **Check again**.
+
+### All add-ons
+
+**Settings → Add-ons** lists every add-on, what it does, whether it's on and where to turn it on: AI check, Number plates, Face recognition, Gate or relay for known people, and Remote access. All add-ons are included for now.
+
+## 9. Frozen feeds and cameras that won't connect
 
 If a camera stops sending pictures for the time set in **Settings → Connection alerts** (12 seconds unless you change it), the console reconnects to it by itself. If it fails again, it waits a little longer each time, up to 30 seconds. When a camera first connects it gets up to 30 seconds for its first picture, since some cameras are slow to start. The Events panel shows each reconnect and why. You no longer need a scheduled restart.
 
@@ -412,7 +447,7 @@ If a tile keeps saying **Reconnecting…**, read the line under it (or open the 
 
 The message also shows ffmpeg's own words; send them along if you ask for help. If the console program itself ever stops, Windows starts it again after 5 seconds.
 
-## 9. Start, stop and restart
+## 10. Start, stop and restart
 
 Nothing to set up: the console starts with Windows by itself.
 
@@ -420,7 +455,7 @@ Nothing to set up: the console starts with Windows by itself.
 - **Forgot the password:** Start menu → **Camera Console → Reset console password**, then click **Yes**. See section 2.
 - **Stop for a while:** press Windows+R, type `services.msc`, find **Camera Console**, right-click it and choose **Stop**. It starts again with the next restart of the computer, or choose **Start** there.
 
-## 10. Where things are kept
+## 11. Where things are kept
 
 Everything is in `C:\CameraConsole\data` (Start menu → **Camera Console → Settings and recordings folder**):
 
@@ -435,13 +470,13 @@ Keep this folder private, and don't upload it to GitHub. To move your cameras to
 
 What the console prints is in `C:\CameraConsole\logs`, which helps when something goes wrong.
 
-## 11. Running alongside iSpy
+## 12. Running alongside iSpy
 
 Each camera now gets two connections, one for the substream and one for the main stream. Some cameras allow only a few connections at once. If a camera keeps reconnecting while iSpy is also open, close iSpy; the tile then says the camera is busy.
 
 iSpy's own web page uses port 8080 (`http://localhost:8080` shows "iSpy is running"). The console uses a different port, 8765 unless setup had to pick another, so both can run at once.
 
-## 12. Upgrading and uninstalling
+## 13. Upgrading and uninstalling
 
 From version 0.11.0 the console updates itself. You never need to download anything again.
 
