@@ -13,6 +13,7 @@ import { DATA } from './store.js';
 import { KINDS, kindOf, cosine, plateKey, plateMatch } from './ai/decode.js';
 import { NEEDS, MODELS, haveModel, modelStatus, download } from './ai/models.js';
 import { inputArgs } from './recorder.js';
+import { inZone } from './motion.js';
 export { camAiDefaults, cleanCamAi } from './ai/defaults.js';
 
 const FILE = path.join(DATA, 'ai.json');
@@ -79,7 +80,16 @@ export function decide(result, camAi, store) {
 // Only things that touch a motion zone count, so cars parked outside the zones don't set off alerts.
 export function inZones(objects, zones, w, h) {
   if (!zones?.length || !w || !h) return objects;
-  return objects.filter(o => zones.some(z => o.box[0] < (z.x + z.w) * w && o.box[2] > z.x * w && o.box[1] < (z.y + z.h) * h && o.box[3] > z.y * h));
+  return objects.filter(o => zones.some(z => touches(z, o.box[0] / w, o.box[1] / h, o.box[2] / w, o.box[3] / h)));
+}
+// Does the object's box [l, t, r, b] (0..1) touch the zone? Boxes: overlap. Shapes: a corner of the
+// shape inside the object, or one of 7 x 7 points across the object inside the shape.
+function touches(z, l, t, r, b) {
+  if (!(l < z.x + z.w && r > z.x && t < z.y + z.h && b > z.y)) return false;
+  if (!Array.isArray(z.pts)) return true;
+  if (z.pts.some(([u, v]) => u >= l && u <= r && v >= t && v <= b)) return true;
+  for (let i = 0; i <= 6; i++) for (let j = 0; j <= 6; j++) if (inZone(z, l + (r - l) * i / 6, t + (b - t) * j / 6)) return true;
+  return false;
 }
 
 // ---- The add-on manager ----

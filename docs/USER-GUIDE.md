@@ -1,6 +1,6 @@
 # Camera Console — User guide
 
-Version 0.11.3 · build 2026.12.12-16
+Version 0.12.0 · build 2026.12.12-17
 
 Camera Console replaces iSpy. It runs on your camera computer and you use it from any web browser on your home network, including your iPhone.
 
@@ -8,7 +8,7 @@ Camera Console replaces iSpy. It runs on your camera computer and you use it fro
 
 You only download one file. It has everything inside, so there is nothing else to install and no PowerShell.
 
-1. **Download.** On the camera computer, open [the latest release](https://github.com/MichaelGaylan/camera-console-releases/releases/latest) (no GitHub sign-in needed). Under **Assets**, click **CameraConsole-Setup-0.11.3.exe** (the number changes with each version).
+1. **Download.** On the camera computer, open [the latest release](https://github.com/MichaelGaylan/camera-console-releases/releases/latest) (no GitHub sign-in needed). Under **Assets**, click **CameraConsole-Setup-0.12.0.exe** (the number changes with each version).
 2. **Run it.** Double-click the downloaded file. If Windows shows **Windows protected your PC**, click **More info**, then **Run anyway**. When Windows asks "Do you want to allow this app to make changes", click **Yes**.
 3. **Click through.** Click **Next** on each page, then **Install**, then **Finish**. The console opens in your browser.
 
@@ -82,8 +82,17 @@ Tap a camera tile to open it. Use the tabs, or **Back** and **Next**, to move th
 
 ### Detection zones (left side)
 
-- Drag on the picture to draw a box. Only motion inside the boxes counts. With no boxes, the whole picture counts.
-- Tap a box to select it, then click **Delete selected zone**. **Clear all zones** removes every box.
+Only motion inside your zones counts. With no zones, the whole picture counts. Under the picture, **Box** and **Shape** pick what a new zone looks like.
+
+- **Draw a box:** with **Box** picked, drag on the picture.
+- **Draw an odd shape:** pick **Shape**, then click points around the area you want watched (for example just the driveway slab, leaving out the trees). Close it by clicking the first point (the big blue dot), double-clicking, pressing Enter, or clicking **Finish shape**. **Cancel** or Esc throws the unfinished shape away. A shape needs at least 3 points and can have up to 40.
+- **Select a zone:** click inside it. Its grab handles appear: small squares on the corners and edge middles of a box, round dots on each point of a shape. The text under the picture says what you can do with the selected zone.
+- **Resize a box:** drag a corner handle (width and height) or an edge handle (one side). The pointer changes to arrows over a handle.
+- **Reshape a shape:** drag any of its dots. On a computer, double-click an edge to add a point there, or double-click a dot to remove it.
+- **Move a zone:** drag from inside it.
+- **Delete:** select a zone, then click **Delete selected zone** (or press Delete). **Clear all zones** removes every zone.
+- To draw a new box that starts on top of an existing zone, hold Shift while you drag.
+- AI checks (AI tab) also follow the real outline of a shape: something beside the shape but inside the rectangle around it doesn't count.
 - The bar under the picture is the **motion meter**. The green band is your trigger range, and the black line is the current motion level. The text under it says whether the current level counts.
 
 ### Camera tab

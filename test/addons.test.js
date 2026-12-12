@@ -117,3 +117,10 @@ test('face recognition needs the notice confirmed, and Delete all face data wipe
   assert.equal(ai.person(p.id).faces.length, 0); assert.equal(ai.settings.faces, false); assert.equal(ai.settings.consentAt, null);
   assert.throws(() => ai.saveGroups([]), /at least one/);
 });
+
+test('AI objects only count when they touch a shape zone, not just its box (CAM-090)', () => {
+  const zones = [{ pts: [[0, 0], [1, 0], [0, 1]], x: 0, y: 0, w: 1, h: 1 }]; // top-left half
+  const out = inZones([{ box: [10, 10, 60, 60] }, { box: [560, 300, 630, 350] }], zones, 640, 360);
+  assert.equal(out.length, 1);
+  assert.deepEqual(out[0].box, [10, 10, 60, 60]);
+});
