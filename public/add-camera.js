@@ -130,6 +130,7 @@ $('#addBtn').onclick = async () => {
   try { await loadCatalog(); showBrand(); } catch (e) { toast(e.message); }
   $('#amBrand').focus();
 };
+$('#aiToTransfer').onclick = () => { $('#addOv').hidden = true; window.cc.openSettings('transfer'); };
 $('#addX').onclick = $('#addCancel').onclick = () => $('#addOv').hidden = true;
 $('#addForm').onsubmit = async e => {
   e.preventDefault();

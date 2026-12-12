@@ -7,6 +7,7 @@ import { withNotifyDefaults } from './notify.js';
 import { withGlobalDefaults } from './settings.js';
 import { updateDefaults } from './updates.js';
 import { camAiDefaults } from './ai/defaults.js';
+import { cleanLayout } from './layout.js';
 
 // 8080 is avoided on purpose: iSpy's own web server uses it, and both run side by side
 // during the switchover. The Windows installer picks a free port, starting here.
@@ -50,6 +51,8 @@ export const config = {
   updates: { ...updateDefaults(), ...cfg.updates }, // Settings → Updates (see updates.js)
   cams: (cfg.cams || []).map(withDefaults),
 };
+// Camera wall layout: tile places and sizes, and Lock layout (CAM-103-105, see layout.js).
+config.layout = cleanLayout(cfg.layout, config.cams.map(c => c.id));
 // The ffmpeg program to run. A full path typed in Settings wins. Otherwise use the copy
 // the Windows installer put next to the app (FFMPEG, set by the service, or ../ffmpeg),
 // and last of all whatever "ffmpeg" is on the PATH.

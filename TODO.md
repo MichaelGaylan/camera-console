@@ -27,6 +27,13 @@
 ## 🟡 Hold
 
 ## 🟣 Done
+### 0.15.0 · build 2026.12.12-21
+- [x] CAM-103 · Move camera tiles on the live screen by dragging, and resize them from the corner; tiles snap to a grid and never cover each other; same layout on every screen size, phones follow its order · UI · M
+- [x] CAM-104 · Save layout, Undo changes and Arrange buttons above the cameras; layout kept on the camera computer · UI · S
+- [x] CAM-105 · Lock layout / Unlock layout (noted in the Log) · UI · S
+- [x] CAM-106 · Settings → Export / Import: export the camera list with every setting, detection zones (boxes and shapes) and the screen layout to one file · Data · M
+- [x] CAM-107 · Camera passwords left out of the export (also out of addresses) unless ticked; then locked with a file password (scrypt + AES-256-GCM); exports and imports noted in the Log · Safety · S
+- [x] CAM-108 · Import camera list: pick cameras, update same-named ones or add new, use the file's layout, file password for camera passwords · Data · M
 ### 0.12.1 · build 2026.12.12-18
 - [x] CAM-091 · People tab: each person is a name bar; clicking one opens it and closes the one open before (new person opens after Add person) · UI · S
 ### 0.12.0 · build 2026.12.12-17

@@ -18,6 +18,8 @@ import { DEFAULT_MEDIA, clipPath, removeClipFiles, startStorageJobs, archiveKept
 import { playableCopy, videoCodec } from './playable.js';
 import { queryClips, keepClips, removeClips, expiredClips, cleanIds } from './clips.js';
 import { Updater, cleanUpdates } from './updates.js';
+import { cleanLayout } from './layout.js';
+import { buildExport, readExport, planImport } from './transfer.js';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const app = express();
@@ -129,7 +131,7 @@ app.put('/api/cams/:id', (req, res) => {
 });
 app.delete('/api/cams/:id', (req, res) => {
   const cam = cams.get(req.params.id); if (!cam) return res.status(404).end();
-  cam.close(); cams.delete(req.params.id); persist(); res.json({ ok: true });
+  cam.close(); cams.delete(req.params.id); delete config.layout.tiles[req.params.id]; persist(); res.json({ ok: true });
 });
 app.post('/api/cams/:id/copy', (req, res) => {
   const src = cams.get(req.params.id)?.cfg; if (!src) return res.status(404).end();
@@ -151,6 +153,49 @@ app.post('/api/cams/all', (req, res) => {
   for (const cam of cams.values()) if (cam.cfg.active !== active) cam.apply({ ...cam.cfg, active });
   persist(); res.json([...cams.values()].map(c => c.cfg));
 });
+// ---- Camera wall layout: Save layout and Lock layout (CAM-103-105) ----
+app.get('/api/layout', (req, res) => res.json(config.layout));
+app.put('/api/layout', (req, res) => {
+  const was = config.layout.locked;
+  config.layout = cleanLayout(req.body, [...cams.keys()]); saveConfig();
+  if (was !== config.layout.locked) consoleLog(`Screen layout ${config.layout.locked ? 'locked' : 'unlocked'} (from ${clientIp(req)}).`);
+  hub.push('layout', config.layout); res.json(config.layout);
+});
+
+// ---- Export / import the camera list (CAM-106-108) ----
+app.post('/api/export/cameras', (req, res) => {
+  const withPw = req.body?.passwords === true;
+  let file;
+  try { file = buildExport([...cams.values()].map(c => c.cfg), config.layout, { passwords: withPw, filePassword: req.body?.filePassword, app: brand.APP_NAME, version: brand.VERSION, name: config.general.name }); }
+  catch (e) { return res.status(400).json({ error: e.message }); }
+  consoleLog(`Camera list exported (${file.cameras.length} cameras, ${file.passwords === 'locked' ? 'with camera passwords locked by a file password' : 'without camera passwords'}) from ${clientIp(req)}.`);
+  const d = new Date(), p = n => String(n).padStart(2, '0');
+  res.set({ 'Content-Disposition': `attachment; filename="camera-list-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}.json"`, 'Cache-Control': 'no-store' }).json(file);
+});
+// The file is sent as text so a big camera list isn't stopped by the 200 KB limit for other requests.
+app.post('/api/import/cameras', express.text({ limit: '5mb', type: 'text/plain' }), (req, res) => {
+  let body; try { body = JSON.parse(req.body); } catch { return res.status(400).json({ error: 'That file could not be read.' }); }
+  let got; try { got = readExport(body.file, String(body.filePassword || '')); } catch (e) { return res.status(400).json({ error: e.message }); }
+  const pick = Array.isArray(body.pick) ? new Set(body.pick.map(String)) : null;
+  const incoming = got.cameras.filter(c => !pick || pick.has(String(c.id)));
+  if (!incoming.length) return res.status(400).json({ error: 'Check at least one camera.' });
+  const plan = planImport(incoming, [...cams.values()].map(c => c.cfg), { replace: body.replace !== false, newId: () => cameraDefaults().id });
+  const idMap = {}; let added = 0, replaced = 0;
+  for (const p of plan) {
+    idMap[p.incoming.id] = p.id;
+    if (p.target) { const cam = cams.get(p.id); cam.apply(clean(p.incoming, cam.cfg)); replaced++; }
+    else { const cfg = clean(p.incoming, { ...cameraDefaults(p.incoming.name || 'Camera'), id: p.id }); cams.set(cfg.id, new Camera(cfg, hub)); added++; }
+  }
+  if (body.useLayout !== false && got.layout) {
+    const tiles = { ...config.layout.tiles };
+    for (const [from, t] of Object.entries(got.layout.tiles || {})) if (idMap[from]) tiles[idMap[from]] = t;
+    config.layout = cleanLayout({ tiles, locked: got.layout.locked === true }, [...cams.keys()]);
+  }
+  persist(); hub.push('layout', config.layout);
+  consoleLog(`Camera list imported: ${added} added, ${replaced} updated, ${got.passwords === 'unlocked' ? 'camera passwords included' : 'no camera passwords'} (from ${clientIp(req)}).`);
+  res.json({ added, replaced, passwords: got.passwords, cams: [...cams.values()].map(c => c.cfg), layout: config.layout });
+});
+
 app.get('/api/cams/:id/snapshot.jpg', (req, res) => {
   const j = cams.get(req.params.id)?.jpeg; if (!j) return res.status(404).end();
   res.set({ 'Content-Type': 'image/jpeg', 'Cache-Control': 'no-store' }).end(j);
