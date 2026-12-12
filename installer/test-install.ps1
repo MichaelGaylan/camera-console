@@ -14,8 +14,10 @@ function Run-Setup($log) {
 }
 function Wait-Console($port) {
   for ($i = 0; $i -lt 120; $i++) {  # first start can be slow on a fresh machine
-    try { return Invoke-RestMethod "http://localhost:$port/api/session" -TimeoutSec 2 } catch { Start-Sleep 1 }
+    try { return Invoke-RestMethod "http://localhost:$port/api/session" -TimeoutSec 2 } catch { $lastErr = $_.Exception.Message; Start-Sleep 1 }
   }
+  Write-Host "--- last error: $lastErr"
+  Write-Host '--- one slow try (60 s)'; & curl.exe -s -S -i --max-time 60 "http://localhost:$port/api/session" | Out-Host
   # Out-Host: inside a function, plain output would become the return value and be lost.
   Get-ChildItem "$Dir\logs" -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "--- $($_.Name)"; Get-Content $_.FullName -Tail 40 | Out-Host }
   Write-Host '--- service.xml'; Get-Content "$Dir\service\service.xml" -ErrorAction SilentlyContinue | Out-Host
