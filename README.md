@@ -11,7 +11,7 @@ Home camera software for IP cameras, built to replace iSpy. It runs on the camer
 
 ## Install (Windows 11)
 
-Download `CameraConsole-Setup-<version>.exe` from the [latest release](https://github.com/MichaelGaylan/camera-console/releases/latest) and double-click it. It includes Node.js and ffmpeg, runs the console as a Windows service that starts with Windows, adds the firewall rule for Private networks, and keeps `data\` on upgrades. Then open it from the Start menu (default http://localhost:8765; setup picks another port if that one is taken, and avoids iSpy's 8080). The full walkthrough is in [docs/USER-GUIDE.md](docs/USER-GUIDE.md), also available as a PDF in `docs/`.
+Download `CameraConsole-Setup-<version>.exe` from the [latest release](https://github.com/MichaelGaylan/camera-console-releases/releases/latest) (a public downloads-only repository; this source repository stays private) and double-click it. It includes Node.js and ffmpeg, runs the console as a Windows service that starts with Windows, adds the firewall rule for Private networks, and keeps `data\` on upgrades. Then open it from the Start menu (default http://localhost:8765; setup picks another port if that one is taken, and avoids iSpy's 8080). The full walkthrough is in [docs/USER-GUIDE.md](docs/USER-GUIDE.md), also available as a PDF in `docs/`.
 
 For development: `npm.cmd install` (plain `npm` is blocked by PowerShell's script policy), then `npm start` (needs Node.js 20+ and ffmpeg on the PATH), or double-click `start-camera-console.bat`.
 
@@ -45,3 +45,5 @@ Everything lives in `data/`, which git ignores. `config.json` holds camera addre
 A video file path works as a camera address. It loops, so you can try the whole chain, from motion through alert to recording, with any `.mp4`.
 
 © 2026 VYBEON. All rights reserved. Private repository, not for distribution.
+
+From 0.11.0 the console updates itself from that downloads repository (Settings → Updates, `server/updates.js`). How releases get there: [docs/RELEASES.md](docs/RELEASES.md).

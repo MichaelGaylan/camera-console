@@ -1,6 +1,7 @@
 # Camera Console — Build list
 
 ## 🔴 Needs you
+- [ ] CAM-076 · Set up the public downloads repository for updates: create camera-console-releases, make a token, add it as the RELEASES_TOKEN secret · Infra · S · added 2026-12-12 — steps in docs/RELEASES.md
 - [ ] CAM-060 · Attorney: check the face recognition notice, consent wording and data keeping before selling the face and plate add-ons (BIPA in Illinois, CUBI in Texas, Washington, Portland) · Safety · S · added 2026-12-11
 - [ ] CAM-007 · Pick the app's name ("Camera Console" is a working name) · Docs · S · added 2026-12-11
 - [ ] CAM-014 · Install on the camera PC: download and run the setup file (docs/USER-GUIDE.md sections 1–2) · Infra · S · added 2026-12-11
@@ -25,6 +26,11 @@
 ## 🟡 Hold
 
 ## 🟣 Done
+### 0.11.0 · build 2026.12.12-13
+- [x] CAM-072 · Update available button and window (what's new, Install update), About → Updates with Check for updates; checks every 6 hours · UI · M
+- [x] CAM-073 · One-click install: downloads the setup file, checks its SHA-256, and runs it through the Task Scheduler so the service can be upgraded; page reloads by itself; Events says if it worked · Infra · M
+- [x] CAM-074 · Settings → Updates: check on/off, install by themselves in a chosen hour (3 AM standard), waits while a camera records · UI · S
+- [x] CAM-075 · Releases also published (setup file + .sha256 only) to the public downloads repository camera-console-releases; install test covers updating from the console · Infra · S
 ### 0.10.0 · build 2026.12.11-12
 - [x] CAM-067 · Pop-up windows move by the title bar, resize from any edge or corner, maximize (☐ or double-click), and reopen where you left them; phones unchanged · UI · M
 - [x] CAM-068 · H.265 clips played as a black picture in Chrome/Edge: player makes an H.264 viewing copy (recording untouched); new H.265 recordings are tagged hvc1 for Safari/Edge · Bug · M
