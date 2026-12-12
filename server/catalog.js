@@ -101,7 +101,11 @@ export function parseIspy(xml) {
     const url = src ? unxml(src).trim() : '';
     if (!/^(rtsp|rtsps|https?|rtmp):\/\//i.test(url)) { out.push({ name: name || 'Camera', url: '', skipped: url ? 'not a network stream' : 'no address' }); continue; }
     const g = guessSub(url);
-    out.push({ name: (name || 'Camera').slice(0, 60), url, brand: g.brand, ...(g.sub && g.sub !== url ? { sub: g.sub, subGuessed: true } : {}) });
+    // iSpy keeps the user name and password in their own boxes, not always in the address.
+    const field = k => { const v = (new RegExp(`<${k}>([\\s\\S]*?)</${k}>`, 'i').exec(m[2]) || new RegExp(`\\b${k}="([^"]*)"`, 'i').exec(m[2]) || [])[1]; return v == null ? '' : unxml(v).trim(); };
+    const user = field('login'), pass = field('password'), mode = field('rtspmode');
+    out.push({ name: (name || 'Camera').slice(0, 60), url, brand: g.brand, ...(g.sub && g.sub !== url ? { sub: g.sub, subGuessed: true } : {}),
+      ...(user ? { user, pass } : {}), transport: mode === '1' ? 'tcp' : mode === '2' ? 'udp' : 'auto' });
   }
   return out;
 }

@@ -25,6 +25,13 @@
 ## 🟡 Hold
 
 ## 🟣 Done
+### 0.10.1 · build 2026.12.12-14
+- [x] CAM-077 · IP cameras stuck on Reconnecting forever: each tile and Camera status now show why in plain words, plus ffmpeg's own words (passwords hidden) · Bug · M
+- [x] CAM-078 · Connection setting (Automatic / TCP / UDP): Automatic tries TCP, then UDP, then the main stream for live view if the substream never works · Bug · M
+- [x] CAM-079 · User name and Password boxes on the Camera tab; Import from iSpy brings iSpy's separate login, password and RTSP mode · Bug · S
+- [x] CAM-080 · First picture gets 30 s (not 12), live reader uses the PC clock for timestamps and drops damaged frames, 10 s network timeout · Bug · S
+- [x] CAM-081 · Still-picture (JPEG snapshot) addresses work: picture mode, spotted from the address or learned when ffmpeg stops after one picture; recording skipped with a note · Bug · S
+
 ### 0.10.0 · build 2026.12.11-12
 - [x] CAM-067 · Pop-up windows move by the title bar, resize from any edge or corner, maximize (☐ or double-click), and reopen where you left them; phones unchanged · UI · M
 - [x] CAM-068 · H.265 clips played as a black picture in Chrome/Edge: player makes an H.264 viewing copy (recording untouched); new H.265 recordings are tagged hvc1 for Safari/Edge · Bug · M

@@ -137,7 +137,7 @@ export class AddOns {
     const want = { objects: true, faces: S.faces && A.faces && A.look.includes('person') && NEEDS.faces.every(haveModel),
       plates: S.plates && A.plates && A.look.includes('vehicle') && NEEDS.plates.every(haveModel) };
     const small = cam.jpeg; if (!small) throw new Error('no picture yet');
-    const big = (want.faces || want.plates) && A.hiRes && cam.cfg.recordUrl ? await grabFrame(cam.ffmpegPath, cam.cfg.recordUrl).catch(() => null) : null;
+    const big = (want.faces || want.plates) && A.hiRes && cam.cfg.recordUrl ? await grabFrame(cam.ffmpegPath, cam.cfg.recordUrl, 5000, { transport: cam.transportFor(cam.cfg.recordUrl), user: cam.cfg.user, pass: cam.cfg.pass }).catch(() => null) : null;
     const result = await this.call('analyze', { small, big, want, minScore: Math.min(0.4, A.minScore) }, big ? 10000 : 6000);
     result.objects = inZones(result.objects, cam.cfg.motion.zones, result.w, result.h);
     const d = decide(result, A, this.store);
@@ -249,9 +249,9 @@ export class AddOns {
 }
 
 // One full-quality picture from the main stream (sharper faces and plates). About 1-3 seconds.
-export function grabFrame(ffmpeg, url, ms = 5000) {
+export function grabFrame(ffmpeg, url, ms = 5000, opt = {}) {
   return new Promise((ok, no) => {
-    const p = spawn(ffmpeg, ['-hide_banner', '-loglevel', 'error', ...inputArgs(url), '-an', '-frames:v', '1', '-c:v', 'mjpeg', '-q:v', '3', '-f', 'image2pipe', 'pipe:1'], { stdio: ['ignore', 'pipe', 'ignore'] });
+    const p = spawn(ffmpeg, ['-hide_banner', '-loglevel', 'error', ...inputArgs(url, opt), '-an', '-frames:v', '1', '-c:v', 'mjpeg', '-q:v', '3', '-f', 'image2pipe', 'pipe:1'], { stdio: ['ignore', 'pipe', 'ignore'] });
     const parts = []; const t = setTimeout(() => { p.kill('SIGKILL'); no(new Error('main stream took too long')); }, ms);
     p.stdout.on('data', d => parts.push(d));
     p.on('error', e => { clearTimeout(t); no(e); });

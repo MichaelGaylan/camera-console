@@ -76,6 +76,14 @@ test('iSpy camera list: names, addresses, skipped sources', () => {
   assert.equal(r[1].name, 'Garage & Yard');
   assert.equal(r[1].sub, undefined); // already a substream: nothing to guess
   assert.equal(r[2].url, ''); assert.ok(r[2].skipped);
+  assert.equal(r[0].transport, 'auto'); assert.equal(r[0].user, undefined);
+});
+
+test('iSpy import brings the separate user name, password and RTSP mode', () => {
+  const xml = `<objects><cameras><camera id="4" name="Gate"><settings><videosourcestring>rtsp://192.168.1.40:554/stream1</videosourcestring>
+    <login>admin</login><password>p&amp;w</password><rtspmode>2</rtspmode></settings></camera></cameras></objects>`;
+  const [c] = parseIspy(xml);
+  assert.equal(c.user, 'admin'); assert.equal(c.pass, 'p&w'); assert.equal(c.transport, 'udp');
 });
 
 test('ONVIF password digest matches the standard formula', () => {

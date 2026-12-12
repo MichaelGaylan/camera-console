@@ -19,7 +19,7 @@ const EVENTS = path.join(DATA, 'events.jsonl');
 export function cameraDefaults(name = 'New camera') {
   return {
     id: 'cam-' + crypto.randomBytes(4).toString('hex'),
-    name, active: true, detectUrl: '', recordUrl: '', fps: 5,
+    name, active: true, detectUrl: '', recordUrl: '', fps: 5, transport: 'auto', user: '', pass: '',
     motion: { detector: 'two', min: 10, max: 45, gain: 37, processMs: 750, suppress: true, display: 'none', hold: 0,
       zones: [{ x: 0.03, y: 0.5, w: 0.94, h: 0.4 }] },
     alerts: { enabled: true, notify: true, mode: 'movement', interval: 180, minDur: 0,

@@ -112,7 +112,7 @@ $('#aiGo').onclick = async () => {
   const pick = $$('#aiList input:checked').map(i => ispy[+i.value]); if (!pick.length) return toast('Check at least one camera');
   let n = 0;
   for (const c of pick) {
-    try { window.cc.addCam(await api('/api/cams', { method: 'POST', body: { name: c.name, detectUrl: c.sub || c.url, recordUrl: c.sub ? c.url : '' } })); n++; } catch (e) { toast(`${c.name}: ${e.message}`); }
+    try { window.cc.addCam(await api('/api/cams', { method: 'POST', body: { name: c.name, detectUrl: c.sub || c.url, recordUrl: c.sub ? c.url : '', transport: c.transport || 'auto', ...(c.user ? { user: c.user, pass: c.pass } : {}) } })); n++; } catch (e) { toast(`${c.name}: ${e.message}`); }
   }
   toast(`Added ${n} camera${n === 1 ? '' : 's'}`); $('#addOv').hidden = true;
 };
