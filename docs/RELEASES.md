@@ -6,7 +6,8 @@
 2. GitHub Actions (`.github/workflows/windows-installer.yml`) builds `CameraConsole-Setup-<version>.exe`, tests installing, upgrading, **updating from inside the console**, and uninstalling, then publishes:
    - a release in this private repository, and
    - the same setup file plus a `.sha256` checksum file in the **public downloads-only repository** named by `UPDATE_REPO` in `server/brand.js` (`MichaelGaylan/camera-console-releases`). Only setup files go there, never source code.
-3. Every console checks that repository's latest release every 6 hours, shows **Update available**, and installs it with one click or overnight (Settings → Updates).
+3. If the signing secrets are set ([SIGNING.md](SIGNING.md)), the setup file is signed before it is tested and published.
+4. Every console checks that repository's latest release every 6 hours, shows **Update available**, and installs it with one click or overnight (Settings → Updates).
 
 The camera computer reads the downloads repository without any password, which is why it is public and holds nothing else.
 

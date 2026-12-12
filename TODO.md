@@ -1,6 +1,7 @@
 # Camera Console — Build list
 
 ## 🔴 Needs you
+- [ ] CAM-021 · Code signing: the build signs the setup program as soon as you set up Azure Artifact Signing (about $9.99 a month, ID check on your phone) and add 6 GitHub secrets · Infra · S · added 2026-12-11 — steps in docs/SIGNING.md
 - [ ] CAM-076 · Set up the public downloads repository for updates: create camera-console-releases, make a token, add it as the RELEASES_TOKEN secret · Infra · S · added 2026-12-12 — steps in docs/RELEASES.md
 - [ ] CAM-060 · Attorney: check the face recognition notice, consent wording and data keeping before selling the face and plate add-ons (BIPA in Illinois, CUBI in Texas, Washington, Portland) · Safety · S · added 2026-12-11
 - [ ] CAM-007 · Pick the app's name ("Camera Console" is a working name) · Docs · S · added 2026-12-11
@@ -23,11 +24,12 @@
 - [ ] CAM-036 · Talk: speak through a camera's speaker from the console (only cameras with two-way audio; needs CAM-037 for iPhone) · UI · L · added 2026-12-11
 - [ ] CAM-037 · HTTPS for the console on your home network (iPhone only allows the microphone on secure pages) · Safety · M · added 2026-12-11
 - [ ] CAM-025 · Camera schedules and an Apply Schedule button (turn cameras or alerts on and off by time of day, like iSpy) · UI · L · added 2026-12-11
-- [ ] CAM-021 · Code-sign the setup program so Windows stops showing "Windows protected your PC" (needs a signing certificate, paid) · Infra · M · added 2026-12-11
 
 ## 🟡 Hold
 
 ## 🟣 Done
+### 0.23.1 · build 2026.12.12-31
+- [x] CAM-021 (build part) · Build signs the setup program with Azure Artifact Signing when its secrets exist (skips cleanly when not), checks the signature and timestamp, release notes say who signed it; docs/SIGNING.md with your steps · Infra · M
 ### 0.18.0 · build 2026.12.12-25
 - [x] CAM-110 · Motion graph along the recording player's play line: the motion level of every second is saved with each clip (<name>.json beside the .mp4) and drawn as one plain line, low to high and back; click or drag to jump; thin dotted mark at the trigger · UI · M
 - [x] CAM-111 · Recording player's play bar always stays on screen (own play/pause, time, sound, full screen with the bar; space and arrow keys) instead of the browser's hiding controls · UI · S

@@ -19,6 +19,10 @@ jobs:
   build:
     runs-on: windows-latest
     timeout-minutes: 30
+    env:
+      # Code signing (CAM-021) runs only once the Azure Artifact Signing secrets are added
+      # (docs/SIGNING.md). Without them the setup program is built unsigned, as before.
+      SIGN: ${{ secrets.AZURE_CLIENT_SECRET != '' && secrets.SIGNING_ACCOUNT != '' && 'yes' || 'no' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -35,6 +39,44 @@ jobs:
         id: build
         shell: pwsh
         run: ./installer/build.ps1
+
+      # Signs the setup program with Gaylan's verified name through Azure Artifact Signing.
+      # Only the setup program is signed: it is the file people download, the one Windows
+      # SmartScreen checks. Camera Finder ships inside it, so it is covered too.
+      - name: Sign setup program
+        if: env.SIGN == 'yes'
+        uses: azure/artifact-signing-action@v2
+        with:
+          azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          azure-client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          azure-client-secret: ${{ secrets.AZURE_CLIENT_SECRET }}
+          endpoint: ${{ secrets.SIGNING_ENDPOINT }}
+          signing-account-name: ${{ secrets.SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ secrets.SIGNING_PROFILE }}
+          files: ${{ steps.build.outputs.exe }}
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+          description: ${{ steps.build.outputs.name }}
+
+      - name: Check signature
+        id: sig
+        shell: pwsh
+        env:
+          EXE: ${{ steps.build.outputs.exe }}
+        run: |
+          $s = Get-AuthenticodeSignature $env:EXE
+          if ($env:SIGN -ne 'yes') {
+            Write-Host "::notice::Setup program is not signed (no signing secrets yet, see docs/SIGNING.md)."
+            "signed=no" | Add-Content $env:GITHUB_OUTPUT
+            exit 0
+          }
+          if ($s.Status -ne 'Valid') { throw "Signature is not valid: $($s.Status) $($s.StatusMessage)" }
+          if (-not $s.TimeStamperCertificate) { throw 'Signature has no timestamp, so it would stop working when the certificate renews' }
+          $who = $s.SignerCertificate.GetNameInfo([Security.Cryptography.X509Certificates.X509NameType]::SimpleName, $false)
+          Write-Host "Signed by $who (timestamped by $($s.TimeStamperCertificate.Subject))"
+          "signed=yes" | Add-Content $env:GITHUB_OUTPUT
+          "publisher=$who" | Add-Content $env:GITHUB_OUTPUT
 
       - name: Test install, upgrade and uninstall
         shell: pwsh
@@ -56,11 +98,14 @@ jobs:
           NAME: ${{ steps.build.outputs.name }}
           VERSION: ${{ steps.build.outputs.version }}
           BUILD: ${{ steps.build.outputs.build }}
+          SIGNED: ${{ steps.sig.outputs.signed }}
+          PUBLISHER: ${{ steps.sig.outputs.publisher }}
         run: |
           $tag = "v$env:VERSION"
           gh release view $tag 2>$null
           if ($LASTEXITCODE -eq 0) { Write-Host "Release $tag already exists; bump the version in server/brand.js to publish a new one."; $global:LASTEXITCODE = 0; exit 0 }
           $news = (node installer/brand-info.mjs | ConvertFrom-Json).news
+          $smart = if ($env:SIGNED -eq 'yes') { "Signed by **$env:PUBLISHER**. If Windows still shows `"Windows protected your PC`" (it can for a while after a new signature), click **More info**, check that it says **Publisher: $env:PUBLISHER**, then click **Run anyway**." } else { 'If Windows shows "Windows protected your PC", click **More info**, then **Run anyway**.' }
           $file = Split-Path $env:EXE -Leaf
           @"
           **$env:NAME $env:VERSION** · build $env:BUILD
@@ -68,7 +113,7 @@ jobs:
           $news
 
           **To install or upgrade:** download **$file** below, double-click it, and click **Yes** and **Next** until it finishes. Your settings, cameras and recordings are kept.
-          If Windows shows "Windows protected your PC", click **More info**, then **Run anyway**.
+          $smart
           "@ | Set-Content notes.md
           # A checksum file next to the setup file, so the console can check its download.
           $sum = "$env:EXE.sha256"
@@ -85,6 +130,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
           EXE: ${{ steps.build.outputs.exe }}
+          SIGNED: ${{ steps.sig.outputs.signed }}
+          PUBLISHER: ${{ steps.sig.outputs.publisher }}
           NAME: ${{ steps.build.outputs.name }}
           VERSION: ${{ steps.build.outputs.version }}
         run: |
@@ -97,13 +144,14 @@ jobs:
           $sum = "$env:EXE.sha256"
           if (-not (Test-Path $sum)) { "$((Get-FileHash $env:EXE -Algorithm SHA256).Hash.ToLower())  $file" | Set-Content $sum -NoNewline -Encoding ascii }
           $news = (node installer/brand-info.mjs | ConvertFrom-Json).news
+          $smart = if ($env:SIGNED -eq 'yes') { "Signed by **$env:PUBLISHER**. If Windows still shows `"Windows protected your PC`" (it can for a while after a new signature), click **More info**, check that it says **Publisher: $env:PUBLISHER**, then click **Run anyway**." } else { 'If Windows shows "Windows protected your PC", click **More info**, then **Run anyway**.' }
           @"
           **$env:NAME $env:VERSION**
 
           $news
 
           **To install or upgrade:** download **$file** below, double-click it, and click **Yes** and **Next** until it finishes. Your settings, cameras and recordings are kept.
-          If Windows shows "Windows protected your PC", click **More info**, then **Run anyway**.
+          $smart
           Already on 0.11.0 or later? The console offers this update by itself: click **Update available** at the top.
           "@ | Set-Content notes.md
           gh release create $tag "$env:EXE" "$sum" --repo $repo --title "$env:NAME $env:VERSION" --notes-file notes.md
