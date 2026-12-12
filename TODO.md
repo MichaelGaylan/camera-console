@@ -32,6 +32,8 @@
 - [x] CAM-092 · Remote access add-on: private https address through Tailscale serve (never public Funnel), Remote access window with six self-ticking steps, Turn on / Turn off, Funnel warning · Safety · M
 - [x] CAM-093 · Settings → Add-ons: every add-on with a fixed id (for licensing later), what it does, on or off, and where to turn it on · UI · S
 - [x] CAM-094 · Remote sign-ins: never treated as trusted devices (even with localhost listed), Secure sign-in cookie over https, each remote sign-in noted in Events with the Tailscale account · Safety · S
+### 0.15.1 · build 2026.12.12-22
+- [x] CAM-109 · Orange Update available button in the Recordings panel title bar; on the top bar instead when the panel is hidden or closed; opens the same Update window · UI · S
 ### 0.15.0 · build 2026.12.12-21
 - [x] CAM-103 · Move camera tiles on the live screen by dragging, and resize them from the corner; tiles snap to a grid and never cover each other; same layout on every screen size, phones follow its order · UI · M
 - [x] CAM-104 · Save layout, Undo changes and Arrange buttons above the cameras; layout kept on the camera computer · UI · S
