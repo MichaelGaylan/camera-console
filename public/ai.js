@@ -1,7 +1,7 @@
 // AI add-ons on the page: the "AI and people" window and each camera's AI tab.
 (() => {
 const { $, $$, esc, api, toast } = window.cc;
-let st = null, poll = null;
+let st = null, poll = null, openP = null; // openP: the one person open on the People tab (the others show only their name bar)
 
 // ---- Camera settings → AI tab ----
 function fillCam(ed) {
@@ -55,12 +55,18 @@ function render() {
 const groupBoxes = (sel = []) => st.groups.map(g => `<label class="chk"><input type="checkbox" value="${esc(g.id)}"${sel.includes(g.id) ? ' checked' : ''}>${esc(g.name)}</label>`).join('');
 function renderPeople() {
   $('#pGroups').innerHTML = groupBoxes(['family']);
-  $('#pplList').innerHTML = st.people.length ? st.people.map(p => `<div class="pp" data-p="${esc(p.id)}">
+  if (openP && !st.people.some(p => p.id === openP)) openP = null;
+  const listNames = ids => st.groups.filter(g => ids.includes(g.id)).map(g => g.name).join(', ');
+  const sum = p => [listNames(p.groups) || 'No lists', p.plates.join(', '), p.faces.length + (p.faces.length === 1 ? ' face' : ' faces')].filter(Boolean).join(' · ');
+  $('#pplList').innerHTML = st.people.length ? st.people.map(p => `<div class="pp${p.id === openP ? ' open' : ''}" data-p="${esc(p.id)}">
+      <button type="button" class="ppbar" data-ptog aria-expanded="${p.id === openP}"><span class="tw" aria-hidden="true">${p.id === openP ? '▾' : '▸'}</span><b>${esc(p.name)}</b><span class="mute small">${esc(sum(p))}</span></button>
+      <div class="ppbody"${p.id === openP ? '' : ' hidden'}>
       <div class="f"><label>Name</label><input type="text" data-pf="name" value="${esc(p.name)}" maxlength="60"></div>
       <div class="f"><span class="lb">On lists</span><div class="cks" data-pf="groups">${groupBoxes(p.groups)}</div></div>
       <div class="f"><label>Number plates</label><input type="text" data-pf="plates" value="${esc(p.plates.join(', '))}" autocapitalize="characters" spellcheck="false"></div>
       <div class="faces">${p.faces.map(f => `<span><img src="/api/ai/pic/${esc(f.id)}.jpg" alt="Face picture of ${esc(p.name)}"><button type="button" data-rmface="${esc(f.id)}" aria-label="Remove this face">✕</button></span>`).join('') || '<span class="mute small">No face pictures yet.</span>'}</div>
       <div class="zrow"><label class="btn"><input type="file" accept="image/*" multiple hidden data-photo>Add face photo</label><button type="button" data-psave>Save</button><button type="button" class="del" data-pdel>Delete person</button></div>
+      </div>
     </div>`).join('') : '<p class="mute small">Nobody added yet.</p>';
   $$('#pplList label.btn').forEach(l => { l.style.cssText = 'display:inline-flex;align-items:center;cursor:pointer;border:1px solid #adadad;background:#e1e1e1;padding:2px 10px;min-height:28px'; });
 }
@@ -89,11 +95,14 @@ $('#aiWipe').onclick = () => { if (confirm('Delete every face picture and face p
 const platesOf = v => v.split(/[,;\s]+/).filter(Boolean);
 $('#pAdd').onclick = () => {
   const name = $('#pName').value.trim(); if (!name) { $('#pName').focus(); return; }
-  act(() => api('/api/ai/people', { method: 'POST', body: { name, groups: $$('#pGroups input:checked').map(i => i.value), plates: platesOf($('#pPlates').value) } }))
+  const before = new Set(st.people.map(p => p.id));
+  act(async () => { const s = await api('/api/ai/people', { method: 'POST', body: { name, groups: $$('#pGroups input:checked').map(i => i.value), plates: platesOf($('#pPlates').value) } });
+    const added = s.people.find(p => !before.has(p.id)); if (added) openP = added.id; return s; })
     .then(ok => { if (ok) { $('#pName').value = $('#pPlates').value = ''; toast(name + ' added'); } });
 };
 $('#pplList').addEventListener('click', e => {
   const box = e.target.closest('[data-p]'); if (!box) return; const pid = box.dataset.p, url = '/api/ai/people/' + encodeURIComponent(pid);
+  if (e.target.closest('[data-ptog]')) { openP = openP === pid ? null : pid; renderPeople(); return; }
   if (e.target.closest('[data-psave]')) act(() => api(url, { method: 'PUT', body: { name: box.querySelector('[data-pf=name]').value,
     groups: [...box.querySelectorAll('[data-pf=groups] input:checked')].map(i => i.value), plates: platesOf(box.querySelector('[data-pf=plates]').value) } })).then(ok => { if (ok) toast('Saved'); });
   if (e.target.closest('[data-pdel]') && confirm('Delete this person and their face pictures?')) act(() => api(url, { method: 'DELETE' }));
