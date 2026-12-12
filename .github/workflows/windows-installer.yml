@@ -48,7 +48,7 @@ jobs:
           if-no-files-found: warn
 
       - name: Publish release
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
@@ -59,7 +59,7 @@ jobs:
         run: |
           $tag = "v$env:VERSION"
           gh release view $tag 2>$null
-          if ($LASTEXITCODE -eq 0) { Write-Host "Release $tag already exists; bump the version in server/brand.js to publish a new one."; exit 0 }
+          if ($LASTEXITCODE -eq 0) { Write-Host "Release $tag already exists; bump the version in server/brand.js to publish a new one."; $global:LASTEXITCODE = 0; exit 0 }
           $news = (node installer/brand-info.mjs | ConvertFrom-Json).news
           $file = Split-Path $env:EXE -Leaf
           @"
@@ -70,4 +70,40 @@ jobs:
           **To install or upgrade:** download **$file** below, double-click it, and click **Yes** and **Next** until it finishes. Your settings, cameras and recordings are kept.
           If Windows shows "Windows protected your PC", click **More info**, then **Run anyway**.
           "@ | Set-Content notes.md
-          gh release create $tag "$env:EXE" --title "$env:NAME $env:VERSION" --notes-file notes.md --target $env:GITHUB_SHA
+          # A checksum file next to the setup file, so the console can check its download.
+          $sum = "$env:EXE.sha256"
+          "$((Get-FileHash $env:EXE -Algorithm SHA256).Hash.ToLower())  $file" | Set-Content $sum -NoNewline -Encoding ascii
+          gh release create $tag "$env:EXE" "$sum" --title "$env:NAME $env:VERSION" --notes-file notes.md --target $env:GITHUB_SHA
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+      # Copy the release to the public downloads-only repository (UPDATE_REPO in server/brand.js),
+      # where the camera computers look for updates. Only the setup file goes there, never source code.
+      # Needs the RELEASES_TOKEN secret: a token that can write to that repository.
+      - name: Publish to the downloads repository
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+          EXE: ${{ steps.build.outputs.exe }}
+          NAME: ${{ steps.build.outputs.name }}
+          VERSION: ${{ steps.build.outputs.version }}
+        run: |
+          if (-not $env:GH_TOKEN) { Write-Host "::warning::RELEASES_TOKEN is not set, so the camera computers can't see this update yet. See docs/RELEASES.md."; exit 0 }
+          $repo = (node installer/brand-info.mjs | ConvertFrom-Json).updateRepo
+          $tag = "v$env:VERSION"
+          gh release view $tag --repo $repo 2>$null
+          if ($LASTEXITCODE -eq 0) { Write-Host "$repo already has $tag."; $global:LASTEXITCODE = 0; exit 0 }
+          $file = Split-Path $env:EXE -Leaf
+          $sum = "$env:EXE.sha256"
+          if (-not (Test-Path $sum)) { "$((Get-FileHash $env:EXE -Algorithm SHA256).Hash.ToLower())  $file" | Set-Content $sum -NoNewline -Encoding ascii }
+          $news = (node installer/brand-info.mjs | ConvertFrom-Json).news
+          @"
+          **$env:NAME $env:VERSION**
+
+          $news
+
+          **To install or upgrade:** download **$file** below, double-click it, and click **Yes** and **Next** until it finishes. Your settings, cameras and recordings are kept.
+          If Windows shows "Windows protected your PC", click **More info**, then **Run anyway**.
+          Already on 0.11.0 or later? The console offers this update by itself: click **Update available** at the top.
+          "@ | Set-Content notes.md
+          gh release create $tag "$env:EXE" "$sum" --repo $repo --title "$env:NAME $env:VERSION" --notes-file notes.md

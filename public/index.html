@@ -201,6 +201,11 @@ video{display:block;width:100%;background:#000;max-height:70vh}
 .wall:fullscreen{overflow:auto}
 @media(max-width:600px){.pane textarea{font-size:16px}#sTabs button{min-height:34px;flex:1 1 auto}}
 code{background:#f3f3f3;padding:0 3px;overflow-wrap:anywhere;font-size:13px}
+/* Updates (CAM-072-075) */
+#updBtn{background:#dff6dd;border-color:#107c10;color:#0b5a0b;font-weight:600}#updBtn:hover{background:#c8efc5}
+.updnotes{white-space:pre-wrap;max-height:220px;overflow:auto;background:#f7f7f7;border:1px solid #ddd;padding:8px;font-size:13px;margin:6px 0}
+a.btn{display:inline-flex;align-items:center;min-height:28px;border-radius:3px;border:1px solid #adadad;background:linear-gradient(#fdfdfd,#e4e4e4);padding:3px 12px;color:inherit;text-decoration:none}a.btn:hover{border-color:var(--hi);background:#e5f1fb}
+.updbar{height:8px;background:#e5e5e5;border:1px solid #c5c5c5;margin:6px 0}.updbar i{display:block;height:100%;width:0;background:var(--hi)}
 </style>
 </head>
 <body>
@@ -225,6 +230,7 @@ code{background:#f3f3f3;padding:0 3px;overflow-wrap:anywhere;font-size:13px}
     <button data-view="live" aria-current="true">Live</button>
     <button id="recBtn" aria-controls="rail" aria-expanded="false" hidden>Recordings</button>
     <button id="aiBtn" title="AI add-ons: people, vehicles, faces and number plates">AI and people</button>
+    <button id="updBtn" hidden title="A newer version is ready to install">Update available</button>
     <button id="setBtn">Settings</button>
     <button id="fsBtn" hidden title="Show the camera wall on the whole screen (Esc to leave)">Full screen</button>
     <button data-view="about">About</button>
@@ -278,6 +284,10 @@ code{background:#f3f3f3;padding:0 3px;overflow-wrap:anywhere;font-size:13px}
     <dt>App</dt><dd id="abName"></dd><dt>Version</dt><dd id="abVer"></dd><dt>Build</dt><dd id="abBuild"></dd><dt>Credit</dt><dd id="abCredit"></dd>
   </dl>
   <p class="phoneAt"></p>
+  <h2>Updates</h2>
+  <p id="abUpd" class="updline">Checking…</p>
+  <p><button id="abCheck">Check for updates</button> <button id="abInstall" class="pri" hidden>Install update</button></p>
+  <p class="mute small">To install updates by themselves overnight, or to stop checking, open <b>Settings → Updates</b>.</p>
   <h2>What's new</h2><ul id="news"></ul>
 </section>
 
@@ -533,6 +543,7 @@ code{background:#f3f3f3;padding:0 3px;overflow-wrap:anywhere;font-size:13px}
       <button type="button" role="tab" data-st="access">IP access</button>
       <button type="button" role="tab" data-st="logging">Logging</button>
       <button type="button" role="tab" data-st="colors">Colors</button>
+      <button type="button" role="tab" data-st="updates">Updates</button>
     </div>
     <div class="pane" data-spane="general" data-legend="General">
       <div class="f"><label for="gName">Console name</label><input type="text" id="gName" maxlength="60" placeholder="Camera Console"></div>
@@ -618,6 +629,14 @@ code{background:#f3f3f3;padding:0 3px;overflow-wrap:anywhere;font-size:13px}
       </div>
       <div><button type="button" class="lnk" id="coReset">Reset colors</button></div>
     </div>
+    <div class="pane" data-spane="updates" data-legend="Updates" hidden>
+      <label class="chk"><input type="checkbox" id="upCheck">Check for updates (every 6 hours)</label>
+      <label class="chk"><input type="checkbox" id="upAuto">Install updates by themselves</label>
+      <div class="f"><label for="upHour">Install between</label><select id="upHour"></select></div>
+      <p class="hint">Updates install only in this hour, and wait while a camera is recording. The console is offline for about a minute while it updates; your cameras, settings and recordings are kept. With this off, click <b>Update available</b> at the top when it appears.</p>
+      <p class="small" style="margin:0" id="upState"></p>
+      <div><button type="button" id="upNow">Check now</button></div>
+    </div>
     </div><div class="warnrow" id="setErr" role="alert"></div>
     <div class="sh-foot" style="padding:8px 0 0;border:0"><button type="button" id="setCancel">Cancel</button><button class="pri" type="submit">Save</button></div>
   </form></div></div>
@@ -627,6 +646,19 @@ code{background:#f3f3f3;padding:0 3px;overflow-wrap:anywhere;font-size:13px}
   <video id="pbV" controls playsinline></video>
   <div class="sh-foot"><span class="mute" id="pbInfo"></span><button id="pbNewer" title="Newer clip">◀ Newer</button><button id="pbOlder" title="Older clip">Older ▶</button><button id="pbKeep" aria-pressed="false" title="Kept clips are never deleted automatically">Keep</button><button class="del" id="pbDel">Delete recording</button></div></div></div>
 </div>
+
+<div class="ov" id="updOv" hidden><div class="sheet mini" role="dialog" aria-modal="true" aria-labelledby="updT">
+  <div class="sh-head"><h2 id="updT">Update available</h2><button class="x" id="updX" aria-label="Close">✕</button></div>
+  <div class="body">
+    <p style="margin:0" id="updVer"></p>
+    <div class="updnotes" id="updNotes"></div>
+    <p class="small mute" style="margin:0" id="updHow"></p>
+    <div class="updbar" id="updBar" hidden><i></i></div>
+    <p class="small" style="margin:0" id="updMsg" role="status"></p>
+    <div class="warnrow" id="updErr" role="alert"></div>
+  </div>
+  <div class="sh-foot"><button id="updLater">Later</button><a id="updDl" class="btn" target="_blank" rel="noopener" hidden>Download the setup file</a><button class="pri" id="updGo">Install update</button></div>
+</div></div>
 
 <div class="toasts" id="toasts" aria-live="polite"></div>
 
@@ -675,6 +707,7 @@ async function boot(){
   $('#auth').hidden=true;$('#app').hidden=false;APP=b.APP_NAME;showName(s.name);applyColors(s.colors);$('#outBtn').hidden=!!s.trusted;
   [cams,events]=await Promise.all([api('/api/cams'),api('/api/events')]);
   renderWall();renderLog();setDock(dock);await loadClips();startStream();
+  api('/api/update').then(showUpdate).catch(()=>{});
 }
 
 // ---- Live status stream ----
@@ -684,6 +717,7 @@ function startStream(){
   es.addEventListener('log',e=>{events.unshift(JSON.parse(e.data));events.length=Math.min(events.length,200);renderLog()});
   es.addEventListener('clip',()=>{cp.all++;stats();if(cf.page===1)loadClipsSoon()});
   es.addEventListener('alert',e=>onAlert(JSON.parse(e.data)));
+  es.addEventListener('update',e=>showUpdate(JSON.parse(e.data)));
   es.onerror=()=>{$('#conn').textContent='Lost connection to the console. Retrying…'};
 }
 function stopStream(){if(es){es.close();es=null}}
@@ -908,6 +942,7 @@ function fillGlobal(s){
   $('#acList').value=s.access.trusted;$('#acMine').textContent=s.ip||'unknown';
   const l=s.logging;$('#lgOn').checked=l.enabled;$('#lgDays').value=l.keepDays;$('#lgKB').value=l.maxKB;
   $('#coMotion').value=s.colors.motion;$('#coAlert').value=s.colors.alert;$('#coZone').value=s.colors.zone;
+  const u=s.updates;$('#upCheck').checked=u.check;$('#upAuto').checked=u.auto;$('#upHour').value=u.hour;upAutoState();
 }
 const globalBody=()=>({general:{name:$('#gName').value},
   storage:{mediaDir:$('#stMedia').value,maxGB:+$('#stMax').value,archiveDir:$('#stArch').value},
@@ -915,7 +950,8 @@ const globalBody=()=>({general:{name:$('#gName').value},
   conn:{offlineAfter:+$('#cnOff').value,email:$('#cnEmail').checked,push:$('#cnPush').checked,back:$('#cnBack').checked,freezeSec:+$('#cnFreeze').value},
   access:{trusted:$('#acList').value},
   logging:{enabled:$('#lgOn').checked,keepDays:+$('#lgDays').value,maxKB:+$('#lgKB').value},
-  colors:{motion:$('#coMotion').value,alert:$('#coAlert').value,zone:$('#coZone').value}});
+  colors:{motion:$('#coMotion').value,alert:$('#coAlert').value,zone:$('#coZone').value},
+  updates:{check:$('#upCheck').checked,auto:$('#upAuto').checked,hour:+$('#upHour').value}});
 // Click a tag to put it into the last message box you were typing in.
 let lastMsgBox=null;
 for(const id of ['#mSub','#mBody','#mPT','#mPB'])$(id).addEventListener('focus',e=>lastMsgBox=e.target);
@@ -1016,6 +1052,54 @@ function view(v){$$('nav [data-view]').forEach(b=>b.setAttribute('aria-current',
 $$('nav [data-view]').forEach(b=>b.onclick=()=>view(b.dataset.view));
 boot().catch(e=>{document.body.insertAdjacentHTML('afterbegin',`<p class="warnrow" style="padding:10px">Could not reach the console: ${esc(e.message)}</p>`)});
 // For the Add camera window (add-camera.js).
+// ---- Updates: the Update available button, its window, About → Updates and Settings → Updates ----
+let UPD=null,updWait=null;
+const hourName=h=>new Date(2000,0,1,h).toLocaleTimeString([],{hour:'numeric'});
+$('#upHour').innerHTML=[...Array(24).keys()].map(h=>`<option value="${h}">${esc(hourName(h))} to ${esc(hourName((h+1)%24))}</option>`).join('');
+function upAutoState(){$('#upAuto').disabled=$('#upHour').disabled=!$('#upCheck').checked}
+$('#upCheck').onchange=upAutoState;
+function updLine(u){
+  if(u.phase==='downloading')return `Downloading version ${u.latest}… ${u.progress}%`;
+  if(u.phase==='installing')return `Installing version ${u.latest}. The console restarts in about a minute.`;
+  if(u.available)return `Version ${u.latest} is available. You have ${u.current}.`;
+  if(u.error)return `You have version ${u.current}. Last check failed: ${u.error}`;
+  if(u.checkedAt)return `You have the newest version (${u.current}). Checked ${day(u.checkedAt)} at ${clock(u.checkedAt)}.`;
+  return `You have version ${u.current}. Not checked yet.`;
+}
+function showUpdate(u){
+  UPD=u;const busy=u.phase!=='idle';
+  $('#updBtn').hidden=!(u.available||busy);$('#updBtn').textContent=busy?'Updating…':'Update available';
+  $('#abUpd').textContent=updLine(u);$('#upState').textContent=updLine(u);
+  $('#abInstall').hidden=!u.available||!u.canInstall;$('#abInstall').disabled=busy;
+  $('#updVer').innerHTML=u.release?`Version <b>${esc(u.release.version)}</b> is ready. You have ${esc(u.current)}.`:esc(updLine(u));
+  $('#updNotes').textContent=u.release?.notes||'';$('#updNotes').hidden=!u.release?.notes;
+  $('#updHow').textContent=u.canInstall?'Install update downloads it, checks it, and upgrades this console. It is offline for about a minute and then this page reloads by itself. Your cameras, settings and recordings are kept.'
+    :'This console was not installed with the setup program, so it can\'t update itself. Download the setup file and run it on the camera computer.';
+  $('#updGo').hidden=!u.canInstall;$('#updGo').disabled=busy;$('#updDl').hidden=u.canInstall||!u.release?.page;if(u.release?.page)$('#updDl').href=u.release.page;
+  $('#updBar').hidden=u.phase!=='downloading';$('#updBar i').style.width=(u.progress||0)+'%';
+  $('#updMsg').textContent=busy?updLine(u):'';
+  if(u.phase==='installing')waitForRestart(u.current);
+}
+function openUpd(){$('#updErr').textContent='';if(UPD)showUpdate(UPD);$('#updOv').hidden=false}
+$('#updBtn').onclick=openUpd;
+$('#updX').onclick=$('#updLater').onclick=()=>{$('#updOv').hidden=true};
+async function installUpdate(){
+  $('#updErr').textContent='';openUpd();
+  try{showUpdate(await api('/api/update/install',{method:'POST'}))}
+  catch(err){if(err.message!=='signed out')$('#updErr').textContent=err.message}
+}
+$('#updGo').onclick=$('#abInstall').onclick=installUpdate;
+async function checkNow(btn){btn.disabled=true;try{const u=await api('/api/update/check',{method:'POST'});showUpdate(u);if(!u.available&&!u.error)toast('You have the newest version')}catch(e){toast(e.message)}finally{btn.disabled=false}}
+$('#abCheck').onclick=()=>checkNow($('#abCheck'));$('#upNow').onclick=()=>checkNow($('#upNow'));
+// While the setup program runs the console is offline; reload once the new version answers.
+function waitForRestart(from){
+  if(updWait)return;const t0=Date.now();
+  updWait=setInterval(async()=>{
+    try{const s=await fetch('/api/session',{cache:'no-store'}).then(r=>r.json());if(s.brand.VERSION!==from){clearInterval(updWait);location.reload()}}catch(e){}
+    if(Date.now()-t0>10*60000){clearInterval(updWait);updWait=null;$('#updMsg').textContent='The update is taking longer than expected. Reload this page in a few minutes; if the console doesn\'t come back, run the setup file from the latest release.'}
+  },4000);
+}
+
 window.cc={$,$$,esc,api,toast,addCam(c){cams.push(c);renderWall()},edit(id){tab='motion';openEd(id)},ed:()=>ed,queueSave,flush,cams:()=>cams,day,clock};
 }
 </script>

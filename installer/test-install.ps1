@@ -70,6 +70,52 @@ Check (Test-Path "$Dir\data\keep-me.txt") 'upgrade keeps the data folder'
 Check ((Get-Content "$Dir\data\config.json" -Raw) -match 'Driveway') 'upgrade keeps cameras'
 Check ((Get-Service $brand.dir).Status -eq 'Running') 'service running after upgrade'
 
+# 3b. Update from inside the console (Install update): a local pretend release feed offers this
+#     same setup file as a newer version. The console downloads it, checks its checksum and hands it
+#     to the Task Scheduler, which upgrades the service while the console is stopped.
+$feedDir = Join-Path $env:RUNNER_TEMP 'feed'
+New-Item -ItemType Directory -Force $feedDir | Out-Null
+$fakeVer = '99.0.0'
+$fakeName = "$($brand.dir)-Setup-$fakeVer.exe"
+Copy-Item $Exe (Join-Path $feedDir $fakeName)
+$hash = (Get-FileHash (Join-Path $feedDir $fakeName) -Algorithm SHA256).Hash.ToLower()
+@{ tag_name = "v$fakeVer"; body = 'Test release'; html_url = 'http://127.0.0.1:9123/';
+   assets = @(@{ name = $fakeName; size = (Get-Item $Exe).Length; digest = "sha256:$hash"; browser_download_url = "http://127.0.0.1:9123/$fakeName" }) } |
+  ConvertTo-Json -Depth 5 | Set-Content (Join-Path $feedDir 'latest.json') -Encoding utf8
+$web = Start-Process python -ArgumentList '-m', 'http.server', '9123', '--bind', '127.0.0.1', '--directory', $feedDir -PassThru -WindowStyle Hidden
+Start-Sleep 2
+# Point the console at the pretend feed (test only; this setting isn't shown in the page).
+& "$Dir\service\service.exe" stop | Out-Null
+Start-Sleep 2
+$cfg = Get-Content "$Dir\data\config.json" -Raw | ConvertFrom-Json
+$cfg | Add-Member -NotePropertyName updates -NotePropertyValue ([pscustomobject]@{ check = $true; auto = $false; hour = 3; feed = 'http://127.0.0.1:9123/latest.json' }) -Force
+$cfg | ConvertTo-Json -Depth 30 | Set-Content "$Dir\data\config.json" -Encoding utf8
+& "$Dir\service\service.exe" start | Out-Null
+$s = Wait-Console 8766
+if ($s.needsSetup) { $null = Invoke-RestMethod 'http://localhost:8766/api/setup' -Method Post -ContentType 'application/json' -Body '{"password":"secret123"}' }
+$null = Invoke-RestMethod 'http://localhost:8766/api/login' -Method Post -ContentType 'application/json' -Body '{"password":"secret123"}' -SessionVariable web1
+$u = Invoke-RestMethod 'http://localhost:8766/api/update/check' -Method Post -WebSession $web1
+Check ($u.available -eq $true -and $u.latest -eq $fakeVer) "console sees the update ($($u.error))"
+Check ($u.canInstall -eq $true) 'console can install updates (installed as a service)'
+$u = Invoke-RestMethod 'http://localhost:8766/api/update/install' -Method Post -WebSession $web1
+Check ($u.phase -eq 'installing') 'download checked and handed to the Task Scheduler'
+# Wait for setup to stop the console, upgrade, and start it again (the console then removes pending.json).
+$pending = "$Dir\data\updates\pending.json"
+for ($i = 0; $i -lt 240 -and (Test-Path $pending); $i++) { Start-Sleep 1 }
+$null = Wait-Console 8766
+$log = Get-Content "$Dir\data\updates\setup.log" -Raw -ErrorAction SilentlyContinue
+if (-not $log -or $log -notmatch 'Installation process succeeded') { Write-Host '--- setup.log'; Write-Host $log }
+Check ($log -match 'Installation process succeeded') 'setup ran from the console and succeeded'
+Check (-not (Test-Path $pending)) 'console came back after the update'
+Check ((Get-Content "$Dir\data\config.json" -Raw) -match 'Driveway') 'update keeps cameras'
+Check (Test-Path "$Dir\data\keep-me.txt") 'update keeps the data folder'
+Check ((Get-Content "$Dir\service\service.xml" -Raw) -match '"8766"') 'update keeps port 8766'
+Check ((Get-Service $brand.dir).Status -eq 'Running') 'service running after the update'
+for ($i = 0; $i -lt 30; $i++) { schtasks /Query /TN "$($brand.dir) update" 2>$null | Out-Null; if ($LASTEXITCODE -ne 0) { break }; Start-Sleep 1 }
+Check ($LASTEXITCODE -ne 0) 'one-time update task removed'
+$global:LASTEXITCODE = 0
+Stop-Process -Id $web.Id -Force -ErrorAction SilentlyContinue
+
 # 4. Uninstall: program gone, data kept (the silent uninstall never deletes data).
 $p = Start-Process "$Dir\unins000.exe" -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait -PassThru
 Check ($p.ExitCode -eq 0) 'uninstall exit code 0'
